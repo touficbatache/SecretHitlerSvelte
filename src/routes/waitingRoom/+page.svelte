@@ -54,11 +54,19 @@
   let isStarting: boolean = false
   let startingError: string = ""
 
+  let unjoinError: string = ""
+
   async function unJoin() {
     showUnjoinWarning = false
+    unjoinError = ""
     showUnjoiningLoading = true
-    await ApiClient.unJoinGame(gameCode)
+    const response: GameplayApiResponse = await ApiClient.unJoinGame(gameCode)
     showUnjoiningLoading = false
+    if (response.error !== undefined) {
+      // Back to the question, with what went wrong
+      unjoinError = response.error.message
+      showUnjoinWarning = true
+    }
   }
 
   function copyGameCode(gameCode: string) {
@@ -153,6 +161,9 @@
         <span>This game will be deleted and all players will be kicked out.</span>
       {/if}
       <span>Are you sure you want to continue?</span>
+      {#if unjoinError.length > 0}
+        <span class="text-[#B71C1C]" role="alert">Couldn't leave the game: {unjoinError}</span>
+      {/if}
       <div class="self-center flex gap-2 mt-2">
         <PlayfulButton on:click={() => (showUnjoinWarning = false)} size="extra-small">
           Cancel
@@ -193,6 +204,7 @@
       disabled={isStarting}
       icon="fa:times"
       on:click={() => {
+        unjoinError = ""
         showUnjoinWarning = true
       }}
     >

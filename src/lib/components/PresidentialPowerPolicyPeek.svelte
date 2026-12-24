@@ -6,7 +6,12 @@
   import FloatingWindow from "$lib/components/FloatingWindow.svelte"
   import PlayerView from "$lib/components/PlayerView.svelte"
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
-  import type { ActionResult } from "$lib/game_action"
+  import {
+    type ActionResult,
+    describeFailure,
+    type MoveFailure,
+    powerActionId,
+  } from "$lib/game_action"
   import type { GameDataPlayers, PresidentialPower } from "$lib/game_data"
   import type { Player } from "$lib/player"
   import {
@@ -21,6 +26,7 @@
 
   export let enactedPolicyCount: number
   export let gameCode: string
+  export let gameStartedAt: number | undefined = undefined
   export let open: boolean
   export let players: GameDataPlayers | undefined = undefined
   export let president: Player | undefined = undefined
@@ -29,6 +35,9 @@
   export let pauseEndsAt: number | undefined = undefined
 
   let cards: string[] = []
+  // A request is on its way: the peek, or closing it
+  let isSending: boolean = false
+  let error: string | undefined
 
   $: isPresident = players?.self?.isPresident ?? false
 
@@ -37,16 +46,33 @@
   }
 
   async function policyPeek() {
+    error = undefined
     if (isPresident) {
       const cacheKey: string = powerCacheKey("policyPeek", gameCode, enactedPolicyCount)
       const cachedPolicies: string | null = readPowerCache("policyPeek", cacheKey)
       if (cachedPolicies != null) {
         cards = cachedPolicies.split(",")
-      } else if (presidentialPower === undefined) {
-        const result: ActionResult = await ApiClient.sendAction(gameCode, { type: "usePower" })
-        if (result.ok && result.data.policies !== undefined) {
-          cards = result.data.policies.split(",")
-          writePowerCache(cacheKey, result.data.policies)
+      } else if (presidentialPower !== "done" && !isSending) {
+        // Also asked when the peek already happened but its cards aren't here (the answer was
+        // lost, or the page was opened on another device): the server repeats its answer
+        isSending = true
+        const result: ActionResult = await ApiClient.sendAction(
+          gameCode,
+          { type: "usePower" },
+          { actionId: powerActionId(gameStartedAt, enactedPolicyCount) },
+        )
+        isSending = false
+        if (result.ok) {
+          if (result.data.policies !== undefined) {
+            cards = result.data.policies.split(",")
+            writePowerCache(cacheKey, result.data.policies)
+          }
+        } else {
+          const failure: MoveFailure = describeFailure(result.error)
+          // Once the peek happened, a refusal only means its cards can't be shown again
+          if (presidentialPower === undefined || failure.canRetry) {
+            error = failure.message
+          }
         }
       }
     } else {
@@ -54,10 +80,20 @@
     }
   }
 
-  function nextElection() {
-    if (isPresident && presidentialPower === "consumed") {
+  async function nextElection() {
+    if (isPresident && presidentialPower === "consumed" && !isSending) {
       const cacheKey: string = powerCacheKey("policyPeek", gameCode, enactedPolicyCount)
-      ApiClient.sendAction(gameCode, { type: "endPower" })
+      error = undefined
+      isSending = true
+      const result: ActionResult = await ApiClient.sendAction(gameCode, { type: "endPower" })
+      isSending = false
+      if (!result.ok) {
+        // The cards stay, and so does the Done button. Unless the game moved on anyway.
+        if (presidentialPower === "consumed") {
+          error = describeFailure(result.error).message
+        }
+        return
+      }
       timers.setTimeout(() => {
         removePowerCache(cacheKey)
         cards = []
@@ -100,11 +136,22 @@
         {/if}
       </span>
       <div class="w-60 h-60 mb-10">
-        <Deck {cards} center={true} interactive={isPresident} />
+        {#if error !== undefined && cards.length === 0}
+          <!-- The peek failed: in place of the cards, why, and a way to ask again -->
+          <div class="h-full flex flex-col justify-center items-center gap-4 text-center">
+            <span class="text-[#B71C1C]" role="alert">{error}</span>
+            <PlayfulButton on:click={policyPeek} size="small">Try again</PlayfulButton>
+          </div>
+        {:else}
+          <Deck {cards} center={true} interactive={isPresident} />
+        {/if}
       </div>
       {#if isPresident}
+        {#if error !== undefined && cards.length > 0}
+          <span class="text-center text-[#B71C1C]" role="alert">{error}</span>
+        {/if}
         <PlayfulButton
-          enabled={presidentialPower === "consumed"}
+          enabled={presidentialPower === "consumed" && !isSending}
           on:click={nextElection}
           size="small"
         >

@@ -43,8 +43,8 @@
   const gameData: Readable<GameData | undefined> = gameDataStore(() => rtdb, gameCode)
   setContext("gameData", gameData)
 
-  $: if (browser && data.user?.token) {
-    ApiClient.init(data.apiURL, data.user.token)
+  $: if (browser) {
+    ApiClient.init(data.apiURL)
   }
 
   $: if (browser) {

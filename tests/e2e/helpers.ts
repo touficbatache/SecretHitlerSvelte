@@ -143,12 +143,25 @@ export async function resetApi(): Promise<void> {
   await fetch(`${FAKE_API}/__reset`, { method: "POST" })
 }
 
-/** Makes an endpoint fail with this status, and this error code if given. */
-export async function failApi(endpoint: string, status: number, code?: string): Promise<void> {
+/**
+ * Makes an endpoint fail with this status, and this error code if given: every call, or only the
+ * next `times` calls. `delayMs` makes the failing answers slow.
+ */
+export async function failApi(
+  endpoint: string,
+  status: number,
+  code?: string,
+  { times, delayMs }: { times?: number; delayMs?: number } = {},
+): Promise<void> {
   await fetch(`${FAKE_API}/__fail`, {
     method: "POST",
-    body: JSON.stringify({ endpoint, status, code }),
+    body: JSON.stringify({ endpoint, status, code, times, delayMs }),
   })
+}
+
+/** The moves sent to /action since the last reset. */
+export async function actionCalls(): Promise<{ body: any; uid: string | undefined }[]> {
+  return (await apiCalls()).filter((call) => call.endpoint === "action")
 }
 
 export async function setGamesForSelf(games: unknown[]): Promise<void> {
