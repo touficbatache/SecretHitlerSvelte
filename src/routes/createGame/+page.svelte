@@ -10,7 +10,13 @@
 
   const timers: Timers = createTimers()
 
+  // A player without a nickname is asked for one first (see +layout.svelte), and saving it
+  // reloads the page: a game can't be created for a player without a name
+  const hasNickname: boolean = $page.data.user?.name !== undefined
+
   onMount(() => {
+    if (!hasNickname) return
+
     if ($page.data.gameCode === undefined) {
       timers.setTimeout(async () => {
         const success: boolean = await ApiClient.newGame()
@@ -24,7 +30,7 @@
   })
 </script>
 
-{#if $page.data.gameCode === undefined}
+{#if hasNickname && $page.data.gameCode === undefined}
   <div class="w-full h-full flex flex-col justify-center items-center gap-5 px-6">
     <PlayfulSpinner color="#fff" />
 

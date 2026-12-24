@@ -40,6 +40,9 @@
 
   $: cacheKey = powerCacheKey("investigation", gameCode, enactedPolicyCount)
 
+  // Each investigation starts with nothing sent: the same President can get this power twice
+  $: cacheKey, (isRequestSent = false)
+
   $: if (browser && open) {
     restoreInvestigation(cacheKey)
   }
