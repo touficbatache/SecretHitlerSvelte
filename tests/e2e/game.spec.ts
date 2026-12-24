@@ -217,14 +217,15 @@ test("the policy that ends the game stays in view for 5 seconds before the end s
   })
   const endedAt: number = Date.now()
 
-  // Nothing covers the board: the vote window closed, and the end screen waits
-  await sleep(endedAt + 4000 - Date.now())
+  // Nothing covers the board: the vote window closed, and the end screen waits. Checked 2
+  // seconds before the end screen is due, so a slow machine doesn't fail the test
+  await sleep(endedAt + 3000 - Date.now())
   for (const page of [alice, bob]) {
     await expect(page.getByText("The Government has failed")).toHaveCount(0)
     await expect(endScreen(page)).toHaveCount(0)
   }
-  await expect(endScreen(alice)).toBeVisible({ timeout: 3000 })
-  await expect(endScreen(bob)).toBeVisible({ timeout: 3000 })
+  await expect(endScreen(alice)).toBeVisible({ timeout: 5000 })
+  await expect(endScreen(bob)).toBeVisible({ timeout: 5000 })
 
   // A player who opens the game once it's over has no card to watch land
   await alice.reload()

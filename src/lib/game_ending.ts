@@ -1,6 +1,7 @@
 /**
  * How long the board stays in view after the policy that ends the game, before the ending window
- * opens: as long as the server's pause after any other enacted policy.
+ * opens: as long as the server's pause after an ordinary enacted policy (RESULT_PAUSE_MS), one
+ * that neither grants a power nor ends the game.
  */
 export const LAST_POLICY_PAUSE_MS: number = 5_000
 
@@ -27,6 +28,9 @@ export const NOTHING_SEEN: EndingWatch = { policiesWhileRunning: undefined, paus
  *
  * The window opens at once when there is no new card to show: the game had already ended when
  * the screen opened, or it ended without a policy (Hitler elected Chancellor, Hitler executed).
+ * It also opens at once when the board gained more than one policy since this screen last saw
+ * the game running: the screen missed updates (phone locked, connection lost), so the game
+ * didn't end just now.
  */
 export function watchEnding(
   watch: EndingWatch,
@@ -36,7 +40,9 @@ export function watchEnding(
   // Already decided: later updates of an ended game (a player leaving) change nothing
   if (watch.pauseMs !== undefined) return watch
 
+  // A policy that ends the game is the only one enacted in its update
   const sawLastPolicyLand: boolean =
-    watch.policiesWhileRunning !== undefined && game.enactedPolicies > watch.policiesWhileRunning
+    watch.policiesWhileRunning !== undefined &&
+    game.enactedPolicies === watch.policiesWhileRunning + 1
   return { ...watch, pauseMs: sawLastPolicyLand ? LAST_POLICY_PAUSE_MS : 0 }
 }

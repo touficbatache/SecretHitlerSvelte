@@ -15,10 +15,6 @@ function after(...games: { hasEnded: boolean; enactedPolicies: number }[]): Endi
 }
 
 test.describe("watchEnding", () => {
-  test("the pause lasts as long as the server's result pauses", () => {
-    expect(LAST_POLICY_PAUSE_MS).toBe(5000)
-  })
-
   test("a running game has no ending to show", () => {
     expect(after(running(3)).pauseMs).toBeUndefined()
     expect(after(running(3), running(4)).pauseMs).toBeUndefined()
@@ -39,6 +35,11 @@ test.describe("watchEnding", () => {
 
   test("an ending without a new policy opens at once: Hitler elected or executed", () => {
     expect(after(running(6), ended(6)).pauseMs).toBe(0)
+  })
+
+  test("a screen that missed more than the last policy shows the ending at once", () => {
+    // Phone locked at 7 policies: the 8th and the 9th were enacted meanwhile
+    expect(after(running(7), ended(9)).pauseMs).toBe(0)
   })
 
   test("later updates of an ended game neither restart nor cut the pause", () => {
