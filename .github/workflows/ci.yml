@@ -120,20 +120,20 @@ jobs:
       FIREBASE_PROJECT: ${{ vars.FIREBASE_PROJECT }}
       GCP_WORKLOAD_IDENTITY_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
       GCP_SERVICE_ACCOUNT: ${{ vars.GCP_SERVICE_ACCOUNT }}
-      PROD_ENV_FILE: ${{ secrets.PROD_ENV_FILE }}
+      # The app's production settings. All of them are public: they end up in the built app
+      PUBLIC_API_URL: ${{ vars.PUBLIC_API_URL }}
+      PUBLIC_FIREBASE_CONFIG: ${{ vars.PUBLIC_FIREBASE_CONFIG }}
+      PUBLIC_RECAPTCHA_SITE_KEY: ${{ vars.PUBLIC_RECAPTCHA_SITE_KEY }}
     steps:
       - name: Check the deploy settings
         run: |
-          for name in FIREBASE_PROJECT GCP_WORKLOAD_IDENTITY_PROVIDER GCP_SERVICE_ACCOUNT PROD_ENV_FILE; do
+          for name in FIREBASE_PROJECT GCP_WORKLOAD_IDENTITY_PROVIDER GCP_SERVICE_ACCOUNT \
+            PUBLIC_API_URL PUBLIC_FIREBASE_CONFIG PUBLIC_RECAPTCHA_SITE_KEY; do
             if [ -z "${!name}" ]; then
-              echo "::error::$name isn't set in the repository's Actions settings. See \"Deploy\" in the README."
+              echo "::error::The variable $name isn't set in the repository's Actions settings. See \"Deploy\" in the README."
               exit 1
             fi
           done
-          if grep -Eq '^PUBLIC_USE_EMULATORS="?true' <<< "$PROD_ENV_FILE"; then
-            echo "::error::PROD_ENV_FILE sets PUBLIC_USE_EMULATORS=true: production would talk to emulators."
-            exit 1
-          fi
 
       - uses: actions/checkout@v4
 
@@ -157,7 +157,13 @@ jobs:
       - name: Write the production configuration
         run: |
           printf '{ "projects": { "prod": "%s" } }\n' "$FIREBASE_PROJECT" > .firebaserc
-          printf '%s\n' "$PROD_ENV_FILE" > .env.prod
+          # Production never uses the emulators or the App Check debug token
+          {
+            printf 'PUBLIC_API_URL="%s"\n' "$PUBLIC_API_URL"
+            printf "PUBLIC_FIREBASE_CONFIG='%s'\n" "$PUBLIC_FIREBASE_CONFIG"
+            printf 'PUBLIC_RECAPTCHA_SITE_KEY="%s"\n' "$PUBLIC_RECAPTCHA_SITE_KEY"
+            printf 'PUBLIC_DEBUG=false\nPUBLIC_USE_EMULATORS=false\n'
+          } > .env.prod
 
       - name: Build
         run: npx vite build --mode prod
