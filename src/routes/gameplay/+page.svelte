@@ -23,7 +23,6 @@
   import WaitingForReconnect from "$lib/components/WaitingForReconnect.svelte"
   import { type ActionResult, describeFailure, type GameAction } from "$lib/game_action"
   import type { GameData } from "$lib/game_data"
-  import { type EndingWatch, NOTHING_SEEN, watchEnding } from "$lib/game_ending"
   import type { PlayerMembership } from "$lib/player"
   import { createTimers, type Timers } from "$lib/timers"
   import { ownTurnText, playersToWaitFor } from "$lib/turn"
@@ -37,9 +36,6 @@
 
   let isMinimized: boolean = false
   let minimizedSubStatus: string | undefined
-
-  let endingWatch: EndingWatch = NOTHING_SEEN
-  let isEndingOpen: boolean = false
 
   let importantGameStatuses: string[] = [
     "election_voting",
@@ -60,9 +56,6 @@
   $: enactedPolicyCount =
     ($gameData?.policies.board?.liberal ?? 0) + ($gameData?.policies.board?.fascist ?? 0)
 
-  // The last policy and the end of the game arrive together: see watchEnding
-  $: if ($gameData !== undefined) followEnding(hasGameEnded, enactedPolicyCount)
-
   $: ownTurn = ownTurnText($gameData)
   $: isFascist = $gameData?.players.self.membership === "fascist"
   $: isImportant =
@@ -72,25 +65,6 @@
   function minimize() {
     minimizedSubStatus = $gameData?.subStatus
     isMinimized = true
-  }
-
-  function followEnding(hasEnded: boolean, enactedPolicies: number) {
-    const wasDecided: boolean = endingWatch.pauseMs !== undefined
-    endingWatch = watchEnding(endingWatch, { hasEnded, enactedPolicies })
-
-    if (endingWatch.pauseMs === undefined) {
-      isEndingOpen = false
-    } else if (!wasDecided) {
-      if (endingWatch.pauseMs === 0) {
-        isEndingOpen = true
-      } else {
-        // The board stays in view, with the last policy on it
-        timers.setTimeout(
-          () => (isEndingOpen = endingWatch.pauseMs !== undefined),
-          endingWatch.pauseMs,
-        )
-      }
-    }
   }
 
   /** A move the server didn't take, kept so the player can send it again. */
@@ -193,6 +167,9 @@
         return "The President's calling for a special election"
       case "presidentialPower_execution":
         return "The President is executing a player"
+      case "gameEnded_liberal":
+      case "gameEnded_fascist":
+        return "The game is over"
     }
   }
 </script>
@@ -315,6 +292,15 @@
       presidentialPower={$gameData?.presidentialPower}
       sending={isSending}
     />
+
+    <!-- Opens even for a player who minimized an earlier window: the end is a new phase -->
+    <GameEnding
+      board={$gameData?.policies.board}
+      on:minimize={minimize}
+      open={hasGameEnded}
+      players={$gameData?.players}
+      winningTeam={getGameWinningTeam(hasGameEnded)}
+    />
   {:else if minimizedText !== undefined}
     <button
       class="absolute inset-x-6 bottom-36 md:bottom-6 flex md:justify-center items-center gap-4 px-4 py-2 shadow-frame rounded-lg animate-pulse-slow {ownTurn ===
@@ -333,13 +319,6 @@
       {minimizedText}
     </button>
   {/if}
-
-  <!-- Outside the minimizable windows: everyone must see how the game ended -->
-  <GameEnding
-    open={isEndingOpen && hasGameEnded}
-    players={$gameData?.players}
-    winningTeam={getGameWinningTeam(hasGameEnded)}
-  />
 
   <WaitingForReconnect players={playersToWaitFor($gameData)} />
 

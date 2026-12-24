@@ -187,7 +187,7 @@ test("an executed player who minimized still sees the end screen", async () => {
 
 const endScreen: (page: Page) => Locator = (page) => page.getByText("won the game")
 
-test("the policy that ends the game stays in view for 5 seconds before the end screen", async () => {
+test("the policy that ends the game opens the end screen at once, and shows on the board", async () => {
   const code: string = "700051"
   // Three governments failed in a row: the last vote's result is on screen
   await db(
@@ -218,19 +218,18 @@ test("the policy that ends the game stays in view for 5 seconds before the end s
     currentSession: null,
     policies: { drawPile: "liberal,liberal", board: { liberal: 2, fascist: 6 } },
   })
-  const endedAt: number = Date.now()
-
-  // Nothing covers the board: the vote window closed, and the end screen waits. Checked 2
-  // seconds before the end screen is due, so a slow machine doesn't fail the test
-  await sleep(endedAt + 3000 - Date.now())
   for (const page of [alice, bob]) {
-    await expect(page.getByText("The Government has failed")).toHaveCount(0)
-    await expect(endScreen(page)).toHaveCount(0)
+    await expect(endScreen(page)).toBeVisible({ timeout: 2000 })
+    await expect(page.getByText("Six fascist policies were enacted")).toBeVisible()
   }
-  await expect(endScreen(alice)).toBeVisible({ timeout: 5000 })
-  await expect(endScreen(bob)).toBeVisible({ timeout: 5000 })
 
-  // A player who opens the game once it's over has no card to watch land
+  // The board, with the last policy on it, is one tap away, and so is the result
+  await alice.getByRole("button", { name: "See the board" }).click()
+  await expect(endScreen(alice)).toHaveCount(0)
+  await alice.getByRole("button", { name: "The game is over" }).click()
+  await expect(endScreen(alice)).toBeVisible()
+
+  // The same for a player who opens the game once it's over
   await alice.reload()
   await expect(endScreen(alice)).toBeVisible({ timeout: 4000 })
 })
@@ -256,6 +255,8 @@ test("an ending without a new policy opens the end screen at once", async () => 
     currentSession: null,
   })
   await expect(endScreen(alice)).toBeVisible({ timeout: 2000 })
+  // No card is missing from the board: the window says why the game ended
+  await expect(alice.getByText("Hitler was elected Chancellor")).toBeVisible()
 })
 
 test("a policy peek ignores another game's cached cards and asks the server", async () => {
