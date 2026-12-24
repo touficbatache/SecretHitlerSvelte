@@ -6,30 +6,13 @@
 
   const dummyPolicies: GameDataPolicies = {
     board: { liberal: 2, fascist: 3 },
-    drawPile: [
-      "fascist",
-      "liberal",
-      "fascist",
-      "liberal",
-      "fascist",
-      "liberal",
-      "fascist",
-      "fascist",
-      "liberal",
-    ],
-    drawPileCount: () => 9,
-    discardPile: { liberal: 1, fascist: 2 },
-    discardPileCount: () => 3,
+    drawPileCount: 9,
+    discardPileCount: 3,
   }
 </script>
 
 <Canvas>
   <!--  <Theatre>-->
-  <GameplayScene
-    policies={{
-      ...dummyPolicies,
-      drawPile: dummyPolicies.drawPile.toReversed(),
-    }}
-  />
+  <GameplayScene policies={dummyPolicies} />
   <!--  </Theatre>-->
 </Canvas>

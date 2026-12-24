@@ -1,0 +1,151 @@
+import type {
+  GameData,
+  GameDataPolicies,
+  GameType,
+  GameVisibility,
+  PendingTransition,
+  PresidentialPower,
+} from "$lib/game_data"
+import type { Player, PlayerMembership, PlayerRole, Vote } from "$lib/player"
+
+/** Who is connected, by player id. Players who never opened the game are absent. */
+export type Connections = { readonly [playerId: string]: boolean }
+
+/**
+ * One player's view of a game, as the server stores it (player-views.ts in SecretHitlerFirebase).
+ * The database doesn't store empty values, so everything that can be empty can be absent.
+ */
+export interface StoredView {
+  ownerId: string
+  visibility: GameVisibility
+  status: string
+  subStatus?: string
+  gameType?: GameType
+  startedAt?: number
+  settings?: GameData["settings"]
+  pendingTransition?: PendingTransition
+  presidentialPower?: PresidentialPower
+  specialElectionPlayer?: string
+  players: StoredPlayer[]
+  pictures?: string[]
+  electionTracker?: number
+  lastSuccessfulPresidentId?: string
+  lastSuccessfulChancellorId?: string
+  policies?: {
+    board?: GameDataPolicies["board"]
+    drawPileCount?: number
+    discardPileCount?: number
+  }
+  currentSession?: {
+    presidentId?: string
+    chancellorId?: string
+    /** Who has voted: how is in `votes`, once everyone has. */
+    voted?: { [playerId: string]: true }
+    votes?: { [playerId: string]: boolean }
+    hasSucceeded?: boolean
+    isVetoRefused?: boolean
+    beingInvestigatedPlayerId?: string
+  }
+  /** This player's own vote, while the vote is open. */
+  ownVote?: boolean
+  /** The policies in front of this player, separated by commas. */
+  hand?: string
+}
+
+interface StoredPlayer {
+  id: string
+  name: string
+  isExecuted?: boolean
+  isInvestigated?: boolean
+  /** With the picture, only for the players whose role this player knows. */
+  role?: PlayerRole
+  assetReference?: string
+  membership?: PlayerMembership
+}
+
+/** The game as the screens use it, from what the server lets the player `userId` see. */
+export function gameDataFromView(
+  view: StoredView,
+  connections: Connections,
+  userId: string,
+): GameData {
+  const session: NonNullable<StoredView["currentSession"]> = view.currentSession ?? {}
+  const { lastSuccessfulPresidentId, lastSuccessfulChancellorId } = view
+
+  function voteOf(playerId: string): Vote | undefined {
+    const vote: boolean | undefined =
+      session.votes?.[playerId] ?? (playerId === userId ? view.ownVote : undefined)
+    return vote ?? (session.voted?.[playerId] ? "secret" : undefined)
+  }
+
+  const all: Player[] = view.players.map((player) => ({
+    id: player.id,
+    assetReference: player.assetReference,
+    name: player.name,
+    role: player.role,
+    membership: player.membership,
+    self: player.id === userId,
+    isConnected: connections[player.id] ?? false,
+    isExecuted: player.isExecuted ?? false,
+    isInvestigated: player.isInvestigated ?? false,
+    isPresident: player.id === session.presidentId,
+    isChancellor: player.id === session.chancellorId,
+    isPreviousChancellor: player.id === lastSuccessfulChancellorId,
+    vote: () => voteOf(player.id),
+  }))
+  const selfIndex: number = all.findIndex((player) => player.self)
+  const [self, ...others] = [...all.slice(selfIndex), ...all.slice(0, selfIndex)]
+  const alive: Player[] = all.filter((player) => !player.isExecuted)
+
+  return {
+    connected: connections,
+    currentSession: {
+      presidentId: session.presidentId,
+      president: () => all.find((player) => player.isPresident),
+      chancellorId: session.chancellorId,
+      chancellor: () => all.find((player) => player.isChancellor),
+      hand: view.hand?.split(","),
+      votes: session.votes,
+      hasSucceeded: session.hasSucceeded,
+      beingInvestigatedPlayerId: session.beingInvestigatedPlayerId,
+      isVetoRefused: session.isVetoRefused,
+    },
+    electionTracker: view.electionTracker ?? 0,
+    gameType: view.gameType,
+    isOwner: view.ownerId === userId,
+    pendingTransition: view.pendingTransition,
+    pictures: view.pictures ?? [],
+    players: {
+      self,
+      all,
+      others,
+      fascists: all.filter((player) => player.membership === "fascist"),
+      liberals: all.filter((player) => player.membership === "liberal"),
+      alive: () => alive,
+      // Same rules as the server (rules.ts in SecretHitlerFirebase): the last elected President
+      // and Chancellor are term-limited, except that with 5 or fewer players alive only the last
+      // elected Chancellor is.
+      eligibleForChancellor: () =>
+        alive.filter(
+          (player) =>
+            !player.isPresident &&
+            !player.isPreviousChancellor &&
+            !(alive.length > 5 && player.id === lastSuccessfulPresidentId),
+        ),
+      visibleRolePlayerIds: () =>
+        all.filter((player) => player.role !== undefined).map((player) => player.id),
+    },
+    policies: {
+      board: view.policies?.board,
+      drawPileCount: view.policies?.drawPileCount ?? 0,
+      discardPileCount: view.policies?.discardPileCount ?? 0,
+    },
+    presidentialPower: view.presidentialPower,
+    settings: view.settings,
+    startedAt: view.startedAt,
+    visibility: view.visibility === "public" ? "public" : "private",
+    status: view.status,
+    specialElectionPlayer: view.specialElectionPlayer,
+    subStatus: view.subStatus,
+  }
+}

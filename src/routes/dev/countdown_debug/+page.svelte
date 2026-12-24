@@ -5,10 +5,9 @@
   let currentSession: GameDataSession = {
     president: () => players.all.find((player) => player.id === "player2"),
     presidentId: "player2",
-    presidentPolicies: undefined,
     chancellor: () => players.all.find((player) => player.id === "player1"),
     chancellorId: "player1",
-    chancellorPolicies: undefined,
+    hand: undefined,
     votes: undefined,
     beingInvestigatedPlayerId: undefined,
     isVetoRefused: undefined,

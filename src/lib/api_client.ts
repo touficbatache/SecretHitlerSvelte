@@ -186,6 +186,11 @@ export async function advance(code: string): Promise<number | undefined> {
   return undefined
 }
 
+/** Asks the server to write the players' views of a game again, when this player's is missing. */
+export async function syncView(code: string): Promise<GameplayApiResponse> {
+  return logged(await request("syncView", JSON.stringify({ code })))
+}
+
 export async function leaveGame(): Promise<void> {
   await setGameCode("")
 

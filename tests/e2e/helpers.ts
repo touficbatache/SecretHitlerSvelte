@@ -25,8 +25,30 @@ export const NEWCOMER: TestUser = { uid: "newcomer-uid", phoneNumber: "+15550000
 
 export const sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms))
 
-/** Reads or writes the database emulator as an admin, bypassing the security rules. */
+/**
+ * Reads or writes the database emulator as an admin, bypassing the security rules. A write to a
+ * game also writes what each player sees of it, like the API does with every move.
+ */
 export async function db(method: string, path: string, body?: unknown): Promise<any> {
+  const result: any = await rawDb(method, path, body)
+  const [node, code, child] = path.split("/")
+  if (method !== "GET" && node === "ongoingGames" && code !== undefined && child !== "connected") {
+    await writeViews(code)
+  }
+  return result
+}
+
+/** Writes the players' views of a game, as the API does (player-views.ts in its repository). */
+export async function writeViews(code: string): Promise<void> {
+  const game: any = await rawDb("GET", `ongoingGames/${code}`)
+  const views: Record<string, unknown> | null =
+    game &&
+    Object.fromEntries(game.players.map((player: any) => [player.id, viewOf(game, player.id)]))
+  await rawDb("PUT", `playerViews/${code}`, views)
+}
+
+/** The same as `db`, without writing the players' views. */
+export async function rawDb(method: string, path: string, body?: unknown): Promise<any> {
   const res: Response = await fetch(`${DATABASE_EMULATOR}/${path}.json?${DATABASE_NAMESPACE}`, {
     method,
     headers: ADMIN,
@@ -189,6 +211,79 @@ export async function expectBannerText(page: Page, text: string): Promise<void> 
   await expect(reconnectBanner(page)).toHaveText(text, { timeout: 8000 })
 }
 
+/**
+ * What a player may see of a game: a short version of the API's own code, which is what decides.
+ * `undefined` values aren't written.
+ */
+function viewOf(game: any, viewerId: string): Record<string, unknown> {
+  const viewer: any = game.players.find((player: any) => player.id === viewerId)
+  const session: any = game.currentSession
+  const isVoteOpen: boolean = game.subStatus === "election_voting"
+  const knowsRoles: boolean =
+    game.status === "gameEnded" ||
+    viewer.role === "fascist" ||
+    (viewer.role === "hitler" && game.players.length < 7)
+  const count: (cards?: string) => number = (cards) => cards?.split(",").length ?? 0
+  const { liberal = 0, fascist = 0 } = game.policies?.discardPile ?? {}
+
+  const isPresident: boolean = session?.presidentId === viewerId
+  const isChancellor: boolean = session?.chancellorId === viewerId
+  const hand: string | undefined = {
+    legislativeSession_presidentDiscardingPolicy: isPresident && session?.presidentPolicies,
+    legislativeSession_chancellorDiscardingPolicy: isChancellor && session?.chancellorPolicies,
+    legislativeSession_chancellorSeekingVeto:
+      (isPresident || isChancellor) && session?.chancellorPolicies,
+  }[game.subStatus as string]
+
+  return {
+    schema: 1,
+    ownerId: game.ownerId,
+    visibility: game.visibility,
+    gameType: game.gameType,
+    startedAt: game.startedAt,
+    settings: game.settings,
+    pendingTransition: game.pendingTransition,
+    status: game.status,
+    subStatus: game.subStatus,
+    presidentialPower: game.presidentialPower,
+    players: game.players.map((player: any) => ({
+      id: player.id,
+      name: player.name,
+      isExecuted: player.isExecuted,
+      isInvestigated: player.isInvestigated,
+      ...(player.id === viewerId || knowsRoles
+        ? {
+            role: player.role,
+            assetReference: player.assetReference,
+            membership: player.role === "liberal" ? "liberal" : "fascist",
+          }
+        : {}),
+    })),
+    pictures: game.players.map((player: any) => player.assetReference).sort(),
+    electionTracker: game.electionTracker,
+    lastSuccessfulPresidentId: game.lastSuccessfulPresidentId,
+    lastSuccessfulChancellorId: game.lastSuccessfulChancellorId,
+    policies: {
+      board: game.policies?.board,
+      drawPileCount: count(game.policies?.drawPile),
+      discardPileCount: liberal + fascist,
+    },
+    specialElectionPlayer: game.specialElectionPlayer,
+    currentSession: session && {
+      presidentId: session.presidentId,
+      chancellorId: session.chancellorId,
+      voted: Object.fromEntries(Object.keys(session.votes ?? {}).map((id) => [id, true])),
+      votes: isVoteOpen ? undefined : session.votes,
+      hasSucceeded: session.hasSucceeded,
+      isVetoRefused: session.isVetoRefused,
+      beingInvestigatedPlayerId: session.beingInvestigatedPlayerId,
+      executedPlayerId: session.executedPlayerId,
+    },
+    ownVote: isVoteOpen ? session?.votes?.[viewerId] : undefined,
+    hand: hand || undefined,
+  }
+}
+
 interface PlayerRecord {
   id: string
   name: string
@@ -202,7 +297,7 @@ export function gameInProgress(overrides: Record<string, unknown> = {}): Record<
   const players: PlayerRecord[] = [
     { id: ALICE.uid, name: "alice", role: "liberal", assetReference: "liberal_1" },
     { id: BOB.uid, name: "bob", role: "liberal", assetReference: "liberal_2" },
-    { id: "carol", name: "carol", role: "fascist", assetReference: "fascist_1" },
+    { id: "carol", name: "carol", role: "fascist", assetReference: "fascist_frog" },
     { id: "dave", name: "dave", role: "hitler", assetReference: "hitler" },
     { id: "eve", name: "eve", role: "liberal", assetReference: "liberal_3" },
   ]

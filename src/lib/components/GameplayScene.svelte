@@ -219,10 +219,10 @@
   <!--  </SheetObject>-->
 
   <T.Group position.x={-17} position.z={0.1}>
-    <Deck policies={policies?.drawPile} type="draw" />
+    <Deck policies={Array(policies?.drawPileCount ?? 0).fill("")} type="draw" />
   </T.Group>
 
   <T.Group position.x={17} position.z={0.1}>
-    <Deck policies={Array(policies?.discardPileCount())} type="discard" />
+    <Deck policies={Array(policies?.discardPileCount ?? 0).fill("")} type="discard" />
   </T.Group>
 </Align>

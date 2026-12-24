@@ -6,7 +6,6 @@
   import { fade } from "svelte/transition"
 
   import * as ApiClient from "$lib/api_client"
-  import { areBallotsSecret } from "$lib/ballots"
   import { copyToClipboard } from "$lib/clipboard"
   import ElevatedText from "$lib/components/ElevatedText.svelte"
   import FloatingWindow from "$lib/components/FloatingWindow.svelte"
@@ -49,9 +48,9 @@
 
   // The teams as the "Game info" window lists them: pictures only, in an order that says nothing
   let fascistsInInfo: Player[]
-  $: fascistsInInfo = teamPanelPlayers(gameData?.players?.fascists)
+  $: fascistsInInfo = teamPanelPlayers(gameData?.pictures, "fascist")
   let liberalsInInfo: Player[]
-  $: liberalsInInfo = teamPanelPlayers(gameData?.players?.liberals)
+  $: liberalsInInfo = teamPanelPlayers(gameData?.pictures, "liberal")
 
   onMount(() => {
     $contentShiftRight = true
@@ -102,7 +101,6 @@
       transition:fade={{ duration: 500, easing: quartOut }}
     >
       <Players
-        ballotsFaceDown={areBallotsSecret(gameData?.subStatus)}
         cols={3}
         players={gameData?.players?.others}
         showRoles={gameData?.players?.visibleRolePlayerIds()}
@@ -159,7 +157,6 @@
       class="pointer-events-none absolute inset-x-0 top-0 px-6 py-4 block md:hidden bg-gradient-to-b from-black to-transparent"
     >
       <Players
-        ballotsFaceDown={areBallotsSecret(gameData?.subStatus)}
         cols={5}
         players={gameData?.players?.others}
         showRoles={gameData?.players?.visibleRolePlayerIds()}
@@ -272,7 +269,7 @@
 
         <div class="flex flex-col gap-2">
           <span>
-            {gameData?.players?.fascists.length} fascists
+            {fascistsInInfo.length} fascists
           </span>
           <Players
             players={fascistsInInfo}
@@ -281,15 +278,13 @@
             hideName={true}
             hidePlacards={true}
             hideVotes={true}
-            showRoles={!gameData?.settings.hidePicsGameInfo
-              ? gameData?.players?.all.map((player) => player.id)
-              : []}
+            showRoles={!gameData?.settings?.hidePicsGameInfo ? gameData?.pictures : []}
           />
         </div>
 
         <div class="flex flex-col gap-2">
           <span>
-            {gameData?.players?.liberals.length} liberals
+            {liberalsInInfo.length} liberals
           </span>
           <Players
             players={liberalsInInfo}
@@ -298,9 +293,7 @@
             hideName={true}
             hidePlacards={true}
             hideVotes={true}
-            showRoles={!gameData?.settings.hidePicsGameInfo
-              ? gameData?.players?.all.map((player) => player.id)
-              : []}
+            showRoles={!gameData?.settings?.hidePicsGameInfo ? gameData?.pictures : []}
           />
         </div>
 

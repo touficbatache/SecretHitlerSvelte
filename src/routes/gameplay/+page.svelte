@@ -186,10 +186,7 @@
         disableRotation={true}
         electionTracker={$gameData?.electionTracker}
         playerCount={$gameData?.players.all?.length ?? 0}
-        policies={{
-          ...$gameData?.policies,
-          drawPile: Array($gameData?.policies.drawPileCount()),
-        }}
+        policies={$gameData?.policies}
       />
     </Canvas>
   {/if}

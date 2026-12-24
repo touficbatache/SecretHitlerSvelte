@@ -126,7 +126,7 @@
       class="absolute inset-0 flex flex-col justify-between items-center pt-20 pb-5"
       transition:fade={{ duration: 300 }}
     >
-      <IntroStep2 {player} players={$gameData?.players} />
+      <IntroStep2 {player} pictures={$gameData?.pictures} players={$gameData?.players} />
     </div>
   {:else if stepShown === 3}
     <div

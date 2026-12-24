@@ -1,45 +1,16 @@
 import { expect, test } from "@playwright/test"
 
-import { areBallotsSecret, ballotFace, hasElectionSucceeded } from "$lib/ballots"
-
-test.describe("areBallotsSecret", () => {
-  test("ballots are secret while the vote is open", () => {
-    expect(areBallotsSecret("election_voting")).toBe(true)
-  })
-
-  for (const subStatus of [
-    "election_votingEnded",
-    "legislativeSession_presidentDiscardingPolicy",
-    "gameEnded_fascist",
-    undefined,
-  ]) {
-    test(`ballots are public during ${subStatus}`, () => {
-      expect(areBallotsSecret(subStatus)).toBe(false)
-    })
-  }
-})
+import { ballotFace, hasElectionSucceeded } from "$lib/ballots"
 
 test.describe("ballotFace", () => {
-  test("a secret ballot shows its back, whatever the vote", () => {
-    expect(ballotFace(true, true)).toBe("back")
-    expect(ballotFace(false, true)).toBe("back")
+  test("a known vote is face up, a secret one shows its back", () => {
+    expect(ballotFace(true)).toBe("ja")
+    expect(ballotFace(false)).toBe("nein")
+    expect(ballotFace("secret")).toBe("back")
   })
 
-  test("a revealed ballot shows the vote", () => {
-    expect(ballotFace(true, false)).toBe("ja")
-    expect(ballotFace(false, false)).toBe("nein")
-  })
-
-  test("a player may look at their own ballot while the others are secret", () => {
-    expect(ballotFace(true, true, true)).toBe("ja")
-    expect(ballotFace(false, true, true)).toBe("nein")
-    expect(ballotFace(false, true, false)).toBe("back")
-  })
-
-  test("a player who hasn't voted has no ballot, secret or not", () => {
-    expect(ballotFace(undefined, true)).toBeUndefined()
-    expect(ballotFace(undefined, false)).toBeUndefined()
-    expect(ballotFace(undefined, true, true)).toBeUndefined()
+  test("a player who hasn't voted has no ballot", () => {
+    expect(ballotFace(undefined)).toBeUndefined()
   })
 })
 
