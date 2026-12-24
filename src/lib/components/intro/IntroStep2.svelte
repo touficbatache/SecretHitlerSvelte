@@ -7,9 +7,12 @@
   import { createTimers, type Timers } from "$lib/timers"
 
   export let player: Player | undefined
+  export let pictures: string[] | undefined
   export let players: GameDataPlayers | undefined
 
   const timers: Timers = createTimers()
+
+  $: fascists = fascistsForIntro(pictures, players?.all)
 
   let visibleSection: number = -1
   onMount(() => {
@@ -74,28 +77,25 @@
         {/if}
       </div>
       <div class="flex">
-        {#each fascistsForIntro(players?.fascists) as fascist, index}
-          <div
-            class="flex flex-col items-center z-{(players?.fascists?.length ?? 0) * 10 -
-              index * 10} -ml-5"
-          >
+        {#each fascists as fascist, index}
+          <div class="flex flex-col items-center z-{fascists.length * 10 - index * 10} -ml-5">
             <div class:invisible={index % 2 === 1}>
-              {#if player?.id === fascist.id || player?.role !== "hitler" || (players?.all.length ?? 0) < 7}
-                <span>{fascist?.name}</span>
+              {#if fascist.name !== undefined}
+                <span>{fascist.name}</span>
               {:else}
                 <div class="bg-red-fascist w-12 h-3 mb-2 blur-xxs" />
               {/if}
             </div>
             <div
               class="w-20 md:w-28 h-20 md:h-28 bg-contain bg-center rounded-full border-4 border-sh-beige"
-              class:bg-player-fascist-frog={fascist?.assetReference === "fascist_frog"}
-              class:bg-player-fascist-lizard={fascist?.assetReference === "fascist_lizard"}
-              class:bg-player-fascist-snake={fascist?.assetReference === "fascist_snake"}
-              class:bg-player-hitler={fascist?.assetReference === "hitler"}
+              class:bg-player-fascist-frog={fascist.picture === "fascist_frog"}
+              class:bg-player-fascist-lizard={fascist.picture === "fascist_lizard"}
+              class:bg-player-fascist-snake={fascist.picture === "fascist_snake"}
+              class:bg-player-hitler={fascist.picture === "hitler"}
             />
             <div class:invisible={index % 2 === 0}>
-              {#if player?.id === fascist.id || player?.role !== "hitler" || (players?.all.length ?? 0) < 7}
-                <span>{fascist?.name}</span>
+              {#if fascist.name !== undefined}
+                <span>{fascist.name}</span>
               {:else}
                 <div class="bg-red-fascist w-12 h-3 mt-2 blur-xxs" />
               {/if}

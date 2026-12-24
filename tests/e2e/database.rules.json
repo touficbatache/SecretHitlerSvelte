@@ -1,13 +1,21 @@
 {
   "rules": {
     "ongoingGames": {
+      ".indexOn": ["visibility"],
       "$gameCode": {
-        ".read": "data.child('connected').child(auth.uid).exists()",
         ".write": false,
         "connected": {
+          ".read": "auth != null && data.child(auth.uid).exists()",
           "$userId": {
-            ".write": "$userId === auth.uid && data.exists() && newData.isBoolean()"
+            ".write": "$userId === auth.uid && data.exists() && newData.isBoolean() && newData.getPriority() === null"
           }
+        }
+      }
+    },
+    "playerViews": {
+      "$gameCode": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid"
         }
       }
     },
@@ -15,15 +23,17 @@
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
         ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.hasChildren() && newData.getPriority() === null",
         "settings": {
+          ".validate": "newData.hasChildren() && newData.getPriority() === null",
           "streamerMode": {
-            ".validate": "newData.isBoolean()"
+            ".validate": "newData.isBoolean() && newData.getPriority() === null"
           },
           "skipLongIntro": {
-            ".validate": "newData.isBoolean()"
+            ".validate": "newData.isBoolean() && newData.getPriority() === null"
           },
           "hidePicsGameInfo": {
-            ".validate": "newData.isBoolean()"
+            ".validate": "newData.isBoolean() && newData.getPriority() === null"
           },
           "$other": {
             ".validate": false

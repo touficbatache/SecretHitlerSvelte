@@ -13,6 +13,7 @@ import {
   gameInProgress,
   isConnected,
   pinBoxes,
+  rawDb,
   reconnectBanner,
   recordValues,
   resetApi,
@@ -21,6 +22,7 @@ import {
   sleep,
   type TestUser,
   until,
+  writeViews,
 } from "./helpers"
 
 test.describe.configure({ mode: "serial" })
@@ -639,6 +641,34 @@ test("ballots show who has voted, and only show how once the vote has ended", as
     await expect(page.getByText("The Government has failed")).toBeVisible()
     await expect(page.getByText("The Government has succeeded")).toHaveCount(0)
   }
+})
+
+test("a game without this player's view asks the server for it, until it gets it", async () => {
+  const code: string = "700043"
+  // Last saved by an older server: the game is there, the views aren't
+  await rawDb("PUT", `playerViews/${code}`, null)
+  await rawDb("PUT", `ongoingGames/${code}`, gameInProgress())
+  await failApi("syncView", 409, "GAME_BUSY", { times: 1 })
+  await enterGame(alice, code, "/gameplay")
+
+  const asked: () => Promise<number> = async () =>
+    (await apiCalls()).filter((call) => call.endpoint === "syncView").length
+  await until(async () => (await asked()) === 2, "a second request after the refusal")
+  await writeViews(code)
+  await expect(alice.getByText("The President is choosing their Chancellor")).toBeVisible()
+  await sleep(3500)
+  expect(await asked(), "nothing more to ask").toBe(2)
+
+  // The game is closed: back to the home page
+  await db("DELETE", `ongoingGames/${code}`)
+  await alice.waitForURL((url) => url.pathname === "/")
+})
+
+test("a player who opens a game that is gone goes back to the home page", async () => {
+  await failApi("syncView", 404, "GAME_NOT_FOUND")
+  await enterGame(alice, "700044", "/gameplay")
+  await alice.waitForURL((url) => url.pathname === "/")
+  expect(await alice.evaluate(() => localStorage.getItem("gameCode"))).toBeFalsy()
 })
 
 test("Game info lists each team's pictures in a fixed order, the executed like the others", async () => {

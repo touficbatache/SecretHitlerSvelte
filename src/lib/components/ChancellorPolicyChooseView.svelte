@@ -79,7 +79,7 @@
       </span>
       <div class="w-60 h-60 mb-10">
         <Deck
-          cards={currentSession?.chancellorPolicies}
+          cards={isChancellor ? currentSession?.hand : ["", ""]}
           center={true}
           expanded={!isChancellor}
           interactive={isChancellor}

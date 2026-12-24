@@ -15,8 +15,6 @@
   /// - Votes
   export let hidePlacards: boolean = false
   export let hideVotes: boolean = false
-  /// While a vote is open, another player's ballot shows its back: who has voted, but not how
-  export let ballotsFaceDown: boolean = false
 
   /// Extras are:
   /// - Cards
@@ -34,9 +32,7 @@
   export let hideConnectionIssue: boolean = false
 
   let ballot: BallotFace | undefined
-  $: ballot = hideVotes
-    ? undefined
-    : ballotFace(player?.vote?.(), ballotsFaceDown, player?.self === true)
+  $: ballot = hideVotes ? undefined : ballotFace(player?.vote?.())
 
   // Selects the player from the keyboard, like a button
   function onKeyDown(event: KeyboardEvent & { currentTarget: HTMLElement }) {

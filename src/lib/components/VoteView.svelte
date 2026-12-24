@@ -23,8 +23,7 @@
 
   let vote: boolean | undefined = undefined
 
-  $: hasVoted =
-    players === undefined ? false : Object.hasOwn(currentSession?.votes ?? {}, players.self.id)
+  $: hasVoted = players?.self.vote() !== undefined
 
   // The ballot stays selected until the vote shows in the game, so a vote that failed can be
   // sent again
@@ -118,7 +117,6 @@
       <div class="flex flex-col items-center gap-7 mt-7">
         <span class="text-2xl font-futura">Votes</span>
         <Players
-          ballotsFaceDown={waiting}
           cols={3}
           compact={Compact.never}
           hideExtras={true}

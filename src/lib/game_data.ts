@@ -1,9 +1,16 @@
-import { type Database, type DatabaseReference, onValue, ref as dbRef } from "firebase/database"
+import {
+  type Database,
+  type DatabaseReference,
+  onValue,
+  ref as dbRef,
+  type Unsubscribe,
+} from "firebase/database"
 import { derived, type Readable } from "svelte/store"
 
 import * as ApiClient from "$lib/api_client"
-import { castGameData, isSignedIn } from "$lib/firebase"
+import { signedInUserId } from "$lib/firebase"
 import type { Player } from "$lib/player"
+import { type Connections, gameDataFromView } from "$lib/player_view"
 
 export interface GameData {
   readonly connected: {
@@ -11,29 +18,36 @@ export interface GameData {
   }
   readonly currentSession: GameDataSession | undefined
   readonly electionTracker: number
-  readonly gameType: GameType
+  /** Undefined until the game starts, like the settings and the sub-status. */
+  readonly gameType: GameType | undefined
   readonly isOwner: boolean
   /** The pause the game is in, and when (server time) it moves on. See clock.ts. */
   readonly pendingTransition: PendingTransition | undefined
+  /** The pictures dealt in this game, in an order that says nothing about who has which. */
+  readonly pictures: string[]
   readonly players: GameDataPlayers
   readonly policies: GameDataPolicies
   readonly presidentialPower: PresidentialPower | undefined
-  readonly settings: {
-    readonly hidePicsGameInfo: boolean
-    readonly skipLongIntro: boolean
-  }
+  readonly settings:
+    | {
+        readonly hidePicsGameInfo: boolean
+        readonly skipLongIntro: boolean
+      }
+    | undefined
   readonly specialElectionPlayer: string | undefined
   readonly startedAt: number | undefined
   readonly visibility: GameVisibility
   readonly status: string
-  readonly subStatus: string
+  readonly subStatus: string | undefined
 }
 
 export interface GameDataPlayers {
   readonly self: Player
   readonly all: Player[]
   readonly others: Player[]
+  /** The players this player knows to be fascists: all of them once the game is over. */
   readonly fascists: Player[]
+  /** The players this player knows to be liberals: all of them once the game is over. */
   readonly liberals: Player[]
   readonly alive: () => Player[]
   readonly eligibleForChancellor: () => Player[]
@@ -47,25 +61,18 @@ export interface GameDataPolicies {
         readonly fascist: number
       }
     | undefined
-  readonly drawPile: string[]
-  readonly drawPileCount: () => number
-  readonly discardPile:
-    | {
-        readonly liberal: number
-        readonly fascist: number
-      }
-    | undefined
-  readonly discardPileCount: () => number
+  readonly drawPileCount: number
+  readonly discardPileCount: number
 }
 
 export interface GameDataSession {
   readonly president: () => Player | undefined
   readonly presidentId: string | undefined
-  readonly presidentPolicies: string[] | undefined
   readonly chancellor: () => Player | undefined
   readonly chancellorId: string | undefined
-  readonly chancellorPolicies: string[] | undefined
-  /** Absent until the first vote is cast: the database doesn't store empty objects. */
+  /** The policies in front of this player, when they have any to choose from. */
+  readonly hand: string[] | undefined
+  /** How everyone voted, once the vote is over. */
   readonly votes:
     | {
         readonly [playerId: string]: boolean
@@ -89,9 +96,16 @@ export type PresidentialPower = "consumed" | "done"
 
 export type GameVisibility = "public" | "private"
 
+/** How long to wait before asking again for a view that is missing. */
+const SYNC_RETRY_MS: number = 3000
+
 /**
  * Live data of the game whose code `gameCode` holds, or undefined when there is none.
- * Moving to another game drops the previous game's listener.
+ * Moving to another game drops the previous game's listeners.
+ *
+ * It comes from the player's own view of the game, which the server writes with every move and
+ * which holds nothing they may not know (see "What players can read" in the API's README), and
+ * from the players' presence, which each device writes itself.
  *
  * @param getDatabase - the Realtime Database, read lazily since it only exists in the browser.
  * @param gameCode - the code of the current game.
@@ -104,29 +118,79 @@ export function gameDataStore(
     gameCode,
     ($gameCode, set) => {
       set(undefined)
-      if ($gameCode === undefined) return
+      const userId: string | undefined = signedInUserId()
+      if ($gameCode === undefined || userId === undefined) return
 
-      const dataRef: DatabaseReference = dbRef(getDatabase(), `ongoingGames/${$gameCode}`)
-      return onValue(
-        dataRef,
-        (snapshot) => {
-          const value: any = snapshot.val()
-          if (value?.players === undefined) {
-            // The game was closed or deleted
+      let view: any
+      let connections: Connections | undefined
+      let retry: ReturnType<typeof setTimeout> | undefined
+      let stopped: boolean = false
+
+      // Both are needed: without the presence, everyone would look offline for a moment
+      function update() {
+        if (view !== undefined && connections !== undefined) {
+          set(gameDataFromView(view, connections, userId as string))
+        }
+      }
+
+      // A game last saved by an older version of the server has no views until it's asked for them
+      async function requestView(code: string) {
+        const { error } = await ApiClient.syncView(code)
+        if (stopped || view !== undefined || error === undefined) return
+        if (error.status === 403 || error.status === 404) {
+          // The game is gone, or this player isn't in it
+          ApiClient.leaveGame()
+        } else {
+          retry = setTimeout(() => requestView(code), SYNC_RETRY_MS)
+        }
+      }
+
+      function listen(path: string, onData: (value: any) => void, onRefused: () => void) {
+        const dataRef: DatabaseReference = dbRef(getDatabase(), path)
+        return onValue(
+          dataRef,
+          (snapshot) => onData(snapshot.val()),
+          (error) => {
+            console.error(`Can't read ${path.split("/")[0]}:`, error)
+            onRefused()
+          },
+        )
+      }
+
+      const stopView: Unsubscribe = listen(
+        `playerViews/${$gameCode}/${userId}`,
+        (value) => {
+          if (value !== null) {
+            view = value
+            update()
+          } else if (view !== undefined) {
+            // The game was closed, or this player left it
             ApiClient.leaveGame()
           } else {
-            set(castGameData(value))
+            requestView($gameCode)
           }
         },
-        (error) => {
-          console.error(`Can't read game ${$gameCode}:`, error)
-          // A signed-in player loses access when the game is removed, or when they're no longer
-          // in it: only its players may read a game
-          if (isSignedIn()) {
-            ApiClient.leaveGame()
-          }
+        // Players can always read their own views, unless they just signed out
+        () => signedInUserId() !== undefined && ApiClient.leaveGame(),
+      )
+      const stopConnections: Unsubscribe = listen(
+        `ongoingGames/${$gameCode}/connected`,
+        (value) => {
+          connections = value ?? {}
+          update()
+        },
+        () => {
+          connections ??= {}
+          update()
         },
       )
+
+      return () => {
+        stopped = true
+        clearTimeout(retry)
+        stopView()
+        stopConnections()
+      }
     },
     undefined,
   )
