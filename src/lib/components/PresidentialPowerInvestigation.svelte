@@ -6,7 +6,7 @@
   import Players from "$lib/components/Players.svelte"
   import PlayerView from "$lib/components/PlayerView.svelte"
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
-  import type { ActionResult } from "$lib/game_action"
+  import { type ActionResult, describeFailure, powerActionId } from "$lib/game_action"
   import type { GameDataPlayers, PresidentialPower } from "$lib/game_data"
   import type { Player } from "$lib/player"
   import {
@@ -22,6 +22,7 @@
   export let beingInvestigatedPlayerId: string | undefined
   export let enactedPolicyCount: number
   export let gameCode: string
+  export let gameStartedAt: number | undefined = undefined
   export let open: boolean
   export let players: GameDataPlayers | undefined = undefined
   export let president: Player | undefined = undefined
@@ -30,6 +31,7 @@
   export let pauseEndsAt: number | undefined = undefined
 
   let isRequestSent: boolean = false
+  let error: string | undefined
   let membership: string | undefined = undefined
   let selectedPlayer: Player | undefined = undefined
 
@@ -39,6 +41,9 @@
   $: visibleRolePlayerIds = players?.visibleRolePlayerIds() ?? []
 
   $: cacheKey = powerCacheKey("investigation", gameCode, enactedPolicyCount)
+
+  // Each investigation starts with nothing sent: the same President can get this power twice
+  $: cacheKey, (isRequestSent = false)
 
   $: if (browser && open) {
     restoreInvestigation(cacheKey)
@@ -63,32 +68,70 @@
     }
   }
 
-  async function investigateLoyalty() {
-    if (isPresident && selectedPlayer !== undefined) {
-      isRequestSent = true
-      const result: ActionResult = await ApiClient.sendAction(gameCode, {
-        type: "usePower",
-        targetId: selectedPlayer.id,
-      })
-      if (result.ok) {
-        membership = result.data.membership
-        writePowerCache(
-          cacheKey,
-          JSON.stringify({
-            membership: result.data.membership,
-            player: selectedPlayer,
-          }),
-        )
-      } else {
-        isRequestSent = false
-      }
+  // The investigation happened but its result isn't here (the answer was lost, or the page was
+  // opened on another device): asked again, once, the server repeats its answer
+  let askedAgainFor: string | undefined
+  $: if (
+    browser &&
+    open &&
+    isPresident &&
+    presidentialPower === "consumed" &&
+    membership === undefined &&
+    beingInvestigatedPlayerId !== undefined &&
+    !isRequestSent &&
+    askedAgainFor !== cacheKey
+  ) {
+    askedAgainFor = cacheKey
+    investigate(beingInvestigatedPlayerId)
+  }
+
+  function investigateLoyalty() {
+    if (isPresident && selectedPlayer !== undefined && !isRequestSent) {
+      investigate(selectedPlayer.id)
     }
   }
 
-  function nextElection() {
-    if (isPresident && presidentialPower === "consumed") {
+  async function investigate(targetId: string) {
+    const investigationCacheKey: string = cacheKey
+    error = undefined
+    isRequestSent = true
+    const result: ActionResult = await ApiClient.sendAction(
+      gameCode,
+      { type: "usePower", targetId },
+      { actionId: powerActionId(gameStartedAt, enactedPolicyCount, targetId) },
+    )
+    isRequestSent = false
+    if (result.ok) {
+      if (result.data.membership !== undefined) {
+        membership = result.data.membership
+        writePowerCache(
+          investigationCacheKey,
+          JSON.stringify({
+            membership: result.data.membership,
+            player: players?.all.find((player) => player.id === targetId),
+          }),
+        )
+      }
+    } else if (presidentialPower === undefined) {
+      // The selection stays, so the President can send it again
+      error = describeFailure(result.error).message
+    }
+  }
+
+  async function nextElection() {
+    if (isPresident && presidentialPower === "consumed" && !isRequestSent) {
       const investigationCacheKey: string = cacheKey
-      ApiClient.sendAction(gameCode, { type: "endPower" })
+      error = undefined
+      isRequestSent = true
+      const result: ActionResult = await ApiClient.sendAction(gameCode, { type: "endPower" })
+      isRequestSent = false
+      if (!result.ok) {
+        // The result stays, and so does the Done button. Unless the game moved on anyway.
+        if (presidentialPower === "consumed") {
+          error = describeFailure(result.error).message
+        }
+        return
+      }
 
       timers.setTimeout(() => {
         removePowerCache(investigationCacheKey)
@@ -170,10 +213,15 @@
           class:bg-card-membership-backcover={membership === undefined}
         />
         {#if isPresident}
-          <PlayfulButton enabled={presidentialPower !== "done"} on:click={nextElection} size="small"
-            >Done</PlayfulButton
+          <PlayfulButton
+            enabled={presidentialPower !== "done" && !isRequestSent}
+            on:click={nextElection}
+            size="small">Done</PlayfulButton
           >
         {/if}
+      {/if}
+      {#if isPresident && error !== undefined}
+        <span class="text-center text-[#B71C1C]" role="alert">{error}</span>
       {/if}
       <CountDown until={pauseEndsAt} />
     </div>

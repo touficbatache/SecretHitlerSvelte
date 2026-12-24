@@ -12,10 +12,7 @@ export const load: PageLoad = async ({ parent }) => {
     redirect(302, "/login")
   }
 
-  const response: Promise<GameInfoApiResponse> = ApiClient.getGamesForSelf({
-    apiURL,
-    token: user.token,
-  })
+  const response: Promise<GameInfoApiResponse> = ApiClient.getGamesForSelf(apiURL)
 
   return {
     response,

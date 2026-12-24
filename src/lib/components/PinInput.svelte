@@ -1,66 +1,97 @@
 <script lang="ts">
-  import { browser } from "$app/environment"
   import { clickOutside } from "$lib/click_outside"
+  import { addDigits, afterBackspace, afterInput, boxToFocus, toBoxes, toPin } from "$lib/pin_input"
 
   export let activeClass: string
+  /** What the browser may fill in. By default, the code of a text message that just arrived. */
+  export let autocomplete: string = "one-time-code"
   export let hidden: boolean = false
   export let inactiveClass: string
   export let isEnabled: boolean = true
   export let pin: string
   export let size: number = 6
 
-  let pinArray: string[] =
-    pin?.length > 0
-      ? [...pin.split(""), ...Array(size - pin.length).fill("")]
-      : Array(size).fill("")
+  // This instance's own boxes: nothing is looked up in the page, where another PinInput may be
+  let inputs: HTMLInputElement[] = []
   let activeIndex: number | undefined = undefined
 
   $: if (!isEnabled) {
     onBlur()
   }
 
-  $: pin = pinArray.join("")
+  // The pin is a string of at most `size` digits, whether it was typed here or given by the parent
+  $: pin = toPin(pin, size)
 
-  $: type = !hidden ? "number" : "password"
+  $: boxes = toBoxes(pin, size)
+
+  // Only this box takes the focus, so Tab enters the field in the right place and leaves it
+  $: focusIndex = boxToFocus(pin, size)
 
   function updateActive() {
-    if (!browser) return
-
-    let firstEmptyIndex: number = pinArray.findIndex((val: string) => val === "")
-    activeIndex = firstEmptyIndex >= 0 ? firstEmptyIndex : pinArray.length - 1
-    document.getElementById(`pin-input-${activeIndex}`)?.focus()
+    inputs[boxToFocus(pin, size)]?.focus()
   }
 
   function onBlur() {
-    if (!browser) return
+    if (activeIndex !== undefined) {
+      inputs[activeIndex]?.blur()
+    }
+    activeIndex = undefined
+  }
 
-    document.getElementById(`pin-input-${activeIndex}`)?.blur()
+  function handleFocus(index: number) {
+    if (!isEnabled) {
+      inputs[index]?.blur()
+      return
+    }
+    const target: number = boxToFocus(pin, size)
+    if (index !== target) {
+      inputs[target]?.focus()
+      return
+    }
+    activeIndex = index
+  }
+
+  function handleBlur(event: FocusEvent) {
+    // Going from one box to another isn't leaving the field
+    if (inputs.includes(event.relatedTarget as HTMLInputElement)) return
     activeIndex = undefined
   }
 
   function handleInput(event: Event & { currentTarget: HTMLInputElement }, index: number) {
-    pinArray[index] = event.currentTarget.value?.charAt(0) ?? ""
+    const input: HTMLInputElement = event.currentTarget
+    if (isEnabled) {
+      pin = afterInput(pin, size, index, input.value, (event as Partial<InputEvent>).data)
+    }
+    // A box only ever shows its own digit, whatever was typed or filled into it
+    input.value = pin.charAt(index)
     updateActive()
   }
 
-  function handleBackspace(event: KeyboardEvent, index: number) {
-    if (event.key === "Backspace") {
-      if (pinArray[index].trim() === "") {
-        pinArray[index - 1] = ""
-      } else {
-        pinArray[index] = ""
-      }
-    }
+  function removeLastDigit(event: Event) {
+    event.preventDefault()
+    pin = afterBackspace(pin)
     updateActive()
+  }
+
+  function handleKeydown(event: KeyboardEvent) {
+    if (isEnabled && event.key === "Backspace") {
+      removeLastDigit(event)
+    }
+  }
+
+  function handleBeforeInput(event: InputEvent, index: number) {
+    // For keyboards that delete without a Backspace keydown. A box with a digit is handled by
+    // its input event, but nothing follows in an empty box, where the digit to remove is the
+    // one before.
+    if (isEnabled && event.inputType === "deleteContentBackward" && pin.charAt(index) === "") {
+      removeLastDigit(event)
+    }
   }
 
   function handlePaste(event: ClipboardEvent) {
     event.preventDefault()
-    const data: DataTransfer | null = event.clipboardData
-    const code: string = (data?.getData("Text") ?? "").replace(/\D/g, "").slice(0, 6)
-    for (let i: number = 0; i < code.length; i++) {
-      pinArray[i] = code.charAt(i)
-    }
+    if (!isEnabled) return
+    pin = addDigits(pin, event.clipboardData?.getData("text") ?? "", size)
     updateActive()
   }
 </script>
@@ -74,22 +105,29 @@
   on:click={isEnabled ? updateActive : onBlur}
   use:clickOutside={{ callback: onBlur }}
 >
-  {#each pinArray as digit, index}
+  <!-- Text inputs, not number inputs: those accept "e", "+" and "-", change with the mouse wheel
+    and ignore maxlength. There is no maxlength either, so a whole code can be filled into one box -->
+  {#each boxes as digit, index}
     <input
-      id="pin-input-{index}"
-      bind:value={digit}
+      bind:this={inputs[index]}
+      aria-label="Digit {index + 1} of {size}"
+      autocomplete={isEnabled ? autocomplete : "off"}
       class="outline-none appearance-none inline w-10 h-12 rounded-lg text-2xl text-center transition-colors duration-300 ease-out {activeIndex ===
       index
         ? activeClass
         : inactiveClass}"
       inputmode="numeric"
-      maxlength="1"
-      on:click={updateActive}
+      on:beforeinput={(e) => handleBeforeInput(e, index)}
+      on:blur={handleBlur}
+      on:focus={() => handleFocus(index)}
       on:input={(e) => handleInput(e, index)}
-      on:keydown={(e) => handleBackspace(e, index)}
-      on:paste={(e) => handlePaste(e)}
+      on:keydown={handleKeydown}
+      on:paste={handlePaste}
       pattern="[0-9]*"
-      {...{ type }}
+      readonly={!isEnabled}
+      tabindex={isEnabled && index === focusIndex ? 0 : -1}
+      type={hidden ? "password" : "text"}
+      value={digit}
     />
   {/each}
 </div>

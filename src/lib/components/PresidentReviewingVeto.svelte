@@ -10,6 +10,8 @@
   export let currentSession: GameDataSession | undefined = undefined
   export let open: boolean
   export let players: GameDataPlayers | undefined = undefined
+  /** This player's move is on its way to the server. */
+  export let sending: boolean = false
 
   const dispatch: EventDispatcher<{ answer: boolean }> = createEventDispatcher<{
     answer: boolean
@@ -84,22 +86,10 @@
       </div>
       {#if isPresident}
         <div>
-          <PlayfulButton
-            on:click={() => {
-              dispatch("answer", false)
-              open = false
-            }}
-            size="small"
-          >
+          <PlayfulButton enabled={!sending} on:click={() => dispatch("answer", false)} size="small">
             Reject
           </PlayfulButton>
-          <PlayfulButton
-            on:click={() => {
-              dispatch("answer", true)
-              open = false
-            }}
-            size="small"
-          >
+          <PlayfulButton enabled={!sending} on:click={() => dispatch("answer", true)} size="small">
             Accept veto
           </PlayfulButton>
         </div>

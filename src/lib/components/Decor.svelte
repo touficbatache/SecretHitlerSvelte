@@ -6,6 +6,7 @@
   import { fade } from "svelte/transition"
 
   import * as ApiClient from "$lib/api_client"
+  import { areBallotsSecret } from "$lib/ballots"
   import { copyToClipboard } from "$lib/clipboard"
   import ElevatedText from "$lib/components/ElevatedText.svelte"
   import FloatingWindow from "$lib/components/FloatingWindow.svelte"
@@ -17,7 +18,10 @@
   import PlayfulIconButton from "$lib/components/PlayfulIconButton.svelte"
   import PlayfulSpinner from "$lib/components/PlayfulSpinner.svelte"
   import type { GameData } from "$lib/game_data"
+  import { createHold, type Hold } from "$lib/hold"
   import { mounted } from "$lib/mounted"
+  import type { Player } from "$lib/player"
+  import { teamPanelPlayers } from "$lib/teams"
   import { createTimers, type Timers } from "$lib/timers"
 
   const timers: Timers = createTimers()
@@ -29,7 +33,9 @@
   const contentOverflow: Writable<boolean> = getContext("contentOverflow") as Writable<boolean>
   const contentShiftRight: Writable<boolean> = getContext("contentShiftRight") as Writable<boolean>
 
-  let revealGameCode: boolean = !streamerModeEnabled
+  // In streamer mode, the game code only shows while "Reveal" is held down
+  let revealGameCode: boolean = false
+  const revealHold: Hold = createHold((held: boolean) => (revealGameCode = held))
   let copyGameCodeSuccess: boolean = false
 
   let innerWidth: number
@@ -40,6 +46,12 @@
 
   let showLeaveWarning: boolean = false
   let showLeavingLoading: boolean = false
+
+  // The teams as the "Game info" window lists them: pictures only, in an order that says nothing
+  let fascistsInInfo: Player[]
+  $: fascistsInInfo = teamPanelPlayers(gameData?.players?.fascists)
+  let liberalsInInfo: Player[]
+  $: liberalsInInfo = teamPanelPlayers(gameData?.players?.liberals)
 
   onMount(() => {
     $contentShiftRight = true
@@ -75,6 +87,7 @@
   }
 
   onDestroy(() => {
+    revealHold.release()
     $contentShiftRight = false
     $contentOverflow = false
   })
@@ -89,6 +102,7 @@
       transition:fade={{ duration: 500, easing: quartOut }}
     >
       <Players
+        ballotsFaceDown={areBallotsSecret(gameData?.subStatus)}
         cols={3}
         players={gameData?.players?.others}
         showRoles={gameData?.players?.visibleRolePlayerIds()}
@@ -101,6 +115,7 @@
         <button
           class="w-fit h-fit justify-self-start flex p-3 rounded-full hover:scale-95 active:scale-90 hover:bg-white hover:bg-opacity-10 active:bg-white active:bg-opacity-20 transition-all duration-100 ease-material-standard"
           on:click={() => (infoOpen = !infoOpen)}
+          title="Game info"
         >
           <ElevatedText weight="black">
             <Icon
@@ -144,6 +159,7 @@
       class="pointer-events-none absolute inset-x-0 top-0 px-6 py-4 block md:hidden bg-gradient-to-b from-black to-transparent"
     >
       <Players
+        ballotsFaceDown={areBallotsSecret(gameData?.subStatus)}
         cols={5}
         players={gameData?.players?.others}
         showRoles={gameData?.players?.visibleRolePlayerIds()}
@@ -161,6 +177,7 @@
         <button
           class="w-fit h-fit flex p-3 rounded-full hover:scale-95 active:scale-90 hover:bg-white hover:bg-opacity-10 active:bg-white active:bg-opacity-20 transition-all duration-100 ease-material-standard"
           on:click={() => (infoOpen = !infoOpen)}
+          title="Game info"
         >
           <ElevatedText>
             <Icon class="text-2xl" icon="fa:info-circle" />
@@ -244,10 +261,8 @@
                 text: "#d1d1d1",
               }}
               icon="ion:eye-off-sharp"
-              on:mousedown={() => (revealGameCode = true)}
-              on:touchstart={() => (revealGameCode = true)}
-              on:mouseup={() => (revealGameCode = false)}
-              on:touchend={() => (revealGameCode = false)}
+              on:mousedown={revealHold.press}
+              on:touchstart={revealHold.press}
               size="small"
             >
               Reveal
@@ -260,7 +275,7 @@
             {gameData?.players?.fascists.length} fascists
           </span>
           <Players
-            players={gameData?.players?.fascists.sort(() => Math.random() - 0.5)}
+            players={fascistsInInfo}
             hideConnectionIssues={true}
             hideExtras={true}
             hideName={true}
@@ -277,7 +292,7 @@
             {gameData?.players?.liberals.length} liberals
           </span>
           <Players
-            players={gameData?.players?.liberals.sort(() => Math.random() - 0.5)}
+            players={liberalsInInfo}
             hideConnectionIssues={true}
             hideExtras={true}
             hideName={true}

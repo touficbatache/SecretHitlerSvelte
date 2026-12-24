@@ -38,7 +38,9 @@ export default defineConfig({
       url: `http://127.0.0.1:${APP_PORT}/login`,
       timeout: 120_000,
       env: {
-        PUBLIC_API_URL: `http://localhost:${FAKE_API_PORT}/`,
+        // Under a path and without its final "/", the way it is easily typed for production:
+        // the app must still reach the API (see src/lib/api_url.ts)
+        PUBLIC_API_URL: `http://localhost:${FAKE_API_PORT}/api`,
         PUBLIC_DEBUG: "false",
         PUBLIC_FIREBASE_CONFIG: JSON.stringify(firebaseAppConfig),
         PUBLIC_RECAPTCHA_SITE_KEY: "unused-with-emulators",

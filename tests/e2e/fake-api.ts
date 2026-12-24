@@ -2,12 +2,18 @@ import http, { type IncomingMessage, type Server, type ServerResponse } from "no
 
 /**
  * Stands in for the game API (SecretHitlerFirebase) during the end-to-end tests: the tests write
- * game states straight into the database emulator, so the API only has to answer.
+ * game states straight into the database emulator, so the API only has to answer. Its endpoints
+ * are under /api/, like the deployed function's.
+ *
+ * Its errors have the real API's shape, `{ error: { code, message } }`, so pass the status that
+ * goes with a code (see "Error responses" in the API's README).
  *
  * Control endpoints, for the tests:
  *   GET  /__calls  the endpoints called since the last reset
  *   POST /__reset  forget the calls, the failures and the games
- *   POST /__fail   body {"endpoint": "...", "status": 500, "code"?: "..."}: make an endpoint fail
+ *   POST /__fail   body {"endpoint": "...", "status": 500, "code"?: "...", "times"?: 2,
+ *                  "delayMs"?: 500}: make an endpoint fail, every time or only the next `times`
+ *                  calls, answering after `delayMs`
  *   POST /__games  body [...]: the games getGamesForSelf returns
  */
 
@@ -19,6 +25,9 @@ interface Call {
   /** When the call arrived. */
   receivedAt: number
 }
+
+/** Where the game's endpoints live: /api/newGame, /api/action... */
+const API_PATH: string = "api"
 
 function uidOf(req: IncomingMessage): string | undefined {
   try {
@@ -48,20 +57,28 @@ function send(res: ServerResponse, status: number, body: unknown): void {
   res.end(JSON.stringify(body))
 }
 
+interface Failure {
+  status: number
+  code?: string
+  /** How many more calls fail. Undefined: all of them. */
+  times?: number
+  delayMs?: number
+}
+
 /** Starts the fake API. Resolves to a function that stops it. */
 export function startFakeApi(port: number): Promise<() => Promise<void>> {
   let calls: Call[] = []
-  let failures: Record<string, { status: number; code?: string }> = {}
+  let failures: Record<string, Failure> = {}
   let games: unknown[] = []
 
   const server: Server = http.createServer(async (req: IncomingMessage, res: ServerResponse) => {
-    const endpoint: string = new URL(req.url ?? "/", "http://localhost").pathname.replace(
+    const path: string = new URL(req.url ?? "/", "http://localhost").pathname.replace(
       /^\/|\/$/g,
       "",
     )
     if (req.method === "OPTIONS") return send(res, 204, {})
 
-    switch (endpoint) {
+    switch (path) {
       case "__calls":
         return send(res, 200, calls)
       case "__reset":
@@ -70,8 +87,8 @@ export function startFakeApi(port: number): Promise<() => Promise<void>> {
         games = []
         return send(res, 200, {})
       case "__fail": {
-        const { endpoint: failing, status, code } = await readBody(req)
-        failures[failing] = { status, code }
+        const { endpoint: failing, ...failure } = await readBody(req)
+        failures[failing] = failure
         return send(res, 200, {})
       }
       case "__games":
@@ -79,12 +96,22 @@ export function startFakeApi(port: number): Promise<() => Promise<void>> {
         return send(res, 200, {})
     }
 
+    // Like the deployed API, a function named "api": a call outside /api/ doesn't reach the game
+    if (!path.startsWith(`${API_PATH}/`)) {
+      return send(res, 404, { error: { code: "NOT_FOUND", message: "Not the game API" } })
+    }
+    const endpoint: string = path.slice(API_PATH.length + 1)
+
     const receivedAt: number = Date.now()
     const body: Record<string, unknown> = await readBody(req)
     calls.push({ endpoint, body, uid: uidOf(req), receivedAt })
 
-    const failure: { status: number; code?: string } | undefined = failures[endpoint]
+    const failure: Failure | undefined = failures[endpoint]
     if (failure !== undefined) {
+      if (failure.times !== undefined && --failure.times === 0) delete failures[endpoint]
+      if (failure.delayMs !== undefined) {
+        await new Promise((resolve) => setTimeout(resolve, failure.delayMs))
+      }
       return send(res, failure.status, {
         error: {
           code: failure.code ?? (failure.status >= 500 ? "INTERNAL" : "INVALID_REQUEST"),
@@ -97,15 +124,23 @@ export function startFakeApi(port: number): Promise<() => Promise<void>> {
       case "getGamesForSelf":
         return send(res, 200, games)
       case "getActivePublicGames":
-        return send(res, 200, { joinableGames: [], watchableGames: [] })
-      case "action":
+        // A list of games, like the real API
+        return send(res, 200, [])
+      case "action": {
+        const action: { type?: string; targetId?: string } = (body.action ?? {}) as {
+          type?: string
+          targetId?: string
+        }
+        if (action.type !== "usePower") return send(res, 200, { code: body.code })
+        // What the power shows the President: an investigation has a target, a peek doesn't
         return send(
           res,
           200,
-          (body.action as { type?: string } | undefined)?.type === "usePower"
-            ? { code: body.code, policies: "liberal,fascist,liberal" }
-            : { code: body.code },
+          action.targetId !== undefined
+            ? { code: body.code, membership: "liberal" }
+            : { code: body.code, policies: "liberal,fascist,liberal" },
         )
+      }
       default:
         return send(res, 200, { code: body.code })
     }

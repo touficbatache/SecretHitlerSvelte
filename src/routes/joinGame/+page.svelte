@@ -63,7 +63,7 @@
     <div class="w-full h-full flex justify-center items-center">
       <PlayfulSpinner color="#fff" />
     </div>
-  {:then { joinableGames: pageDataJoinableGames, watchableGames: pageDataWatchableGames }}
+  {:then { joinableGames: pageDataJoinableGames, watchableGames: pageDataWatchableGames, loadFailed }}
     <FloatingWindow bind:open={showWatchDialog} classes="w-full md:w-auto px-10 md:px-0">
       <div class="px-6 py-6 flex flex-col items-center bg-[#141414] shadow-frame rounded-lg">
         <h5 class="text-2xl">Coming soon: watch another game</h5>
@@ -152,7 +152,12 @@
             </div>
             {#if pageDataJoinableGames.length === 0}
               <div class="my-auto flex flex-col items-center gap-3">
-                <span>No&nbsp;one's&nbsp;playing&nbsp;right&nbsp;now, but&nbsp;you&nbsp;can:</span>
+                {#if loadFailed}
+                  <span>Couldn't load the public games, but&nbsp;you&nbsp;can:</span>
+                {:else}
+                  <span>No&nbsp;one's&nbsp;playing&nbsp;right&nbsp;now, but&nbsp;you&nbsp;can:</span
+                  >
+                {/if}
                 <PlayfulButton size="extra-small" on:click={() => goto("/createGame")}
                   >Create a game</PlayfulButton
                 >
@@ -232,7 +237,12 @@
             </div>
             {#if pageDataWatchableGames.length === 0}
               <div class="my-auto flex flex-col items-center gap-3">
-                <span>No&nbsp;one's&nbsp;playing&nbsp;right&nbsp;now, but&nbsp;you&nbsp;can:</span>
+                {#if loadFailed}
+                  <span>Couldn't load the public games, but&nbsp;you&nbsp;can:</span>
+                {:else}
+                  <span>No&nbsp;one's&nbsp;playing&nbsp;right&nbsp;now, but&nbsp;you&nbsp;can:</span
+                  >
+                {/if}
                 <PlayfulButton size="extra-small" on:click={() => goto("/createGame")}
                   >Create a game</PlayfulButton
                 >

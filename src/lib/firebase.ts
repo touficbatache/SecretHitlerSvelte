@@ -64,13 +64,21 @@ export async function currentUser(): Promise<User | undefined> {
     uid: user.uid,
     name: user.displayName ?? undefined,
     phoneNumber: user.phoneNumber ?? "",
-    token: await user.getIdToken(),
   }
 }
 
 /**
+ * The signed-in player's ID token, or undefined when nobody is signed in. Firebase keeps it and
+ * renews it when it has expired, so this is the one to send with a request: a copy kept
+ * elsewhere expires after an hour. `forceRefresh` asks for a new one, after the API refused it.
+ */
+export async function idToken(forceRefresh: boolean = false): Promise<string | undefined> {
+  return getAuth(app).currentUser?.getIdToken(forceRefresh)
+}
+
+/**
  * Reloads the app's data when the login changes: sign-in, sign-out, and the token renewed about
- * every hour. The reload reads the player and their token again (see +layout.ts).
+ * every hour. The reload reads the player again (see +layout.ts).
  *
  * Call it once the app is running: Firebase reports the current login right away, which the
  * layout's load already read, so that first report is skipped. Returns the unsubscribe function.
@@ -108,9 +116,10 @@ export function setUserName(name: string) {
   }
 }
 
-export async function signOut() {
+/** Signs the player out. Resolves once it is done, or has failed (which is only logged). */
+export async function signOut(): Promise<void> {
   // Success is handled by auth change listener
-  _signOut(getAuth(app)).catch((reason) => {
+  await _signOut(getAuth(app)).catch((reason) => {
     console.error(reason)
   })
 }

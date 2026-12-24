@@ -11,6 +11,8 @@
   export let currentSession: GameDataSession | undefined = undefined
   export let open: boolean
   export let players: GameDataPlayers | undefined = undefined
+  /** This player's move is on its way to the server. */
+  export let sending: boolean = false
 
   const dispatch: EventDispatcher<{ click: string; veto: null }> = createEventDispatcher<{
     click: string
@@ -18,6 +20,11 @@
   }>()
 
   let selectedPolicy: string | undefined
+
+  // The selection is kept until the game moves on, so a discard that failed can be sent again
+  $: if (!open) {
+    selectedPolicy = undefined
+  }
 
   $: isPresident = players?.self?.isPresident ?? false
   $: isChancellor = players?.self?.isChancellor ?? false
@@ -83,25 +90,18 @@
       {#if isChancellor}
         <div>
           <PlayfulButton
-            enabled={selectedPolicy !== undefined}
+            enabled={selectedPolicy !== undefined && !sending}
             on:click={() => {
               if (selectedPolicy === undefined) return
               dispatch("click", selectedPolicy)
-              open = false
-              selectedPolicy = undefined
             }}
             size="small"
           >
             Discard
           </PlayfulButton>
           {#if canAskForVeto}
-            <PlayfulButton
-              on:click={() => {
-                dispatch("veto")
-                open = false
-                selectedPolicy = undefined
-              }}
-              size="small">Ask for Veto</PlayfulButton
+            <PlayfulButton enabled={!sending} on:click={() => dispatch("veto")} size="small"
+              >Ask for Veto</PlayfulButton
             >
           {/if}
         </div>
