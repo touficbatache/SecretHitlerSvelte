@@ -257,6 +257,140 @@ test("a vote refused by the rules isn't retried", async () => {
   expect(await voteJa("700010")).toHaveLength(1)
 })
 
+test("ballots show who has voted, and only show how once the vote has ended", async () => {
+  const code: string = "700011"
+  const session: Record<string, unknown> = { presidentId: "carol", chancellorId: "dave" }
+  const firstVotes: Record<string, boolean> = { [ALICE.uid]: true, carol: true, dave: false }
+  await db(
+    "PUT",
+    `ongoingGames/${code}`,
+    gameInProgress({
+      subStatus: "election_voting",
+      currentSession: { ...session, votes: firstVotes },
+      connected: { [ALICE.uid]: true, [BOB.uid]: true, carol: true, dave: true, eve: true },
+    }),
+  )
+  await Promise.all([enterGame(alice, code, "/gameplay"), enterGame(bob, code, "/gameplay")])
+  // Alice has voted and sees the "Votes" list. Bob hasn't: he sees the two ballots to pick from.
+  await alice.getByText("Waiting for all votes...").waitFor()
+  await bob.getByRole("button", { name: /^Vote( Vote)?$/ }).waitFor()
+
+  /** How often each side of a player's ballot is drawn, wherever the page shows that player. */
+  async function expectBallots(
+    page: Page,
+    name: string,
+    expected: { ja?: number; nein?: number; back?: number },
+  ): Promise<void> {
+    const player: Locator = page.locator('div[role="button"]:visible').filter({ hasText: name })
+    for (const face of ["ja", "nein", "back"] as const) {
+      await expect(
+        player.locator(`[data-ballot="${face}"]`),
+        `${name}'s ballot showing "${face}"`,
+      ).toHaveCount(expected[face] ?? 0)
+    }
+  }
+  // The ballots of the "Votes" list, by their picture
+  const inVotesList: (page: Page, picture: string) => Locator = (page, picture) =>
+    page.locator(`.z-max .bg-card-ballot-${picture}`)
+
+  // Alice's player list and her "Votes" list show carol's and dave's ballots face down
+  await expectBallots(alice, "carol", { back: 2 })
+  await expectBallots(alice, "dave", { back: 2 })
+  await expectBallots(alice, "bob", {})
+  await expectBallots(alice, "eve", {})
+  // Her own ballot is face up for her, on her picture and in the "Votes" list
+  await expectBallots(alice, "alice", { ja: 2 })
+  await expect(inVotesList(alice, "backcover")).toHaveCount(2)
+  await expect(inVotesList(alice, "ja")).toHaveCount(1)
+  await expect(inVotesList(alice, "nein")).toHaveCount(0)
+  // Dave's Nein is nowhere in her page, drawn or not
+  await expect(alice.locator('[data-ballot="nein"]')).toHaveCount(0)
+
+  // Bob's player list shows that alice, carol and dave have voted, and no vote at all
+  for (const name of ["alice", "carol", "dave"]) await expectBallots(bob, name, { back: 1 })
+  await expectBallots(bob, "eve", {})
+  await expect(bob.locator('[data-ballot="ja"], [data-ballot="nein"]')).toHaveCount(0)
+
+  // The last votes are in: the server ends the vote, and every ballot is turned over
+  await db("PATCH", `ongoingGames/${code}`, {
+    subStatus: "election_votingEnded",
+    currentSession: {
+      ...session,
+      hasSucceeded: true,
+      votes: { ...firstVotes, [BOB.uid]: true, eve: false },
+    },
+  })
+  for (const page of [alice, bob]) {
+    await expect(page.getByText("The Government has succeeded")).toBeVisible()
+    // Each player is drawn twice: in the player list (or as oneself), and in the "Votes" list
+    for (const name of ["alice", "bob", "carol"]) await expectBallots(page, name, { ja: 2 })
+    for (const name of ["dave", "eve"]) await expectBallots(page, name, { nein: 2 })
+    await expect(inVotesList(page, "ja")).toHaveCount(3)
+    await expect(inVotesList(page, "nein")).toHaveCount(2)
+    await expect(page.locator('[data-ballot="back"]')).toHaveCount(0)
+  }
+})
+
+test("Game info lists each team's pictures in a fixed order, the executed like the others", async () => {
+  const code: string = "700012"
+  await db(
+    "PUT",
+    `ongoingGames/${code}`,
+    gameInProgress({
+      players: [
+        { id: ALICE.uid, name: "alice", role: "liberal", assetReference: "liberal_3" },
+        { id: BOB.uid, name: "bob", role: "liberal", assetReference: "liberal_1" },
+        { id: "carol", name: "carol", role: "fascist", assetReference: "fascist_snake" },
+        { id: "dave", name: "dave", role: "hitler", assetReference: "hitler" },
+        {
+          id: "eve",
+          name: "eve",
+          role: "liberal",
+          assetReference: "liberal_2",
+          isExecuted: true,
+        },
+      ],
+    }),
+  )
+  await enterGame(alice, code, "/gameplay")
+  await alice.getByText("The President is choosing their Chancellor").waitFor()
+  // The player list shows that eve was executed: that much is public
+  await expect(alice.locator(".opacity-30:visible").filter({ hasText: "eve" })).toHaveCount(1)
+
+  await alice.locator('button[title="Game info"]:visible').click()
+  const info: Locator = alice.locator(".z-max").filter({ hasText: "Game info" })
+  await expect(info.getByText("2 fascists")).toBeVisible()
+  await expect(info.getByText("3 liberals")).toBeVisible()
+
+  const pictures: () => Promise<string[]> = () =>
+    info
+      .locator('[class*="bg-player-"]')
+      .evaluateAll((elements) =>
+        elements.map(
+          (element) => [...element.classList].find((name) => name.startsWith("bg-player-")) ?? "",
+        ),
+      )
+  const inPictureOrder: string[] = [
+    "bg-player-fascist-snake",
+    "bg-player-hitler",
+    "bg-player-liberal-1",
+    "bg-player-liberal-2",
+    "bg-player-liberal-3",
+  ]
+  // Which team eve was on stays secret: no picture is dimmed
+  await expect(info.locator('[class*="bg-player"]')).toHaveCount(5)
+  await expect(info.locator(".opacity-30")).toHaveCount(0)
+  expect(await pictures()).toEqual(inPictureOrder)
+
+  // The game changes while the window is open: the order stays the same
+  for (const connected of [false, true, false]) {
+    await db("PUT", `ongoingGames/${code}/connected/carol`, connected)
+    await sleep(300)
+    expect(await pictures()).toEqual(inPictureOrder)
+  }
+  await expect(info.locator(".opacity-30")).toHaveCount(0)
+})
+
 test("rejoining another game from Game history opens it without reloading the page", async () => {
   const code: string = "700006"
   await db(

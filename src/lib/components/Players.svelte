@@ -22,6 +22,8 @@
   /// - Votes
   export let hidePlacards: boolean = false
   export let hideVotes: boolean = false
+  /// While a vote is open, the other players' ballots show their back: who has voted, but not how
+  export let ballotsFaceDown: boolean = false
 
   /// Extras are:
   /// - Cards
@@ -66,6 +68,7 @@
     {#each renderedPlayers as player}
       <PlayerView
         {player}
+        {ballotsFaceDown}
         hideConnectionIssue={hideConnectionIssues}
         {hideExtras}
         {hideName}
