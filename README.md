@@ -117,12 +117,19 @@ together.
    [SecretHitlerFirebase README](https://github.com/touficbatache/SecretHitlerFirebase#continuous-deployment-one-time-setup).
    It creates the keyless login both repositories use.
 2. In this repository on GitHub (Settings, Secrets and variables, Actions):
+
    - **Variables:** the same `FIREBASE_PROJECT`, `GCP_WORKLOAD_IDENTITY_PROVIDER` and
      `GCP_SERVICE_ACCOUNT` as the API's repository.
-   - **Secret** `PROD_ENV_FILE`: the whole content of your `.env.prod` (see `example.env`), with
-     `PUBLIC_USE_EMULATORS=false`. The deploy writes it to `.env.prod` and builds with it, as
-     `npm run deploy:prod` does. All of these values end up in the public app; it's a secret
-     only to keep the settings in one place.
+   - **Variables** for the app's settings (see `example.env`), all public since they end up in
+     the built app:
+
+     - `PUBLIC_API_URL`: the API, e.g.
+       `https://europe-west1-[project-id].cloudfunctions.net/api/`
+     - `PUBLIC_FIREBASE_CONFIG`: the Firebase project's web config, as JSON on one line
+     - `PUBLIC_RECAPTCHA_SITE_KEY`: the reCAPTCHA Enterprise site key
+
+     The deploy writes them to `.env.prod`, with `PUBLIC_DEBUG=false` and
+     `PUBLIC_USE_EMULATORS=false`, and builds with it, as `npm run deploy:prod` does.
 
 A deploy with a missing setting fails with a message naming it.
 
