@@ -3,6 +3,7 @@
 
   import type { GameDataPlayers } from "$lib/game_data"
   import type { Player } from "$lib/player"
+  import { fascistsForIntro } from "$lib/teams"
   import { createTimers, type Timers } from "$lib/timers"
 
   export let player: Player | undefined
@@ -73,7 +74,7 @@
         {/if}
       </div>
       <div class="flex">
-        {#each (players?.fascists ?? []).sort( (a) => (a?.role === "hitler" ? -1 : a?.self ? -1 : 0), ) as fascist, index}
+        {#each fascistsForIntro(players?.fascists) as fascist, index}
           <div
             class="flex flex-col items-center z-{(players?.fascists?.length ?? 0) * 10 -
               index * 10} -ml-5"

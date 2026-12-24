@@ -1,6 +1,7 @@
 import { type Browser, expect, type Locator, type Page, test } from "@playwright/test"
 
 import {
+  actionCalls,
   ALICE,
   apiCalls,
   BOB,
@@ -8,8 +9,10 @@ import {
   enterGame,
   expectBannerText,
   failApi,
+  FAKE_API_PORT,
   gameInProgress,
   isConnected,
+  pinBoxes,
   reconnectBanner,
   recordValues,
   resetApi,
@@ -182,6 +185,79 @@ test("an executed player who minimized still sees the end screen", async () => {
   await expect(alice.getByText("won the game").first()).toBeVisible({ timeout: 5000 })
 })
 
+const endScreen: (page: Page) => Locator = (page) => page.getByText("won the game")
+
+test("the policy that ends the game stays in view for 5 seconds before the end screen", async () => {
+  const code: string = "700051"
+  // Three governments failed in a row: the last vote's result is on screen
+  await db(
+    "PUT",
+    `ongoingGames/${code}`,
+    gameInProgress({
+      subStatus: "election_votingEnded",
+      electionTracker: 3,
+      currentSession: {
+        presidentId: "carol",
+        chancellorId: "dave",
+        hasSucceeded: false,
+        votes: { [ALICE.uid]: false, [BOB.uid]: false, carol: true, dave: true, eve: false },
+      },
+      policies: { drawPile: "fascist,liberal,liberal", board: { liberal: 2, fascist: 5 } },
+    }),
+  )
+  await Promise.all([enterGame(alice, code, "/gameplay"), enterGame(bob, code, "/gameplay")])
+  await alice.getByText("The Government has failed").waitFor()
+  await bob.getByText("The Government has failed").waitFor()
+
+  // The frustrated populace enacts the 6th fascist policy: the server writes the card and the
+  // end of the game together
+  await db("PATCH", `ongoingGames/${code}`, {
+    status: "gameEnded",
+    subStatus: "gameEnded_fascist",
+    electionTracker: 0,
+    currentSession: null,
+    policies: { drawPile: "liberal,liberal", board: { liberal: 2, fascist: 6 } },
+  })
+  const endedAt: number = Date.now()
+
+  // Nothing covers the board: the vote window closed, and the end screen waits. Checked 2
+  // seconds before the end screen is due, so a slow machine doesn't fail the test
+  await sleep(endedAt + 3000 - Date.now())
+  for (const page of [alice, bob]) {
+    await expect(page.getByText("The Government has failed")).toHaveCount(0)
+    await expect(endScreen(page)).toHaveCount(0)
+  }
+  await expect(endScreen(alice)).toBeVisible({ timeout: 5000 })
+  await expect(endScreen(bob)).toBeVisible({ timeout: 5000 })
+
+  // A player who opens the game once it's over has no card to watch land
+  await alice.reload()
+  await expect(endScreen(alice)).toBeVisible({ timeout: 4000 })
+})
+
+test("an ending without a new policy opens the end screen at once", async () => {
+  const code: string = "700052"
+  await db(
+    "PUT",
+    `ongoingGames/${code}`,
+    gameInProgress({
+      subStatus: "election_voting",
+      currentSession: { presidentId: "carol", chancellorId: "dave", votes: { carol: true } },
+      policies: { drawPile: "liberal,liberal,fascist", board: { liberal: 1, fascist: 3 } },
+    }),
+  )
+  await enterGame(alice, code, "/gameplay")
+  await alice.getByText("Vote", { exact: true }).first().waitFor()
+
+  // The last vote elects Hitler as Chancellor: the game ends, the board doesn't change
+  await db("PATCH", `ongoingGames/${code}`, {
+    status: "gameEnded",
+    subStatus: "gameEnded_fascist",
+    currentSession: null,
+  })
+  await expect(endScreen(alice)).toBeVisible({ timeout: 2000 })
+})
+
 test("a policy peek ignores another game's cached cards and asks the server", async () => {
   const code: string = "700004"
   await db(
@@ -218,8 +294,8 @@ test("a policy peek ignores another game's cached cards and asks the server", as
   expect(peeks).toEqual({ [`policyPeek:${code}:3`]: "liberal,fascist,liberal" })
 })
 
-/** Alice votes Ja in a game where carol nominated dave, and returns the /action calls. */
-async function voteJa(code: string): Promise<{ body: any; uid: string | undefined }[]> {
+/** Alice picks Ja and presses Vote, in a game where carol nominated dave. */
+async function voteJa(code: string): Promise<void> {
   await db(
     "PUT",
     `ongoingGames/${code}`,
@@ -230,31 +306,398 @@ async function voteJa(code: string): Promise<{ body: any; uid: string | undefine
   )
   await enterGame(alice, code, "/gameplay")
   await alice.locator("button:has(.bg-card-ballot-ja)").click()
-  // The button's label is drawn twice, so its name reads "Vote Vote"
-  await alice.getByRole("button", { name: /^Vote( Vote)?$/ }).click()
-  await until(async () => (await apiCalls()).some((call) => call.endpoint === "action"), "the vote")
-  await sleep(2500)
-  return (await apiCalls()).filter((call) => call.endpoint === "action")
+  await voteButton().click()
+  await until(async () => (await actionCalls()).length > 0, "the vote")
 }
 
+// The button's label is drawn twice, so its name reads "Vote Vote"
+const voteButton: () => Locator = () => alice.getByRole("button", { name: /^Vote( Vote)?$/ })
+
+/** The message about the player's own move that failed. */
+const failedMove: () => Locator = () => alice.getByRole("alert")
+const tryAgain: () => Locator = () =>
+  alice.getByRole("button", { name: /^Try again( Try again)?$/ })
+
+/** Requests to an endpoint of the game API, for page.route(). */
+const apiEndpoint: (endpoint: string) => (url: URL) => boolean = (endpoint) => (url) =>
+  url.port === String(FAKE_API_PORT) && url.pathname.endsWith(`/${endpoint}`)
+
+/** A player in the open window's list of players to choose from. */
+const choice: (name: string) => Locator = (name) =>
+  alice.locator(".z-max").getByRole("button").filter({ hasText: name })
+
 test("a vote is sent to /action as alice, with an id", async () => {
-  const calls: { body: any; uid: string | undefined }[] = await voteJa("700008")
+  await voteJa("700008")
+  await sleep(2500)
+  const calls: { body: any; uid: string | undefined }[] = await actionCalls()
   expect(calls).toHaveLength(1)
   expect(calls[0].uid).toBe(ALICE.uid)
   expect(calls[0].body).toMatchObject({ code: "700008", action: { type: "vote", ja: true } })
   expect(calls[0].body.actionId).toMatch(/^[0-9a-f-]{36}$/)
+  await expect(failedMove()).toHaveCount(0)
 })
 
-test("a vote that finds the game busy is retried with the same id, then given up", async () => {
+test("a vote that finds the game busy is retried with the same id, then shown as failed with a way to try again", async () => {
   await failApi("action", 409, "GAME_BUSY")
-  const calls: { body: any; uid: string | undefined }[] = await voteJa("700009")
-  expect(calls).toHaveLength(3)
-  expect(new Set(calls.map((call) => call.body.actionId)).size).toBe(1)
+  await voteJa("700009")
+
+  // While the retries go on, the player is told and can't send the vote twice
+  await expect(alice.getByRole("status").filter({ hasText: "Trying again" })).toBeVisible()
+  await expect(voteButton()).toBeDisabled()
+
+  // 5 tries, the last one up to 18 seconds after the first
+  await expect(failedMove()).toHaveText(/The game is busy\. Your move wasn't played\./, {
+    timeout: 25_000,
+  })
+  const failed: { body: any }[] = await actionCalls()
+  expect(failed).toHaveLength(5)
+  expect(new Set(failed.map((call) => call.body.actionId)).size).toBe(1)
+
+  // The window is still there with the ballot selected, and the vote can be sent again
+  await expect(alice.locator("button:has(.bg-card-ballot-ja)")).toHaveClass(/border-white/)
+  await expect(voteButton()).toBeEnabled()
+
+  await resetApi()
+  await tryAgain().click()
+  await until(async () => (await actionCalls()).length === 1, "the vote, sent again")
+  const again: { body: any }[] = await actionCalls()
+  expect(again[0].body.action).toEqual({ type: "vote", ja: true })
+  // The same move, so the same id: the server can't count it twice
+  expect(again[0].body.actionId).toBe(failed[0].body.actionId)
+  await expect(failedMove()).toHaveCount(0)
 })
 
-test("a vote refused by the rules isn't retried", async () => {
+test("a vote refused by the rules isn't retried, and says why until the game moves on", async () => {
+  const code: string = "700010"
   await failApi("action", 409, "WRONG_PHASE")
-  expect(await voteJa("700010")).toHaveLength(1)
+  await voteJa(code)
+  await expect(failedMove()).toHaveText(/The game has moved on\./)
+  await expect(tryAgain()).toHaveCount(0)
+  await sleep(2500)
+  expect(await actionCalls()).toHaveLength(1)
+
+  // The game shows its next phase: the message was about the previous one
+  await db("PATCH", `ongoingGames/${code}`, {
+    subStatus: "election_votingEnded",
+    currentSession: {
+      presidentId: "carol",
+      chancellorId: "dave",
+      votes: { [ALICE.uid]: true, [BOB.uid]: true, carol: true, dave: true, eve: false },
+    },
+  })
+  await expect(failedMove()).toHaveCount(0)
+})
+
+test("an expired login is renewed and the move sent again, without the player noticing", async () => {
+  await failApi("action", 401, "UNAUTHENTICATED", { times: 1 })
+  const renewal: Promise<unknown> = alice.waitForRequest((request) =>
+    request.url().includes("securetoken.googleapis.com"),
+  )
+  await voteJa("700011")
+  await renewal
+  await until(async () => (await actionCalls()).length === 2, "the vote, sent again")
+  await sleep(1000)
+
+  const calls: { body: any; uid: string | undefined }[] = await actionCalls()
+  expect(calls).toHaveLength(2)
+  expect(calls.map((call) => call.uid)).toEqual([ALICE.uid, ALICE.uid])
+  expect(calls[1].body).toEqual(calls[0].body)
+  await expect(failedMove()).toHaveCount(0)
+})
+
+test("a nomination that fails keeps its window open with the choice selected, and reopens it if minimized", async () => {
+  const code: string = "700012"
+  await db(
+    "PUT",
+    `ongoingGames/${code}`,
+    gameInProgress({ currentSession: { presidentId: ALICE.uid } }),
+  )
+  await enterGame(alice, code, "/gameplay")
+  await alice.getByText("Choose your Chancellor").waitFor()
+  const nominate: Locator = alice.getByRole("button", { name: /^Nominate( Nominate)?$/ })
+
+  await failApi("action", 409, "PAUSED", { delayMs: 1500 })
+  await choice("bob").click()
+  await nominate.click()
+  // On its way: it can't be sent twice
+  await expect(nominate).toBeDisabled()
+
+  // Refused: the reason shows, over the window, and bob is still selected
+  await expect(failedMove()).toHaveText(/The game is paused for a moment\. Try again shortly\./)
+  await expect(alice.getByText("Choose your Chancellor")).toBeVisible()
+  await expect(nominate).toBeEnabled()
+  const first: { body: any }[] = await actionCalls()
+  expect(first).toHaveLength(1)
+  expect(first[0].body.action).toEqual({ type: "nominate", chancellorId: BOB.uid })
+
+  // Nominated again from the window, then minimized before the answer: the window comes back
+  await nominate.click()
+  await expect(failedMove()).toHaveCount(0)
+  await alice.getByRole("button", { name: "Minimize" }).click()
+  await expect(alice.getByText("Choose your Chancellor", { exact: true })).toHaveCount(0)
+  await expect(failedMove()).toHaveText(/The game is paused for a moment\. Try again shortly\./)
+  await expect(alice.getByText("Choose your Chancellor", { exact: true })).toBeVisible()
+
+  // The server answers again: "Try again" sends the same move, with the same id each time
+  await resetApi()
+  await tryAgain().click()
+  await until(async () => (await actionCalls()).length === 1, "the nomination, sent again")
+  expect((await actionCalls())[0].body).toEqual(first[0].body)
+  await expect(failedMove()).toHaveCount(0)
+})
+
+test("a policy peek that fails can be tried again, and asks with the same id", async () => {
+  const code: string = "700013"
+  const startedAt: number = Date.now() - 60_000
+  await alice.evaluate(() => sessionStorage.clear())
+  await failApi("action", 409, "PAUSED")
+  await db(
+    "PUT",
+    `ongoingGames/${code}`,
+    gameInProgress({
+      startedAt,
+      status: "presidentialPower",
+      subStatus: "presidentialPower_policyPeek",
+      currentSession: { presidentId: ALICE.uid, chancellorId: BOB.uid },
+      policies: { drawPile: "liberal,fascist,liberal", board: { liberal: 0, fascist: 3 } },
+    }),
+  )
+  await enterGame(alice, code, "/gameplay")
+
+  await expect(failedMove()).toHaveText(/The game is paused for a moment\. Try again shortly\./)
+  const failed: { body: any }[] = await actionCalls()
+  expect(failed).toHaveLength(1)
+
+  await resetApi()
+  await tryAgain().click()
+  await until(
+    async () =>
+      (await alice.evaluate((key) => sessionStorage.getItem(key), `policyPeek:${code}:3`)) ===
+      "liberal,fascist,liberal",
+    "the peeked policies",
+  )
+  await expect(failedMove()).toHaveCount(0)
+  const again: { body: any }[] = await actionCalls()
+  expect(again).toHaveLength(1)
+  expect(again[0].body).toEqual(failed[0].body)
+  expect(again[0].body.actionId).toBe(`power-${startedAt}-3-`)
+})
+
+test("a peek whose answer was lost is asked again, and Done that fails keeps the cards", async () => {
+  const code: string = "700014"
+  const startedAt: number = Date.now() - 60_000
+  await alice.evaluate(() => sessionStorage.clear())
+  // The server did the peek, but this browser never got the cards
+  await db(
+    "PUT",
+    `ongoingGames/${code}`,
+    gameInProgress({
+      startedAt,
+      status: "presidentialPower",
+      subStatus: "presidentialPower_policyPeek",
+      presidentialPower: "consumed",
+      currentSession: { presidentId: ALICE.uid, chancellorId: BOB.uid },
+      policies: { drawPile: "liberal,fascist,liberal", board: { liberal: 0, fascist: 3 } },
+    }),
+  )
+  await enterGame(alice, code, "/gameplay")
+  const peeked: () => Promise<string | null> = () =>
+    alice.evaluate((key) => sessionStorage.getItem(key), `policyPeek:${code}:3`)
+  await until(async () => (await peeked()) === "liberal,fascist,liberal", "the peeked policies")
+  expect((await actionCalls()).map((call) => call.body.actionId)).toEqual([`power-${startedAt}-3-`])
+
+  await failApi("action", 409, "PAUSED")
+  await alice.getByRole("button", { name: /^Done( Done)?$/ }).click()
+  await expect(failedMove()).toHaveText(/The game is paused for a moment\. Try again shortly\./)
+  await expect(alice.getByRole("button", { name: /^Done( Done)?$/ })).toBeEnabled()
+  // Still there 10 seconds later, when a peek that was closed forgets its cards
+  await sleep(10_500)
+  expect(await peeked()).toBe("liberal,fascist,liberal")
+})
+
+test("an investigation that fails says why, and investigating again asks with the same id", async () => {
+  const code: string = "700015"
+  const startedAt: number = Date.now() - 60_000
+  await alice.evaluate(() => sessionStorage.clear())
+  await db(
+    "PUT",
+    `ongoingGames/${code}`,
+    gameInProgress({
+      startedAt,
+      status: "presidentialPower",
+      subStatus: "presidentialPower_investigateLoyalty",
+      currentSession: { presidentId: ALICE.uid, chancellorId: BOB.uid },
+      policies: { drawPile: "liberal,fascist,liberal", board: { liberal: 0, fascist: 2 } },
+    }),
+  )
+  await enterGame(alice, code, "/gameplay")
+  await alice.getByText("Investigate a player's loyalty").waitFor()
+  const investigate: Locator = alice.getByRole("button", {
+    name: /^Investigate( Investigate)?$/,
+  })
+
+  await failApi("action", 409, "PAUSED", { times: 1 })
+  await choice("bob").click()
+  await investigate.click()
+  await expect(failedMove()).toHaveText(/The game is paused for a moment\. Try again shortly\./)
+  await expect(investigate).toBeEnabled()
+
+  await investigate.click()
+  await until(async () => (await actionCalls()).length === 2, "the investigation, sent again")
+  await expect(failedMove()).toHaveCount(0)
+  const calls: { body: any }[] = await actionCalls()
+  expect(calls.map((call) => call.body.actionId)).toEqual(
+    Array(2).fill(`power-${startedAt}-2-${BOB.uid}`),
+  )
+  expect(calls[1].body.action).toEqual({ type: "usePower", targetId: BOB.uid })
+  await until(
+    async () =>
+      (
+        await alice.evaluate((key) => sessionStorage.getItem(key), `investigation:${code}:2`)
+      )?.includes('"membership":"liberal"') === true,
+    "the investigation's result",
+  )
+})
+
+test("ballots show who has voted, and only show how once the vote has ended", async () => {
+  const code: string = "700041"
+  const session: Record<string, unknown> = { presidentId: "carol", chancellorId: "dave" }
+  const firstVotes: Record<string, boolean> = { [ALICE.uid]: true, carol: true, dave: false }
+  await db(
+    "PUT",
+    `ongoingGames/${code}`,
+    gameInProgress({
+      subStatus: "election_voting",
+      currentSession: { ...session, votes: firstVotes },
+      connected: { [ALICE.uid]: true, [BOB.uid]: true, carol: true, dave: true, eve: true },
+    }),
+  )
+  await Promise.all([enterGame(alice, code, "/gameplay"), enterGame(bob, code, "/gameplay")])
+  // Alice has voted and sees the "Votes" list. Bob hasn't: he sees the two ballots to pick from.
+  await alice.getByText("Waiting for all votes...").waitFor()
+  await bob.getByRole("button", { name: /^Vote( Vote)?$/ }).waitFor()
+
+  /** How often each side of a player's ballot is drawn, wherever the page shows that player. */
+  async function expectBallots(
+    page: Page,
+    name: string,
+    expected: { ja?: number; nein?: number; back?: number },
+  ): Promise<void> {
+    const player: Locator = page.locator('div[role="button"]:visible').filter({ hasText: name })
+    for (const face of ["ja", "nein", "back"] as const) {
+      await expect(
+        player.locator(`[data-ballot="${face}"]`),
+        `${name}'s ballot showing "${face}"`,
+      ).toHaveCount(expected[face] ?? 0)
+    }
+  }
+  // The ballots of the "Votes" list, by their picture
+  const inVotesList: (page: Page, picture: string) => Locator = (page, picture) =>
+    page.locator(`.z-max .bg-card-ballot-${picture}`)
+
+  // Alice's player list and her "Votes" list show carol's and dave's ballots face down
+  await expectBallots(alice, "carol", { back: 2 })
+  await expectBallots(alice, "dave", { back: 2 })
+  await expectBallots(alice, "bob", {})
+  await expectBallots(alice, "eve", {})
+  // Her own ballot is face up for her, on her picture and in the "Votes" list
+  await expectBallots(alice, "alice", { ja: 2 })
+  await expect(inVotesList(alice, "backcover")).toHaveCount(2)
+  await expect(inVotesList(alice, "ja")).toHaveCount(1)
+  await expect(inVotesList(alice, "nein")).toHaveCount(0)
+  // Dave's Nein is nowhere in her page, drawn or not
+  await expect(alice.locator('[data-ballot="nein"]')).toHaveCount(0)
+
+  // Bob's player list shows that alice, carol and dave have voted, and no vote at all
+  for (const name of ["alice", "carol", "dave"]) await expectBallots(bob, name, { back: 1 })
+  await expectBallots(bob, "eve", {})
+  await expect(bob.locator('[data-ballot="ja"], [data-ballot="nein"]')).toHaveCount(0)
+
+  // The last votes are in: the server ends the vote, and every ballot is turned over
+  await db("PATCH", `ongoingGames/${code}`, {
+    subStatus: "election_votingEnded",
+    currentSession: {
+      ...session,
+      hasSucceeded: true,
+      votes: { ...firstVotes, [BOB.uid]: true, eve: false },
+    },
+  })
+  for (const page of [alice, bob]) {
+    await expect(page.getByText("The Government has succeeded")).toBeVisible()
+    // Each player is drawn twice: in the player list (or as oneself), and in the "Votes" list
+    for (const name of ["alice", "bob", "carol"]) await expectBallots(page, name, { ja: 2 })
+    for (const name of ["dave", "eve"]) await expectBallots(page, name, { nein: 2 })
+    await expect(inVotesList(page, "ja")).toHaveCount(3)
+    await expect(inVotesList(page, "nein")).toHaveCount(2)
+    await expect(page.locator('[data-ballot="back"]')).toHaveCount(0)
+  }
+
+  // The result on screen is the server's: here it differs from what counting the 3 Ja would give
+  await db("PATCH", `ongoingGames/${code}/currentSession`, { hasSucceeded: false })
+  for (const page of [alice, bob]) {
+    await expect(page.getByText("The Government has failed")).toBeVisible()
+    await expect(page.getByText("The Government has succeeded")).toHaveCount(0)
+  }
+})
+
+test("Game info lists each team's pictures in a fixed order, the executed like the others", async () => {
+  const code: string = "700042"
+  await db(
+    "PUT",
+    `ongoingGames/${code}`,
+    gameInProgress({
+      players: [
+        { id: ALICE.uid, name: "alice", role: "liberal", assetReference: "liberal_3" },
+        { id: BOB.uid, name: "bob", role: "liberal", assetReference: "liberal_1" },
+        { id: "carol", name: "carol", role: "fascist", assetReference: "fascist_snake" },
+        { id: "dave", name: "dave", role: "hitler", assetReference: "hitler" },
+        {
+          id: "eve",
+          name: "eve",
+          role: "liberal",
+          assetReference: "liberal_2",
+          isExecuted: true,
+        },
+      ],
+    }),
+  )
+  await enterGame(alice, code, "/gameplay")
+  await alice.getByText("The President is choosing their Chancellor").waitFor()
+  // The player list shows that eve was executed: that much is public
+  await expect(alice.locator(".opacity-30:visible").filter({ hasText: "eve" })).toHaveCount(1)
+
+  await alice.locator('button[title="Game info"]:visible').click()
+  const info: Locator = alice.locator(".z-max").filter({ hasText: "Game info" })
+  await expect(info.getByText("2 fascists")).toBeVisible()
+  await expect(info.getByText("3 liberals")).toBeVisible()
+
+  const pictures: () => Promise<string[]> = () =>
+    info
+      .locator('[class*="bg-player-"]')
+      .evaluateAll((elements) =>
+        elements.map(
+          (element) => [...element.classList].find((name) => name.startsWith("bg-player-")) ?? "",
+        ),
+      )
+  const inPictureOrder: string[] = [
+    "bg-player-fascist-snake",
+    "bg-player-hitler",
+    "bg-player-liberal-1",
+    "bg-player-liberal-2",
+    "bg-player-liberal-3",
+  ]
+  // Which team eve was on stays secret: no picture is dimmed
+  await expect(info.locator('[class*="bg-player"]')).toHaveCount(5)
+  await expect(info.locator(".opacity-30")).toHaveCount(0)
+  expect(await pictures()).toEqual(inPictureOrder)
+
+  // The game changes while the window is open: the order stays the same
+  for (const connected of [false, true, false]) {
+    await db("PUT", `ongoingGames/${code}/connected/carol`, connected)
+    await sleep(300)
+    expect(await pictures()).toEqual(inPictureOrder)
+  }
+  await expect(info.locator(".opacity-30")).toHaveCount(0)
 })
 
 test("rejoining another game from Game history opens it without reloading the page", async () => {
@@ -292,6 +735,75 @@ test("Game history explains a failed load instead of crashing", async () => {
   await alice.goto("/history")
   await expect(alice.getByText("Couldn't load your games (500).")).toBeVisible()
   await expect(alice.getByRole("button", { name: "Try again" })).toBeVisible()
+})
+
+test("the waiting room recovers when the server can't be reached", async () => {
+  const code: string = "700016"
+  await db(
+    "PUT",
+    `ongoingGames/${code}`,
+    gameInProgress({ status: "waiting", subStatus: null, currentSession: null, startedAt: null }),
+  )
+  await enterGame(alice, code, "/waitingRoom")
+  // No answer at all, like a phone that lost its connection
+  await alice.route(apiEndpoint("startGame"), (route) => route.abort())
+  await alice.route(apiEndpoint("unJoinGame"), (route) => route.abort())
+  try {
+    const start: Locator = alice
+      .getByRole("button", { name: /^Start game( Start game)?$/ })
+      .locator("visible=true")
+    await start.click()
+    await expect(
+      alice.getByText("Couldn't reach the server.").locator("visible=true"),
+    ).toBeVisible()
+    await expect(start).toBeEnabled()
+
+    await alice.getByRole("button", { name: "Leave", exact: true }).click()
+    await alice.getByRole("button", { name: /^Leave & delete game/ }).click()
+    await expect(alice.getByRole("alert")).toHaveText(/Couldn't leave the game: Couldn't reach/)
+    await expect(alice.getByText("Leaving game...")).toHaveCount(0)
+  } finally {
+    await alice.unrouteAll()
+  }
+})
+
+test("creating a game that fails says so and offers to try again", async () => {
+  await alice.evaluate(() => localStorage.removeItem("gameCode"))
+  await failApi("newGame", 500)
+  await alice.goto("/createGame")
+  await expect(alice.getByRole("alert")).toHaveText(/^Couldn't create the game: \S/)
+  await expect(alice.getByText("Creating game...")).toHaveCount(0)
+
+  await alice.getByRole("button", { name: /^Try again( Try again)?$/ }).click()
+  await expect(alice.getByText("Creating game...").first()).toBeVisible()
+  await expect(alice.getByRole("alert")).toHaveText(/^Couldn't create the game: \S/)
+  await until(
+    async () => (await apiCalls()).filter((call) => call.endpoint === "newGame").length === 2,
+    "the second try",
+  )
+  await alice.getByRole("button", { name: /^Back( Back)?$/ }).click()
+  await alice.waitForURL((url) => url.pathname === "/")
+})
+
+test("the join page still takes a code when the public games can't be loaded", async () => {
+  await alice.evaluate(() => localStorage.removeItem("gameCode"))
+  await alice.route(apiEndpoint("getActivePublicGames"), (route) => route.abort())
+  await alice.route(apiEndpoint("joinGame"), (route) => route.abort())
+  try {
+    await alice.goto("/joinGame")
+    await expect(alice.getByText("Enter game code")).toBeVisible()
+    await expect(alice.getByText("Couldn't load the public games").first()).toBeVisible()
+
+    // Joining with no connection: the button comes back, with the reason
+    await pinBoxes(alice).first().click()
+    await alice.keyboard.type("123456")
+    const join: Locator = alice.getByRole("button", { name: /^Join( Join)?$/ })
+    await join.click()
+    await expect(alice.getByText("Error: Couldn't reach the server.")).toBeVisible()
+    await expect(join).toBeEnabled()
+  } finally {
+    await alice.unrouteAll()
+  }
 })
 
 test("every path serves the app, so /logout and /login load", async () => {

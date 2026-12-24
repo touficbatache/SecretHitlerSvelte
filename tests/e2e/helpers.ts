@@ -13,12 +13,15 @@ const ADMIN: Record<string, string> = {
 
 export interface TestUser {
   uid: string
-  name: string
+  /** Their nickname, if they have chosen one. */
+  name?: string
   phoneNumber: string
 }
 
 export const ALICE: TestUser = { uid: "alice-uid", name: "alice", phoneNumber: "+15550000001" }
 export const BOB: TestUser = { uid: "bob-uid", name: "bob", phoneNumber: "+15550000002" }
+/** Signed up, but hasn't chosen a nickname yet. */
+export const NEWCOMER: TestUser = { uid: "newcomer-uid", phoneNumber: "+15550000003" }
 
 export const sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms))
 
@@ -104,8 +107,12 @@ async function latestVerificationCode(phoneNumber: string): Promise<string | und
   return verificationCodes.filter((c) => c.phoneNumber === phoneNumber).at(-1)?.code
 }
 
-/** Signs in through the login page, reading the SMS code from the auth emulator. */
-export async function signIn(page: Page, user: TestUser): Promise<void> {
+/** The boxes of the page's code field (PinInput.svelte), or those inside `within`. */
+export const pinBoxes: (page: Page, within?: string) => Locator = (page, within = "body") =>
+  page.locator(`${within} input[inputmode="numeric"]`)
+
+/** Asks for a sign-in code on the login page, and returns the one the auth emulator "sent". */
+export async function requestSmsCode(page: Page, user: TestUser): Promise<string> {
   await page.goto("/login")
   const sendButton: Locator = page.getByRole("button", { name: "Send OTP" })
   // Typing before the page hydrates is lost, so retype until the app has taken the number
@@ -119,9 +126,16 @@ export async function signIn(page: Page, user: TestUser): Promise<void> {
   await until(async () => {
     code = await latestVerificationCode(user.phoneNumber)
     return code !== undefined && code !== previousCode
-  }, `SMS code for ${user.name}`)
-  await page.locator("#pin-input-0").click()
-  await page.keyboard.type(code as string)
+  }, `SMS code for ${user.name ?? user.uid}`)
+  await pinBoxes(page).first().waitFor()
+  return code as string
+}
+
+/** Signs in through the login page, reading the SMS code from the auth emulator. */
+export async function signIn(page: Page, user: TestUser): Promise<void> {
+  const code: string = await requestSmsCode(page, user)
+  await pinBoxes(page).first().click()
+  await page.keyboard.type(code)
   await page.getByRole("button", { name: "Sign in" }).click()
   await page.waitForURL((url) => url.pathname !== "/login")
 }
@@ -143,12 +157,25 @@ export async function resetApi(): Promise<void> {
   await fetch(`${FAKE_API}/__reset`, { method: "POST" })
 }
 
-/** Makes an endpoint fail with this status, and this error code if given. */
-export async function failApi(endpoint: string, status: number, code?: string): Promise<void> {
+/**
+ * Makes an endpoint fail with this status, and this error code if given: every call, or only the
+ * next `times` calls. `delayMs` makes the failing answers slow.
+ */
+export async function failApi(
+  endpoint: string,
+  status: number,
+  code?: string,
+  { times, delayMs }: { times?: number; delayMs?: number } = {},
+): Promise<void> {
   await fetch(`${FAKE_API}/__fail`, {
     method: "POST",
-    body: JSON.stringify({ endpoint, status, code }),
+    body: JSON.stringify({ endpoint, status, code, times, delayMs }),
   })
+}
+
+/** The moves sent to /action since the last reset. */
+export async function actionCalls(): Promise<{ body: any; uid: string | undefined }[]> {
+  return (await apiCalls()).filter((call) => call.endpoint === "action")
 }
 
 export async function setGamesForSelf(games: unknown[]): Promise<void> {

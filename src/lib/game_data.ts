@@ -71,6 +71,8 @@ export interface GameDataSession {
         readonly [playerId: string]: boolean
       }
     | undefined
+  /** The election's result, set by the server once every living player has voted. */
+  readonly hasSucceeded?: boolean
   readonly beingInvestigatedPlayerId: string | undefined
   readonly isVetoRefused: boolean | undefined
 }

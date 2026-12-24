@@ -15,9 +15,20 @@
   export let presidentialPower: PresidentialPower | undefined = undefined
   /** When the pause after this phase ends (server time), if the game is in it. */
   export let pauseEndsAt: number | undefined = undefined
+  /** The next President, once the server has the designation. */
   export let selectedPlayer: string | undefined = undefined
+  /** This player's move is on its way to the server. */
+  export let sending: boolean = false
 
   const dispatch: EventDispatcher<{ click: string }> = createEventDispatcher<{ click: string }>()
+
+  // The President's pick before designating. Kept apart from the `selectedPlayer` prop, which
+  // the page sets again on every game update: a player's connection changing would undo the pick.
+  let pickedPlayer: string | undefined = undefined
+  // Kept until the game moves on, so a designation that failed can be sent again
+  $: if (!open) {
+    pickedPlayer = undefined
+  }
 
   let selectedPlayerObj: Player | undefined = undefined
 
@@ -75,17 +86,16 @@
           hideExtras={true}
           hidePlacards={true}
           hideVotes={true}
-          highlightPlayer={selectedPlayer}
-          on:click={isPresident ? ({ detail }) => (selectedPlayer = detail.id) : undefined}
+          highlightPlayer={pickedPlayer}
+          on:click={isPresident ? ({ detail }) => (pickedPlayer = detail.id) : undefined}
           showRoles={visibleRolePlayerIds}
         />
         {#if isPresident}
           <PlayfulButton
-            enabled={selectedPlayer !== undefined && presidentialPower === undefined}
+            enabled={pickedPlayer !== undefined && presidentialPower === undefined && !sending}
             on:click={() => {
-              if (selectedPlayer !== undefined) {
-                dispatch("click", selectedPlayer)
-                selectedPlayer = undefined
+              if (pickedPlayer !== undefined) {
+                dispatch("click", pickedPlayer)
               }
             }}
             size="small"
