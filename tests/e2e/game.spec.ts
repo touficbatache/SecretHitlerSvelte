@@ -320,7 +320,7 @@ const tryAgain: () => Locator = () =>
 
 /** Requests to an endpoint of the game API, for page.route(). */
 const apiEndpoint: (endpoint: string) => (url: URL) => boolean = (endpoint) => (url) =>
-  url.port === String(FAKE_API_PORT) && url.pathname.replace(/\//g, "") === endpoint
+  url.port === String(FAKE_API_PORT) && url.pathname.endsWith(`/${endpoint}`)
 
 /** A player in the open window's list of players to choose from. */
 const choice: (name: string) => Locator = (name) =>

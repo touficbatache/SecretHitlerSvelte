@@ -210,7 +210,7 @@ test("in a game, the code hides again when the mouse is released away from the R
 
   await playfulButton(alice, "Reveal").hover()
   await alice.mouse.down()
-  await expect(codeInput).toHaveAttribute("type", "number")
+  await expect(codeInput).toHaveAttribute("type", "text")
   await alice.mouse.move(5, 5)
   await alice.mouse.up()
   await expect(codeInput).toHaveAttribute("type", "password")
