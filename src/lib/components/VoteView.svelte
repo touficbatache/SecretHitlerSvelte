@@ -1,6 +1,7 @@
 <script lang="ts">
   import { createEventDispatcher, type EventDispatcher } from "svelte"
 
+  import { hasElectionSucceeded } from "$lib/ballots"
   import CountDown from "$lib/components/CountDown.svelte"
   import FloatingWindow from "$lib/components/FloatingWindow.svelte"
   import Players from "$lib/components/Players.svelte"
@@ -108,6 +109,7 @@
       <div class="flex flex-col items-center gap-7 mt-7">
         <span class="text-2xl font-futura">Votes</span>
         <Players
+          ballotsFaceDown={waiting}
           cols={3}
           compact={Compact.never}
           hideExtras={true}
@@ -119,7 +121,7 @@
           <span> Waiting for all votes... </span>
         {:else}
           <span>
-            {#if Object.values(currentSession?.votes ?? {}).filter((val) => val === true).length > (players?.all ?? []).filter((player) => !player.isExecuted).length / 2.0}
+            {#if hasElectionSucceeded(currentSession, players?.alive().length ?? 0)}
               The Government has succeeded&nbsp;&nbsp;<iconify-icon
                 class="text-white align-[-0.16rem]"
                 icon="fa:check-circle"

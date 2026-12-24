@@ -1,6 +1,7 @@
 <script lang="ts">
   import Icon from "@iconify/svelte"
 
+  import { ballotFace, type BallotFace } from "$lib/ballots"
   import type { Player } from "$lib/player"
 
   interface CustomPlayer extends Player {
@@ -14,6 +15,8 @@
   /// - Votes
   export let hidePlacards: boolean = false
   export let hideVotes: boolean = false
+  /// While a vote is open, another player's ballot shows its back: who has voted, but not how
+  export let ballotsFaceDown: boolean = false
 
   /// Extras are:
   /// - Cards
@@ -29,6 +32,11 @@
   export let revealCards: boolean = false
 
   export let hideConnectionIssue: boolean = false
+
+  let ballot: BallotFace | undefined
+  $: ballot = hideVotes
+    ? undefined
+    : ballotFace(player?.vote?.(), ballotsFaceDown, player?.self === true)
 
   // Selects the player from the keyboard, like a button
   function onKeyDown(event: KeyboardEvent & { currentTarget: HTMLElement }) {
@@ -88,8 +96,10 @@
     {#if !hideVotes}
       <div
         class="z-50 absolute top-0 right-0 rounded-sm w-1/3 aspect-[7/10] bg-contain bg-center rotate-[135deg] -mt-1"
-        class:bg-card-ballot-ja={player?.vote() === true}
-        class:bg-card-ballot-nein={player?.vote() === false}
+        class:bg-card-ballot-ja={ballot === "ja"}
+        class:bg-card-ballot-nein={ballot === "nein"}
+        class:bg-card-ballot-backcover={ballot === "back"}
+        data-ballot={ballot}
       />
     {/if}
     {#if !hideExtras}
