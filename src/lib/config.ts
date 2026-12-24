@@ -1,6 +1,7 @@
 import type { FirebaseOptions } from "firebase/app"
 
 import { env } from "$env/dynamic/public"
+import { apiBaseURL } from "$lib/api_url"
 
 /** The app's settings, from the PUBLIC_ environment variables (see example.env). */
 export interface AppConfig {
@@ -19,7 +20,8 @@ export interface AppConfig {
  */
 export function readConfig(): AppConfig {
   return {
-    apiURL: url("PUBLIC_API_URL"),
+    // With or without its final "/": see apiBaseURL
+    apiURL: apiBaseURL(url("PUBLIC_API_URL")),
     debugMode: flag("PUBLIC_DEBUG"),
     useEmulators: flag("PUBLIC_USE_EMULATORS"),
     firebaseAppConfig: firebaseOptions("PUBLIC_FIREBASE_CONFIG"),

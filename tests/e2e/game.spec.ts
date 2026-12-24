@@ -12,6 +12,7 @@ import {
   FAKE_API_PORT,
   gameInProgress,
   isConnected,
+  pinBoxes,
   reconnectBanner,
   recordValues,
   resetApi,
@@ -187,7 +188,7 @@ test("an executed player who minimized still sees the end screen", async () => {
 const endScreen: (page: Page) => Locator = (page) => page.getByText("won the game")
 
 test("the policy that ends the game stays in view for 5 seconds before the end screen", async () => {
-  const code: string = "700011"
+  const code: string = "700051"
   // Three governments failed in a row: the last vote's result is on screen
   await db(
     "PUT",
@@ -235,7 +236,7 @@ test("the policy that ends the game stays in view for 5 seconds before the end s
 })
 
 test("an ending without a new policy opens the end screen at once", async () => {
-  const code: string = "700012"
+  const code: string = "700052"
   await db(
     "PUT",
     `ongoingGames/${code}`,
@@ -770,12 +771,12 @@ test("creating a game that fails says so and offers to try again", async () => {
   await alice.evaluate(() => localStorage.removeItem("gameCode"))
   await failApi("newGame", 500)
   await alice.goto("/createGame")
-  await expect(alice.getByRole("alert")).toHaveText("Couldn't create the game.")
+  await expect(alice.getByRole("alert")).toHaveText(/^Couldn't create the game: \S/)
   await expect(alice.getByText("Creating game...")).toHaveCount(0)
 
   await alice.getByRole("button", { name: /^Try again( Try again)?$/ }).click()
   await expect(alice.getByText("Creating game...").first()).toBeVisible()
-  await expect(alice.getByRole("alert")).toHaveText("Couldn't create the game.")
+  await expect(alice.getByRole("alert")).toHaveText(/^Couldn't create the game: \S/)
   await until(
     async () => (await apiCalls()).filter((call) => call.endpoint === "newGame").length === 2,
     "the second try",
@@ -794,7 +795,7 @@ test("the join page still takes a code when the public games can't be loaded", a
     await expect(alice.getByText("Couldn't load the public games").first()).toBeVisible()
 
     // Joining with no connection: the button comes back, with the reason
-    await alice.locator("#pin-input-0").click()
+    await pinBoxes(alice).first().click()
     await alice.keyboard.type("123456")
     const join: Locator = alice.getByRole("button", { name: /^Join( Join)?$/ })
     await join.click()

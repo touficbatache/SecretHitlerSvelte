@@ -18,6 +18,7 @@
   import PlayfulIconButton from "$lib/components/PlayfulIconButton.svelte"
   import PlayfulSpinner from "$lib/components/PlayfulSpinner.svelte"
   import type { GameData } from "$lib/game_data"
+  import { createHold, type Hold } from "$lib/hold"
   import { mounted } from "$lib/mounted"
   import type { Player } from "$lib/player"
   import { teamPanelPlayers } from "$lib/teams"
@@ -32,7 +33,9 @@
   const contentOverflow: Writable<boolean> = getContext("contentOverflow") as Writable<boolean>
   const contentShiftRight: Writable<boolean> = getContext("contentShiftRight") as Writable<boolean>
 
-  let revealGameCode: boolean = !streamerModeEnabled
+  // In streamer mode, the game code only shows while "Reveal" is held down
+  let revealGameCode: boolean = false
+  const revealHold: Hold = createHold((held: boolean) => (revealGameCode = held))
   let copyGameCodeSuccess: boolean = false
 
   let innerWidth: number
@@ -84,6 +87,7 @@
   }
 
   onDestroy(() => {
+    revealHold.release()
     $contentShiftRight = false
     $contentOverflow = false
   })
@@ -257,10 +261,8 @@
                 text: "#d1d1d1",
               }}
               icon="ion:eye-off-sharp"
-              on:mousedown={() => (revealGameCode = true)}
-              on:touchstart={() => (revealGameCode = true)}
-              on:mouseup={() => (revealGameCode = false)}
-              on:touchend={() => (revealGameCode = false)}
+              on:mousedown={revealHold.press}
+              on:touchstart={revealHold.press}
               size="small"
             >
               Reveal

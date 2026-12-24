@@ -2,7 +2,8 @@ import http, { type IncomingMessage, type Server, type ServerResponse } from "no
 
 /**
  * Stands in for the game API (SecretHitlerFirebase) during the end-to-end tests: the tests write
- * game states straight into the database emulator, so the API only has to answer.
+ * game states straight into the database emulator, so the API only has to answer. Its endpoints
+ * are under /api/, like the deployed function's.
  *
  * Its errors have the real API's shape, `{ error: { code, message } }`, so pass the status that
  * goes with a code (see "Error responses" in the API's README).
@@ -24,6 +25,9 @@ interface Call {
   /** When the call arrived. */
   receivedAt: number
 }
+
+/** Where the game's endpoints live: /api/newGame, /api/action... */
+const API_PATH: string = "api"
 
 function uidOf(req: IncomingMessage): string | undefined {
   try {
@@ -68,13 +72,13 @@ export function startFakeApi(port: number): Promise<() => Promise<void>> {
   let games: unknown[] = []
 
   const server: Server = http.createServer(async (req: IncomingMessage, res: ServerResponse) => {
-    const endpoint: string = new URL(req.url ?? "/", "http://localhost").pathname.replace(
+    const path: string = new URL(req.url ?? "/", "http://localhost").pathname.replace(
       /^\/|\/$/g,
       "",
     )
     if (req.method === "OPTIONS") return send(res, 204, {})
 
-    switch (endpoint) {
+    switch (path) {
       case "__calls":
         return send(res, 200, calls)
       case "__reset":
@@ -91,6 +95,12 @@ export function startFakeApi(port: number): Promise<() => Promise<void>> {
         games = await readBody(req)
         return send(res, 200, {})
     }
+
+    // Like the deployed API, a function named "api": a call outside /api/ doesn't reach the game
+    if (!path.startsWith(`${API_PATH}/`)) {
+      return send(res, 404, { error: { code: "NOT_FOUND", message: "Not the game API" } })
+    }
+    const endpoint: string = path.slice(API_PATH.length + 1)
 
     const receivedAt: number = Date.now()
     const body: Record<string, unknown> = await readBody(req)

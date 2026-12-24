@@ -4,6 +4,7 @@
   import { goto } from "$app/navigation"
   import { page } from "$app/stores"
   import * as ApiClient from "$lib/api_client"
+  import type { GameplayApiResponse } from "$lib/api_client"
   import ElevatedText from "$lib/components/ElevatedText.svelte"
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
   import PlayfulSpinner from "$lib/components/PlayfulSpinner.svelte"
@@ -11,25 +12,33 @@
 
   const timers: Timers = createTimers()
 
-  let hasFailed: boolean = false
+  // A player without a nickname is asked for one first (see +layout.svelte), and saving it
+  // reloads the page: a game can't be created for a player without a name
+  const hasNickname: boolean = $page.data.user?.name !== undefined
+
+  /** Why the game couldn't be created, if it couldn't. */
+  let failure: string | undefined
 
   function createGame() {
-    hasFailed = false
+    failure = undefined
     timers.setTimeout(async () => {
       try {
-        if (!(await ApiClient.newGame())) {
-          hasFailed = true
+        const response: GameplayApiResponse = await ApiClient.newGame()
+        if (response.error !== undefined) {
+          failure = response.error.message
         } else if (timers.isAlive()) {
           await goto("/waitingRoom", { replaceState: true })
         }
       } catch (error) {
         console.error(error)
-        hasFailed = true
+        failure = "Something went wrong"
       }
     }, 1000)
   }
 
   onMount(() => {
+    if (!hasNickname) return
+
     if ($page.data.gameCode === undefined) {
       createGame()
     } else {
@@ -38,9 +47,9 @@
   })
 </script>
 
-{#if hasFailed}
+{#if failure !== undefined}
   <div class="w-full h-full flex flex-col justify-center items-center gap-5 px-6 text-center">
-    <span role="alert">Couldn't create the game.</span>
+    <span role="alert">Couldn't create the game: {failure}</span>
     <div class="flex gap-4">
       <PlayfulButton on:click={() => goto("/", { replaceState: true })} size="small">
         Back
@@ -48,7 +57,7 @@
       <PlayfulButton on:click={createGame} size="small">Try again</PlayfulButton>
     </div>
   </div>
-{:else if $page.data.gameCode === undefined}
+{:else if hasNickname && $page.data.gameCode === undefined}
   <div class="w-full h-full flex flex-col justify-center items-center gap-5 px-6">
     <PlayfulSpinner color="#fff" />
 

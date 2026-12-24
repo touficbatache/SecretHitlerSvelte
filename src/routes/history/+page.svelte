@@ -1,5 +1,6 @@
 <script lang="ts">
   import Icon from "@iconify/svelte"
+  import { onDestroy } from "svelte"
 
   import { goto, invalidateAll } from "$app/navigation"
   import { page } from "$app/stores"
@@ -11,6 +12,7 @@
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
   import PlayfulIconButton from "$lib/components/PlayfulIconButton.svelte"
   import PlayfulSpinner from "$lib/components/PlayfulSpinner.svelte"
+  import { createHold, type Hold } from "$lib/hold"
   import { createTimers, type Timers } from "$lib/timers"
 
   const timers: Timers = createTimers()
@@ -23,7 +25,11 @@
   let errorAlertOpen: boolean = false
   let isJoining: boolean = false
 
-  let revealGameCode: boolean = !$page.data.streamerModeEnabled
+  // In streamer mode, the game codes only show while a "reveal" button is held down
+  let revealGameCode: boolean = false
+  const revealHold: Hold = createHold((held: boolean) => (revealGameCode = held))
+  onDestroy(() => revealHold.release())
+
   let copiedGameCode: string | undefined = undefined
 
   $: hideGameCode = $page.data.streamerModeEnabled && !revealGameCode
@@ -161,10 +167,8 @@
                         }}
                         extraClasses="w-8 h-7 md:w-9 md:h-8 aspect-square justify-self-start"
                         icon="ion:eye-off-sharp"
-                        on:mousedown={() => (revealGameCode = true)}
-                        on:touchstart={() => (revealGameCode = true)}
-                        on:mouseup={() => (revealGameCode = false)}
-                        on:touchend={() => (revealGameCode = false)}
+                        on:mousedown={revealHold.press}
+                        on:touchstart={revealHold.press}
                       />
                     {/if}
                   </div>
@@ -207,10 +211,8 @@
                           }}
                           extraClasses="w-8 h-7 md:w-9 md:h-8 aspect-square"
                           icon="ion:eye-off-sharp"
-                          on:mousedown={() => (revealGameCode = true)}
-                          on:touchstart={() => (revealGameCode = true)}
-                          on:mouseup={() => (revealGameCode = false)}
-                          on:touchend={() => (revealGameCode = false)}
+                          on:mousedown={revealHold.press}
+                          on:touchstart={revealHold.press}
                         />
                       {/if}
                     </div>

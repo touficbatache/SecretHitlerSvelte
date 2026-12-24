@@ -116,9 +116,10 @@ export function setUserName(name: string) {
   }
 }
 
-export async function signOut() {
+/** Signs the player out. Resolves once it is done, or has failed (which is only logged). */
+export async function signOut(): Promise<void> {
   // Success is handled by auth change listener
-  _signOut(getAuth(app)).catch((reason) => {
+  await _signOut(getAuth(app)).catch((reason) => {
     console.error(reason)
   })
 }

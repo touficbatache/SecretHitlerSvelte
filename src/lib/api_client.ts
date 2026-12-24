@@ -105,13 +105,12 @@ async function setGameCode(code: string) {
   await invalidateAll()
 }
 
-export async function newGame(): Promise<boolean> {
-  const response: ApiResponse = logged(await request("newGame"))
-  if (response.error !== undefined) {
-    return false
+export async function newGame(): Promise<GameplayApiResponse> {
+  const response: GameplayApiResponse = logged(await request("newGame"))
+  if (response.success !== undefined) {
+    await setGameCode(response.success.code)
   }
-  await setGameCode((response.success as CodeResponse).code)
-  return true
+  return response
 }
 
 export async function setGameVisibility(

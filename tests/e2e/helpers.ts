@@ -13,12 +13,15 @@ const ADMIN: Record<string, string> = {
 
 export interface TestUser {
   uid: string
-  name: string
+  /** Their nickname, if they have chosen one. */
+  name?: string
   phoneNumber: string
 }
 
 export const ALICE: TestUser = { uid: "alice-uid", name: "alice", phoneNumber: "+15550000001" }
 export const BOB: TestUser = { uid: "bob-uid", name: "bob", phoneNumber: "+15550000002" }
+/** Signed up, but hasn't chosen a nickname yet. */
+export const NEWCOMER: TestUser = { uid: "newcomer-uid", phoneNumber: "+15550000003" }
 
 export const sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms))
 
@@ -123,7 +126,7 @@ export async function requestSmsCode(page: Page, user: TestUser): Promise<string
   await until(async () => {
     code = await latestVerificationCode(user.phoneNumber)
     return code !== undefined && code !== previousCode
-  }, `SMS code for ${user.name}`)
+  }, `SMS code for ${user.name ?? user.uid}`)
   await pinBoxes(page).first().waitFor()
   return code as string
 }

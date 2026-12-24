@@ -28,8 +28,6 @@
   import { createTimers, type Timers } from "$lib/timers"
   import { ownTurnText, playersToWaitFor } from "$lib/turn"
 
-  const timers: Timers = createTimers()
-
   const gameCode: string = $page.data.gameCode
   const gameData: Readable<GameData | undefined> = getContext("gameData") as Readable<
     GameData | undefined
@@ -338,7 +336,7 @@
 
   <!-- Outside the minimizable windows: everyone must see how the game ended -->
   <GameEnding
-    open={isEndingOpen}
+    open={isEndingOpen && hasGameEnded}
     players={$gameData?.players}
     winningTeam={getGameWinningTeam(hasGameEnded)}
   />
