@@ -258,7 +258,7 @@ test("a vote refused by the rules isn't retried", async () => {
 })
 
 test("ballots show who has voted, and only show how once the vote has ended", async () => {
-  const code: string = "700011"
+  const code: string = "700041"
   const session: Record<string, unknown> = { presidentId: "carol", chancellorId: "dave" }
   const firstVotes: Record<string, boolean> = { [ALICE.uid]: true, carol: true, dave: false }
   await db(
@@ -329,10 +329,17 @@ test("ballots show who has voted, and only show how once the vote has ended", as
     await expect(inVotesList(page, "nein")).toHaveCount(2)
     await expect(page.locator('[data-ballot="back"]')).toHaveCount(0)
   }
+
+  // The result on screen is the server's: here it differs from what counting the 3 Ja would give
+  await db("PATCH", `ongoingGames/${code}/currentSession`, { hasSucceeded: false })
+  for (const page of [alice, bob]) {
+    await expect(page.getByText("The Government has failed")).toBeVisible()
+    await expect(page.getByText("The Government has succeeded")).toHaveCount(0)
+  }
 })
 
 test("Game info lists each team's pictures in a fixed order, the executed like the others", async () => {
-  const code: string = "700012"
+  const code: string = "700042"
   await db(
     "PUT",
     `ongoingGames/${code}`,
