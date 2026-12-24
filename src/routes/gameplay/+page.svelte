@@ -20,7 +20,9 @@
   import VoteView from "$lib/components/VoteView.svelte"
   import WaitingForReconnect from "$lib/components/WaitingForReconnect.svelte"
   import type { GameData } from "$lib/game_data"
+  import { type EndingWatch, NOTHING_SEEN, watchEnding } from "$lib/game_ending"
   import type { PlayerMembership } from "$lib/player"
+  import { createTimers, type Timers } from "$lib/timers"
   import { ownTurnText, playersToWaitFor } from "$lib/turn"
 
   const gameCode: string = $page.data.gameCode
@@ -28,8 +30,13 @@
     GameData | undefined
   >
 
+  const timers: Timers = createTimers()
+
   let isMinimized: boolean = false
   let minimizedSubStatus: string | undefined
+
+  let endingWatch: EndingWatch = NOTHING_SEEN
+  let isEndingOpen: boolean = false
 
   let importantGameStatuses: string[] = [
     "election_voting",
@@ -50,6 +57,9 @@
   $: enactedPolicyCount =
     ($gameData?.policies.board?.liberal ?? 0) + ($gameData?.policies.board?.fascist ?? 0)
 
+  // The last policy and the end of the game arrive together: see watchEnding
+  $: if ($gameData !== undefined) followEnding(hasGameEnded, enactedPolicyCount)
+
   $: ownTurn = ownTurnText($gameData)
   $: isFascist = $gameData?.players.self.membership === "fascist"
   $: isImportant =
@@ -59,6 +69,25 @@
   function minimize() {
     minimizedSubStatus = $gameData?.subStatus
     isMinimized = true
+  }
+
+  function followEnding(hasEnded: boolean, enactedPolicies: number) {
+    const wasDecided: boolean = endingWatch.pauseMs !== undefined
+    endingWatch = watchEnding(endingWatch, { hasEnded, enactedPolicies })
+
+    if (endingWatch.pauseMs === undefined) {
+      isEndingOpen = false
+    } else if (!wasDecided) {
+      if (endingWatch.pauseMs === 0) {
+        isEndingOpen = true
+      } else {
+        // The board stays in view, with the last policy on it
+        timers.setTimeout(
+          () => (isEndingOpen = endingWatch.pauseMs !== undefined),
+          endingWatch.pauseMs,
+        )
+      }
+    }
   }
 
   function getGameWinningTeam(hasGameEnded: boolean): PlayerMembership | undefined {
@@ -227,7 +256,7 @@
 
   <!-- Outside the minimizable windows: everyone must see how the game ended -->
   <GameEnding
-    open={hasGameEnded}
+    open={isEndingOpen}
     players={$gameData?.players}
     winningTeam={getGameWinningTeam(hasGameEnded)}
   />

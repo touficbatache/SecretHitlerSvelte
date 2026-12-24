@@ -182,6 +182,78 @@ test("an executed player who minimized still sees the end screen", async () => {
   await expect(alice.getByText("won the game").first()).toBeVisible({ timeout: 5000 })
 })
 
+const endScreen: (page: Page) => Locator = (page) => page.getByText("won the game")
+
+test("the policy that ends the game stays in view for 5 seconds before the end screen", async () => {
+  const code: string = "700011"
+  // Three governments failed in a row: the last vote's result is on screen
+  await db(
+    "PUT",
+    `ongoingGames/${code}`,
+    gameInProgress({
+      subStatus: "election_votingEnded",
+      electionTracker: 3,
+      currentSession: {
+        presidentId: "carol",
+        chancellorId: "dave",
+        hasSucceeded: false,
+        votes: { [ALICE.uid]: false, [BOB.uid]: false, carol: true, dave: true, eve: false },
+      },
+      policies: { drawPile: "fascist,liberal,liberal", board: { liberal: 2, fascist: 5 } },
+    }),
+  )
+  await Promise.all([enterGame(alice, code, "/gameplay"), enterGame(bob, code, "/gameplay")])
+  await alice.getByText("The Government has failed").waitFor()
+  await bob.getByText("The Government has failed").waitFor()
+
+  // The frustrated populace enacts the 6th fascist policy: the server writes the card and the
+  // end of the game together
+  await db("PATCH", `ongoingGames/${code}`, {
+    status: "gameEnded",
+    subStatus: "gameEnded_fascist",
+    electionTracker: 0,
+    currentSession: null,
+    policies: { drawPile: "liberal,liberal", board: { liberal: 2, fascist: 6 } },
+  })
+  const endedAt: number = Date.now()
+
+  // Nothing covers the board: the vote window closed, and the end screen waits
+  await sleep(endedAt + 4000 - Date.now())
+  for (const page of [alice, bob]) {
+    await expect(page.getByText("The Government has failed")).toHaveCount(0)
+    await expect(endScreen(page)).toHaveCount(0)
+  }
+  await expect(endScreen(alice)).toBeVisible({ timeout: 3000 })
+  await expect(endScreen(bob)).toBeVisible({ timeout: 3000 })
+
+  // A player who opens the game once it's over has no card to watch land
+  await alice.reload()
+  await expect(endScreen(alice)).toBeVisible({ timeout: 4000 })
+})
+
+test("an ending without a new policy opens the end screen at once", async () => {
+  const code: string = "700012"
+  await db(
+    "PUT",
+    `ongoingGames/${code}`,
+    gameInProgress({
+      subStatus: "election_voting",
+      currentSession: { presidentId: "carol", chancellorId: "dave", votes: { carol: true } },
+      policies: { drawPile: "liberal,liberal,fascist", board: { liberal: 1, fascist: 3 } },
+    }),
+  )
+  await enterGame(alice, code, "/gameplay")
+  await alice.getByText("Vote", { exact: true }).first().waitFor()
+
+  // The last vote elects Hitler as Chancellor: the game ends, the board doesn't change
+  await db("PATCH", `ongoingGames/${code}`, {
+    status: "gameEnded",
+    subStatus: "gameEnded_fascist",
+    currentSession: null,
+  })
+  await expect(endScreen(alice)).toBeVisible({ timeout: 2000 })
+})
+
 test("a policy peek ignores another game's cached cards and asks the server", async () => {
   const code: string = "700004"
   await db(
