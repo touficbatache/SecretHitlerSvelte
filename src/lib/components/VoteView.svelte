@@ -16,6 +16,8 @@
   export let waiting: boolean
   /** When the pause after this phase ends (server time), if the game is in it. */
   export let pauseEndsAt: number | undefined = undefined
+  /** This player's move is on its way to the server. */
+  export let sending: boolean = false
 
   const dispatch: EventDispatcher<{ vote: boolean }> = createEventDispatcher<{ vote: boolean }>()
 
@@ -23,6 +25,12 @@
 
   $: hasVoted =
     players === undefined ? false : Object.hasOwn(currentSession?.votes ?? {}, players.self.id)
+
+  // The ballot stays selected until the vote shows in the game, so a vote that failed can be
+  // sent again
+  $: if (!open || hasVoted) {
+    vote = undefined
+  }
 
   $: president = players?.all.find((player) => player.id === currentSession?.presidentId)
   $: chancellor = players?.all.find((player) => player.id === currentSession?.chancellorId)
@@ -68,6 +76,7 @@
           class:border-transparent={vote !== true}
           class:border-white={vote === true}
           class:bg-black={vote === true}
+          disabled={sending}
           on:click={() => (vote = true)}
         >
           <div class="w-full rounded-lg aspect-[7/10] bg-contain bg-center bg-card-ballot-ja" />
@@ -83,6 +92,7 @@
           class:border-transparent={vote !== false}
           class:border-white={vote === false}
           class:bg-black={vote === false}
+          disabled={sending}
           on:click={() => (vote = false)}
         >
           <div class="w-full rounded-lg aspect-[7/10] bg-contain bg-center bg-card-ballot-nein" />
@@ -94,11 +104,10 @@
           {/if}
         </button>
         <PlayfulButton
-          enabled={vote !== undefined}
+          enabled={vote !== undefined && !sending}
           on:click={() => {
             if (vote === undefined) return
             dispatch("vote", vote)
-            vote = undefined
           }}
           size="small"
         >

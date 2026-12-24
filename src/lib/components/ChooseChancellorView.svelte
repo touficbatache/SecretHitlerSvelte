@@ -11,10 +11,17 @@
   export let open: boolean
   export let players: GameDataPlayers | undefined = undefined
   export let president: Player | undefined = undefined
+  /** This player's move is on its way to the server. */
+  export let sending: boolean = false
 
   const dispatch: EventDispatcher<{ click: string }> = createEventDispatcher<{ click: string }>()
 
   let selectedPlayer: Player | undefined
+
+  // The selection is kept until the game moves on, so a nomination that failed can be sent again
+  $: if (!open) {
+    selectedPlayer = undefined
+  }
 
   $: isPresident = players?.self?.isPresident ?? false
   $: visibleRolePlayerIds = players?.visibleRolePlayerIds() ?? []
@@ -66,12 +73,10 @@
       />
       {#if isPresident}
         <PlayfulButton
-          enabled={selectedPlayer !== undefined}
+          enabled={selectedPlayer !== undefined && !sending}
           on:click={() => {
             if (selectedPlayer === undefined) return
             dispatch("click", selectedPlayer.id)
-            open = false
-            selectedPlayer = undefined
           }}
           size="small"
         >

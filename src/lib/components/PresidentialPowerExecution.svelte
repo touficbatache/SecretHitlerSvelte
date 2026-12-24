@@ -15,10 +15,17 @@
   export let presidentialPower: PresidentialPower | undefined = undefined
   /** When the pause after this phase ends (server time), if the game is in it. */
   export let pauseEndsAt: number | undefined = undefined
+  /** This player's move is on its way to the server. */
+  export let sending: boolean = false
 
   const dispatch: EventDispatcher<{ click: string }> = createEventDispatcher<{ click: string }>()
 
   let selectedPlayer: Player | undefined = undefined
+
+  // The selection is kept until the game moves on, so an execution that failed can be sent again
+  $: if (!open) {
+    selectedPlayer = undefined
+  }
 
   $: executablePlayers =
     players?.all.filter((player) => !player.isExecuted && !player.isPresident) ?? []
@@ -72,11 +79,10 @@
       />
       {#if isPresident}
         <PlayfulButton
-          enabled={selectedPlayer !== undefined && presidentialPower === undefined}
+          enabled={selectedPlayer !== undefined && presidentialPower === undefined && !sending}
           on:click={() => {
             if (selectedPlayer !== undefined) {
               dispatch("click", selectedPlayer.id)
-              selectedPlayer = undefined
             }
           }}
           size="small"
