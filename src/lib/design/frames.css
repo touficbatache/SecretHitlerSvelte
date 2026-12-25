@@ -722,6 +722,11 @@
   box-shadow: 0 calc(var(--d) + 2px) 5px rgba(0, 0, 0, 0.5),
     0 calc(var(--d) - 0.5px) 2.6px rgba(0, 0, 0, 0.5);
 }
+/* without a frame there is nothing to press down: only its switch turns */
+.new-look .row.plain:active {
+  transform: none;
+  box-shadow: none;
+}
 .new-look .btn:disabled,
 .new-look .stamp:disabled,
 .new-look .row:disabled,
