@@ -71,20 +71,24 @@
       {#if player?.isPresident}
         <div
           class="z-50 absolute bottom-0 w-full aspect-[1321/349] bg-placard-president bg-contain bg-center"
+          data-placard="president"
         />
       {:else if player?.isChancellor}
         <div
           class="z-50 absolute bottom-0 w-full aspect-[1321/349] bg-placard-chancellor bg-contain bg-center"
+          data-placard="chancellor"
         />
       {:else}
         {#if player?.isPreviousPresident}
           <div
             class="z-50 absolute bottom-0 w-full aspect-[1321/349] bg-placard-president bg-contain bg-center opacity-50"
+            data-placard="previous-president"
           />
         {/if}
         {#if player?.isPreviousChancellor}
           <div
             class="z-50 absolute bottom-0 w-full aspect-[1321/349] bg-placard-chancellor bg-contain bg-center opacity-50"
+            data-placard="previous-chancellor"
           />
         {/if}
       {/if}

@@ -110,3 +110,16 @@ test("the hand is a list of policies, and what the database leaves out has a val
   expect(lobby.policies).toEqual({ board: undefined, drawPileCount: 0, discardPileCount: 0 })
   expect(lobby.currentSession?.hand).toBeUndefined()
 })
+
+test("what just happened comes through: the revision, the enacted policy and the execution", () => {
+  const data: GameData = gameDataFromView(
+    view({ rev: 12, currentSession: { enactedPolicy: "fascist", executedPlayerId: "dan" } }),
+    {},
+    "ann",
+  )
+  expect(data.rev).toBe(12)
+  expect(data.currentSession?.enactedPolicy).toBe("fascist")
+  expect(data.currentSession?.executedPlayerId).toBe("dan")
+  // Never the same as "the next one": a game without a revision shows no news
+  expect(gameDataFromView(view(), {}, "ann").rev).toBe(0)
+})

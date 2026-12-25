@@ -10,6 +10,8 @@
     hand: undefined,
     votes: undefined,
     beingInvestigatedPlayerId: undefined,
+    enactedPolicy: undefined,
+    executedPlayerId: undefined,
     isVetoRefused: undefined,
   }
 

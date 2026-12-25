@@ -4,6 +4,7 @@ import {
   actionCalls,
   ALICE,
   apiCalls,
+  board,
   BOB,
   db,
   enterGame,
@@ -198,6 +199,7 @@ test("the policy that ends the game opens the end screen at once, and shows on t
     gameInProgress({
       subStatus: "election_votingEnded",
       electionTracker: 3,
+      pendingTransition: { at: Date.now() + 60_000, kind: "frustratedPopulace" },
       currentSession: {
         presidentId: "carol",
         chancellorId: "dave",
@@ -218,11 +220,17 @@ test("the policy that ends the game opens the end screen at once, and shows on t
     subStatus: "gameEnded_fascist",
     electionTracker: 0,
     currentSession: null,
+    pendingTransition: null,
     policies: { drawPile: "liberal,liberal", board: { liberal: 2, fascist: 6 } },
   })
   for (const page of [alice, bob]) {
     await expect(endScreen(page)).toBeVisible({ timeout: 2000 })
     await expect(page.getByText("Six fascist policies were enacted")).toBeVisible()
+    await expect(board(page)).toHaveText(
+      "Liberal policies 2 of 5, fascist policies 6 of 6, failed governments 0 of 3",
+    )
+    // The end screen already says it
+    await expect(moment(page)).toHaveCount(0)
   }
 
   // The board, with the last policy on it, is one tap away, and so is the result
@@ -234,6 +242,198 @@ test("the policy that ends the game opens the end screen at once, and shows on t
   // The same for a player who opens the game once it's over
   await alice.reload()
   await expect(endScreen(alice)).toBeVisible({ timeout: 4000 })
+})
+
+/** The banner that says what just happened in the game. */
+const moment: (page: Page) => Locator = (page) =>
+  page.getByRole("status").filter({ hasText: "enacted" })
+
+/** Alice and Bob open a game, and have it on screen before the next move. */
+async function bothEnter(code: string, game: Record<string, unknown>): Promise<void> {
+  await db("PUT", `ongoingGames/${code}`, game)
+  await Promise.all([enterGame(alice, code, "/gameplay"), enterGame(bob, code, "/gameplay")])
+  for (const page of [alice, bob]) {
+    await expect(board(page)).toHaveAttribute("data-phase", String(game.subStatus), {
+      timeout: 20_000,
+    })
+  }
+}
+
+/**
+ * Keeps the text of each banner that appears from now on. The one over a window goes after 3
+ * seconds, which a slow machine could miss by looking at the page.
+ */
+async function recordMoments(page: Page): Promise<() => Promise<string[]>> {
+  await page.evaluate(() => {
+    const texts: string[] = ((window as any).moments = [])
+    new MutationObserver((changes) => {
+      for (const node of changes.flatMap((change) => [...change.addedNodes])) {
+        if (!(node instanceof HTMLElement) || node.getAttribute("role") !== "status") continue
+        const text: string = node.innerText.trim()
+        if (text.includes("enacted")) texts.push(text)
+      }
+    }).observe(document, { subtree: true, childList: true })
+  })
+  return () => page.evaluate(() => (window as any).moments)
+}
+
+const inAMinute: () => number = () => Date.now() + 60_000
+
+test("after 3 failed governments, both screens say which policy was enacted, over the next nomination", async () => {
+  const code: string = "700053"
+  await bothEnter(
+    code,
+    gameInProgress({
+      subStatus: "election_votingEnded",
+      electionTracker: 3,
+      pendingTransition: { at: inAMinute(), kind: "frustratedPopulace" },
+      currentSession: { presidentId: "carol", chancellorId: "dave", hasSucceeded: false },
+      policies: { drawPile: "fascist,liberal,liberal", board: { liberal: 2, fascist: 1 } },
+    }),
+  )
+  const recorded: (() => Promise<string[]>)[] = await Promise.all([alice, bob].map(recordMoments))
+
+  await db("PATCH", `ongoingGames/${code}`, {
+    subStatus: "election_presidentChoosingChancellor",
+    electionTracker: 0,
+    pendingTransition: null,
+    currentSession: { presidentId: ALICE.uid },
+    policies: { drawPile: "liberal,liberal,liberal", board: { liberal: 2, fascist: 2 } },
+  })
+  // The President doesn't have to wait for the banner to go
+  await choice("bob").click()
+  await expect(alice.getByRole("button", { name: /^Nominate( Nominate)?$/ })).toBeEnabled()
+
+  for (const page of [alice, bob]) {
+    await expect(board(page)).toHaveText(
+      "Liberal policies 2 of 5, fascist policies 2 of 6, failed governments 0 of 3",
+    )
+  }
+  // Someone's connection changing isn't news: the banner goes, and doesn't come back
+  await db("PUT", `ongoingGames/${code}/connected/carol`, false)
+  for (const page of [alice, bob]) await expect(moment(page)).toHaveCount(0, { timeout: 10_000 })
+  await db("PUT", `ongoingGames/${code}/connected/carol`, true)
+  await sleep(500)
+  for (const moments of recorded) {
+    expect(await moments()).toEqual(["After 3 failed governments, a fascist policy was enacted"])
+  }
+})
+
+test("a policy that gives a power shows over the power's window, and not after a reload", async () => {
+  const code: string = "700054"
+  await bothEnter(
+    code,
+    gameInProgress({
+      status: "legislativeSession",
+      subStatus: "legislativeSession_chancellorDiscardingPolicy",
+      currentSession: { presidentId: "carol", chancellorId: "dave", hasSucceeded: true },
+      policies: { drawPile: "fascist,liberal,liberal", board: { liberal: 1, fascist: 3 } },
+    }),
+  )
+  const recorded: (() => Promise<string[]>)[] = await Promise.all([alice, bob].map(recordMoments))
+  await db("PATCH", `ongoingGames/${code}`, {
+    status: "presidentialPower",
+    subStatus: "presidentialPower_execution",
+    currentSession: {
+      presidentId: "carol",
+      chancellorId: "dave",
+      hasSucceeded: true,
+      enactedPolicy: "fascist",
+    },
+    policies: { drawPile: "fascist,liberal,liberal", board: { liberal: 1, fascist: 4 } },
+  })
+  for (const page of [alice, bob]) {
+    await expect(page.getByText(/The President is executing/)).toBeVisible()
+  }
+  for (const moments of recorded) {
+    await expect.poll(moments).toEqual(["A fascist policy was enacted"])
+  }
+
+  await alice.reload()
+  await expect(board(alice)).toHaveAttribute("data-phase", "presidentialPower_execution")
+  await sleep(500)
+  await expect(moment(alice)).toHaveCount(0)
+})
+
+test("both screens name the player who was executed, for as long as the pause lasts", async () => {
+  // The game of the test before
+  const code: string = "700054"
+  const game: any = await db("GET", `ongoingGames/${code}`)
+  await db("PATCH", `ongoingGames/${code}`, {
+    presidentialPower: "done",
+    pendingTransition: { at: inAMinute(), kind: "nextElection" },
+    players: game.players.map((player: any) =>
+      player.id === "eve" ? { ...player, isExecuted: true } : player,
+    ),
+    currentSession: { ...game.currentSession, executedPlayerId: "eve" },
+  })
+  for (const page of [alice, bob]) {
+    await expect(page.getByText("eve was executed")).toBeVisible()
+    // Still in the window, dimmed
+    await expect(page.locator(".z-max .opacity-30").filter({ hasText: "eve" })).toHaveCount(1)
+  }
+  await alice.getByRole("button", { name: "Minimize" }).click()
+  await expect(alice.getByRole("button", { name: "eve was executed" })).toBeVisible()
+})
+
+test("a policy without a power, and an accepted veto, each say so during the pause", async () => {
+  const code: string = "700055"
+  const session: Record<string, unknown> = {
+    presidentId: "carol",
+    chancellorId: "dave",
+    hasSucceeded: true,
+  }
+  const policies: (liberal: number) => unknown = (liberal) => ({
+    drawPile: "fascist,liberal,liberal",
+    board: { liberal, fascist: 5 },
+  })
+  const discarding: Record<string, unknown> = {
+    status: "legislativeSession",
+    subStatus: "legislativeSession_chancellorDiscardingPolicy",
+    currentSession: session,
+    policies: policies(1),
+  }
+  await bothEnter(code, gameInProgress(discarding))
+
+  await db("PATCH", `ongoingGames/${code}`, {
+    subStatus: "legislativeSession_sessionEndedWithPolicyEnactment",
+    pendingTransition: { at: Date.now() + 8000, kind: "nextElection" },
+    currentSession: { ...session, enactedPolicy: "liberal" },
+    policies: policies(2),
+  })
+  // Once, with the countdown to the next election in its last seconds
+  for (const page of [alice, bob]) {
+    await expect(moment(page)).toHaveText(/^\s*A liberal policy was enacted/)
+    await expect(moment(page).getByRole("timer")).toHaveText(/[123]/, { timeout: 15_000 })
+  }
+
+  // The next election, and then a government that asks for a veto
+  await db("PATCH", `ongoingGames/${code}`, {
+    status: "election",
+    subStatus: "election_presidentChoosingChancellor",
+    pendingTransition: null,
+    currentSession: { presidentId: "carol" },
+  })
+  for (const page of [alice, bob]) await expect(moment(page)).toHaveCount(0)
+  await db("PATCH", `ongoingGames/${code}`, {
+    ...discarding,
+    subStatus: "legislativeSession_chancellorSeekingVeto",
+    policies: policies(2),
+  })
+  await alice.getByText("The Chancellor is seeking a Veto").waitFor()
+  await db("PATCH", `ongoingGames/${code}`, {
+    subStatus: "legislativeSession_sessionEndedWithVeto",
+    electionTracker: 1,
+    pendingTransition: { at: inAMinute(), kind: "nextElection" },
+    currentSession: { ...session, isVetoRefused: false },
+  })
+  for (const page of [alice, bob]) {
+    await expect(moment(page)).toHaveText("The President accepted the veto, no policy was enacted")
+    await expect(board(page)).toHaveText(/failed governments 1 of 3$/)
+  }
+  // It lasts as long as the pause, so a player who comes back sees it too
+  await alice.reload()
+  await expect(moment(alice)).toBeVisible()
 })
 
 test("an ending without a new policy opens the end screen at once", async () => {

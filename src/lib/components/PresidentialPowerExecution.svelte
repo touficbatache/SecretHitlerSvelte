@@ -7,8 +7,11 @@
   import PlayerView from "$lib/components/PlayerView.svelte"
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
   import type { GameDataPlayers, PresidentialPower } from "$lib/game_data"
+  import { executionText } from "$lib/moments"
   import type { Player } from "$lib/player"
 
+  /** The player who was just executed, during the pause after the execution. */
+  export let executedPlayer: Player | undefined = undefined
   export let open: boolean
   export let players: GameDataPlayers | undefined = undefined
   export let president: Player | undefined = undefined
@@ -27,8 +30,11 @@
     selectedPlayer = undefined
   }
 
-  $: executablePlayers =
-    players?.all.filter((player) => !player.isExecuted && !player.isPresident) ?? []
+  // With the player who was just executed, so everyone sees who it was
+  $: shownPlayers =
+    players?.all.filter(
+      (player) => !player.isPresident && (!player.isExecuted || player.id === executedPlayer?.id),
+    ) ?? []
   $: isPresident = players?.self?.isPresident ?? false
   $: visibleRolePlayerIds = players?.visibleRolePlayerIds() ?? []
 </script>
@@ -61,23 +67,25 @@
     </div>
     <div class="w-full flex flex-col items-center gap-10">
       <span class="text-xl text-center mb-2 md:whitespace-nowrap">
-        {#if isPresident}
+        {#if executedPlayer !== undefined}
+          {executionText(executedPlayer)}
+        {:else if isPresident}
           Execute a player
         {:else}
           The President is executing&nbsp;a&nbsp;player...
         {/if}
       </span>
       <Players
-        players={executablePlayers}
+        players={shownPlayers}
         cols={3}
         hideExtras={true}
         hidePlacards={true}
         hideVotes={true}
-        highlightPlayer={selectedPlayer?.id}
+        highlightPlayer={executedPlayer?.id ?? selectedPlayer?.id}
         on:click={isPresident ? ({ detail }) => (selectedPlayer = detail) : undefined}
         showRoles={visibleRolePlayerIds}
       />
-      {#if isPresident}
+      {#if isPresident && executedPlayer === undefined}
         <PlayfulButton
           enabled={selectedPlayer !== undefined && presidentialPower === undefined && !sending}
           on:click={() => {

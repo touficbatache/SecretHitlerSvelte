@@ -28,6 +28,8 @@ export interface GameData {
   readonly players: GameDataPlayers
   readonly policies: GameDataPolicies
   readonly presidentialPower: PresidentialPower | undefined
+  /** Raised by 1 with every change the server makes to the game. */
+  readonly rev: number
   readonly settings:
     | {
         readonly hidePicsGameInfo: boolean
@@ -81,6 +83,8 @@ export interface GameDataSession {
   /** The election's result, set by the server once every living player has voted. */
   readonly hasSucceeded?: boolean
   readonly beingInvestigatedPlayerId: string | undefined
+  readonly enactedPolicy: Policy | undefined
+  readonly executedPlayerId: string | undefined
   readonly isVetoRefused: boolean | undefined
 }
 
@@ -91,6 +95,8 @@ export interface PendingTransition {
 }
 
 export type GameType = "fiveSix" | "sevenEight" | "nineTen"
+
+export type Policy = "liberal" | "fascist"
 
 export type PresidentialPower = "consumed" | "done"
 
