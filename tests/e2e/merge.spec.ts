@@ -273,7 +273,7 @@ for (const isTheirs of [true, false]) {
     } else {
       await playfulButton(page, "No").click()
       await page.waitForURL("**/login")
-      await expect(page.getByText("We took it off. Now sign in")).toBeVisible()
+      await expect(page.getByText("We took it off. Now create your own account")).toBeVisible()
       await expectFitsSmallPhones(page, link(page, "About this game"))
       const stranger: Account | undefined = await accountOf(user.uid)
       expect(stranger).toMatchObject({ phoneNumber: user.phoneNumber })

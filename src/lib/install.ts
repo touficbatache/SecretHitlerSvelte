@@ -23,15 +23,34 @@ export function currentDevice(): Device {
   }
 }
 
+/** Whether this is an iPhone or an iPad. */
+export function isAppleMobile(device: Device): boolean {
+  return (
+    /iPhone|iPad|iPod/.test(device.userAgent) ||
+    // iPads pretend to be Macs, but no Mac has a touch screen
+    (/Macintosh/.test(device.userAgent) && device.maxTouchPoints > 1)
+  )
+}
+
+/**
+ * Whether the app is open in the browser of another app, such as a chat. Google refuses to sign
+ * anyone in there. Some may be missed: they then get Google's own explanation.
+ */
+export function isInsideAnotherApp(device: Device): boolean {
+  if (device.isInstalled) return false
+  // Android's say that they are a "WebView". Apple's don't name Safari, unlike every real browser,
+  // and Meta's apps add their own names on both.
+  return (
+    /; wv\)|\bFBA[NV]\/|\bInstagram\b/.test(device.userAgent) ||
+    (isAppleMobile(device) && !/Safari\//.test(device.userAgent))
+  )
+}
+
 /** Whether to tell this player how to add the app to their Home Screen. */
 export function needsInstallHint(device: Device, isDismissed: boolean): boolean {
   if (device.isInstalled || isDismissed) return false
-  // iPads pretend to be Macs, but no Mac has a touch screen
-  const isAppleMobile: boolean =
-    /iPhone|iPad|iPod/.test(device.userAgent) ||
-    (/Macintosh/.test(device.userAgent) && device.maxTouchPoints > 1)
-  // The browsers inside other apps don't name Safari, and can't add to the Home Screen
-  return isAppleMobile && /Safari\//.test(device.userAgent)
+  // The browsers inside other apps can't add to the Home Screen
+  return isAppleMobile(device) && !isInsideAnotherApp(device)
 }
 
 /** Whether the browser can install the app now. */

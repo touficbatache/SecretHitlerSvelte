@@ -6,6 +6,7 @@ import {
   hasVerifiedEmail,
   isReadyToPlay,
   isSameEmail,
+  isValidEmail,
   RECENT_GAME_MS,
 } from "$lib/account"
 import type { GameInfo } from "$lib/api_client"
@@ -86,4 +87,13 @@ test("a game that is over, put away, not started or old isn't being played", () 
   // Just inside the limit
   const long: GameInfo = game("111111", { startedAt: NOW - RECENT_GAME_MS + 1 })
   expect(gameBeingPlayed([long], NOW)).toBe(long)
+})
+
+test("only a text that looks like an email is accepted, whatever is around it", () => {
+  for (const email of ["sam@example.com", " Sam.B+game@mail.example.co ", "sam@exämple.com"]) {
+    expect(isValidEmail(email), email).toBe(true)
+  }
+  for (const text of ["", "sam", "sam@example", "@example.com", "sam b@example.com"]) {
+    expect(isValidEmail(text), text).toBe(false)
+  }
 })

@@ -4,6 +4,7 @@ import {
   ALICE,
   apiCalls,
   failApi,
+  phoneLink,
   pinBoxes,
   playfulButton,
   requestSmsCode,
@@ -89,7 +90,7 @@ async function paste(box: Locator, text: string): Promise<void> {
 /** A page of the app that needs no sign-in, to add the component to. */
 async function openApp(page: Page): Promise<void> {
   await page.goto("/login")
-  await page.getByRole("button", { name: "Use my phone number" }).waitFor()
+  await phoneLink(page).waitFor()
 }
 
 test.beforeEach(async () => {

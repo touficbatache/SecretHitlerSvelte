@@ -7,6 +7,8 @@
   export let error: string = ""
   /** Phones have little room, above all under a keyboard: a screen has to ask for the logo. */
   export let logoOnPhones: boolean = false
+  /** Leaves room on phones for the tip about installing the app, which is over the top. */
+  export let hasTipOnTop: boolean = false
   export let title: string
 
   /** Screen readers read the title when it takes the focus: this is another screen now. */
@@ -19,10 +21,15 @@
   this one: hence its own height (dvh), from the top (self-start) -->
 <div class="self-start w-full h-full max-h-[100dvh] overflow-y-auto">
   <div
-    class="min-h-full flex flex-col md:flex-row justify-center items-center gap-6 md:gap-0 py-4 md:px-12"
+    class="min-h-full flex flex-col md:flex-row justify-center items-center gap-6 md:gap-0 py-4 md:px-12 {hasTipOnTop
+      ? '[@media(max-width:767px)_and_(orientation:portrait)]:pt-[5.5rem]'
+      : ''}"
   >
-    <!-- On phones, as wide as it takes to be 7rem high -->
-    <div class="w-36 md:w-full md:flex-1 md:block md:px-6" class:hidden={!logoOnPhones}>
+    <!-- On phones, as wide as it takes to be 7rem high, and not on the shortest ones -->
+    <div
+      class="w-36 md:w-full md:flex-1 md:block md:px-6 [@media(max-width:767px)_and_(max-height:500px)]:hidden"
+      class:hidden={!logoOnPhones}
+    >
       <Logo />
     </div>
 

@@ -27,6 +27,14 @@ export function hasPhoneToConfirm(user: User | undefined, resetEmail: string | u
   )
 }
 
+/** Firebase asks for at least that. */
+export const MIN_PASSWORD_LENGTH: number = 6
+
+/** Whether this looks like an email. Only its owner opening a link proves that it is one. */
+export function isValidEmail(text: string): boolean {
+  return /^\S+@\S+\.\S+$/.test(text.trim())
+}
+
 /** Firebase keeps emails in lowercase, whatever the player types. */
 export function isSameEmail(email: string | undefined, other: string): boolean {
   return email?.trim().toLowerCase() === other.trim().toLowerCase()

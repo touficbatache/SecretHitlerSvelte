@@ -259,7 +259,7 @@
       if (await removeEmail()) {
         rememberPasswordReset(undefined)
         setSignOutReason(
-          "Someone added your email to their account by mistake. We took it off. Now sign in with your phone number, then add your email.",
+          "Someone added your email to their account by mistake. We took it off. Now create your own account with it.",
         )
         await signOut()
         return
@@ -508,6 +508,10 @@
           >
             Use another email
           </PlayfulButton>
+        {:else}
+          <p class="text-center text-sm">
+            Wrong address? Sign out and create an account with the right one.
+          </p>
         {/if}
       {/if}
       {#if gameCode !== undefined}

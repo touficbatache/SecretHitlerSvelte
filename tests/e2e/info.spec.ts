@@ -7,6 +7,7 @@ import {
   db,
   enterGame,
   gameInProgress,
+  phoneLink,
   playfulButton,
   resetApi,
   signIn,
@@ -178,6 +179,6 @@ test("About can be read signed out, and links to the game, the licence and the s
   // They open beside the app, which stays where it is
   expect(links.every(({ target }) => target === "_blank")).toBe(true)
   await close(about)
-  await expect(visitor.getByRole("button", { name: "Use my phone number" })).toBeVisible()
+  await expect(phoneLink(visitor)).toBeVisible()
   await visitor.context().close()
 })
