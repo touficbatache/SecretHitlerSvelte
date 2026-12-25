@@ -7,7 +7,7 @@ import {
   test,
 } from "@playwright/test"
 
-import { ALICE, phoneLink, signIn } from "./helpers"
+import { ALICE, isNewLook, phoneLink, signIn } from "./helpers"
 
 /*
  * Installing the app. These run in Chromium, which only pretends to be an iPhone here: whether
@@ -35,7 +35,8 @@ test("installing: an iPhone gets a hint, until it is dismissed", async ({ browse
   // This browser didn't say that it can install the app
   await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible()
   await expect(page.getByRole("button", { name: "Install app" })).toHaveCount(0)
-  await page.getByRole("button", { name: "Menu" }).click()
+  // The new look's menu is a window over the page, with its own button
+  await page.getByRole("button", { name: isNewLook ? "Close" : "Menu" }).click()
 
   await page.getByRole("button", { name: "Hide this tip" }).click()
   await expect(hint(page)).toHaveCount(0)
@@ -59,6 +60,8 @@ test("installing: the menu has a button when the browser can do it", async ({ pa
       )
     })
   })
+  // On a computer, the new look has no menu to open
+  if (isNewLook) await page.setViewportSize({ width: 390, height: 797 })
   await signIn(page, ALICE)
   await expect(page.getByRole("button", { name: "Menu" })).toBeVisible()
   await expect(hint(page)).toHaveCount(0)

@@ -3,11 +3,17 @@ import { type Browser, expect, type Locator, type Page, test } from "@playwright
 import {
   actionCalls,
   ALICE,
+  ballotToPick,
   BOB,
   db,
   enterGame,
+  gameInfo,
   gameInProgress,
+  isNewLook,
+  openMenu,
   phoneLink,
+  pickingPlace,
+  playerToPick,
   playfulButton,
   resetApi,
   signIn,
@@ -47,24 +53,20 @@ async function close(window: Locator): Promise<void> {
   await expect(window).toHaveCount(0)
 }
 
-/** The board's "Game info" button: the page has one for phones and one for large screens. */
-const gameInfo: (page: Page) => Locator = (page) =>
-  page.locator('button[title="Game info"]:visible')
-
 /** A game where alice, the President, has to choose her Chancellor. */
 const aliceNominates: () => Record<string, unknown> = () =>
   gameInProgress({ currentSession: { presidentId: ALICE.uid } })
 
 test("the rules and About open from the home page's menu", async () => {
   await alice.goto("/")
-  await alice.getByRole("button", { name: "Menu" }).click()
+  await openMenu(alice)
   await playfulButton(alice, "How to play").click()
   await expect(rules(alice).getByText("win when 5 liberal policies are enacted")).toBeVisible()
   // Nothing to point out: there is no game
   await expect(rules(alice).getByText("This game")).toHaveCount(0)
   await close(rules(alice))
 
-  await alice.getByRole("button", { name: "Menu" }).click()
+  await openMenu(alice)
   await playfulButton(alice, "About").click()
   await expect(windowTitled(alice, "About").getByText("Goat, Wolf, & Cabbage")).toBeVisible()
   await close(windowTitled(alice, "About"))
@@ -88,8 +90,8 @@ test("the rules open over a move window, which still works once they are closed"
   const code: string = "700061"
   await db("PUT", `ongoingGames/${code}`, aliceNominates())
   await enterGame(alice, code, "/gameplay")
-  const nomination: Locator = alice.locator(".z-max").filter({ hasText: "Choose your Chancellor" })
-  await nomination.getByRole("button", { name: "carol" }).click()
+  const nomination: Locator = pickingPlace(alice, "Choose your Chancellor")
+  await playerToPick(nomination, "carol").click()
 
   await gameInfo(alice).click()
   await playfulButton(alice, "How to play").click()
@@ -114,7 +116,8 @@ test("on a phone, a move that arrives while reading the rules is there once they
   ).newPage()
   await signIn(phone, BOB)
   await enterGame(phone, code, "/gameplay")
-  await playfulButton(phone, "Minimize").click()
+  // In the new look, nothing is over the button yet
+  if (!isNewLook) await playfulButton(phone, "Minimize").click()
   await gameInfo(phone).click()
   await playfulButton(phone, "How to play").click()
   await expect(rules(phone)).toBeVisible()
@@ -124,16 +127,15 @@ test("on a phone, a move that arrives while reading the rules is there once they
     currentSession: { presidentId: "carol", chancellorId: "dave" },
   })
   // The rules stay open over the vote, down to their last line
-  const vote: Locator = phone.locator(".z-max").filter({ has: playfulButton(phone, "Vote") })
-  await expect(vote).toBeVisible()
+  await expect(ballotToPick(phone, "ja")).toBeVisible()
   const officialRules: Locator = rules(phone).getByRole("link", { name: "official rules" })
   await officialRules.scrollIntoViewIfNeeded()
   // A trial click checks that nothing covers it
   await officialRules.click({ trial: true })
   await close(rules(phone))
 
-  await phone.locator("button:has(.bg-card-ballot-ja)").click()
-  await playfulButton(vote, "Vote").click()
+  await ballotToPick(phone, "ja").click()
+  await playfulButton(phone, "Vote").click()
   await until(async () => (await actionCalls()).length === 1, "the vote")
   expect((await actionCalls())[0].body.action).toEqual({ type: "vote", ja: true })
   await phone.context().close()

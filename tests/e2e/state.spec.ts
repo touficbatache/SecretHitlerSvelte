@@ -12,24 +12,32 @@ import { NEW_GAME_CODE } from "./fake-api"
 import {
   ALICE,
   apiCalls,
+  ballotToPick,
   board,
   BOB,
   createUsers,
   db,
   enterGame,
   failApi,
+  gameInfo,
   gameInProgress,
   isConnected,
+  isNewLook,
   NEWCOMER,
+  openMenu,
   phoneLink,
+  pickingPlace,
   pinBoxes,
+  playerToPick,
   playfulButton,
   requestSmsCode,
   resetApi,
+  saveNickname,
   setGamesForSelf,
   setPublicGames,
   signIn,
   sleep,
+  streamerMode,
   type TestUser,
   until,
   updateUser,
@@ -81,7 +89,8 @@ const aGame: (code: string) => Record<string, unknown> = (code) => ({
 
 /** The game code's digits as Game history shows them: "••••••" when hidden. */
 async function shownCode(page: Page): Promise<string> {
-  const digits: string[] = await page.locator("td span.bg-button-500:visible").allInnerTexts()
+  const digit: string = isNewLook ? "li .number > span" : "td span.bg-button-500:visible"
+  const digits: string[] = await page.locator(digit).allInnerTexts()
   return digits.map((digit) => digit.trim()).join("")
 }
 
@@ -149,10 +158,10 @@ test("the same President can investigate a second time in one game", async () =>
   })
   await db("PUT", `ongoingGames/${code}`, gameInProgress(investigation(1)))
   await enterGame(alice, code, "/gameplay")
-  const choosing: Locator = phaseWindow(alice, "Investigate a player's loyalty")
+  const choosing: Locator = pickingPlace(alice, "Investigate a player's loyalty")
   const investigate: Locator = playfulButton(choosing, "Investigate")
 
-  await choosing.getByRole("button", { name: "carol" }).click()
+  await playerToPick(choosing, "carol").click()
   await investigate.click()
   await until(async () => (await powerTargets(code)).length === 1, "the first investigation")
 
@@ -177,7 +186,7 @@ test("the same President can investigate a second time in one game", async () =>
 
   // Alice is President again when the second fascist policy is enacted
   await db("PATCH", `ongoingGames/${code}`, investigation(2))
-  await choosing.getByRole("button", { name: "dave" }).click()
+  await playerToPick(choosing, "dave").click()
   await expect(investigate).toBeEnabled()
   await investigate.click()
   await until(async () => (await powerTargets(code)).length === 2, "the second investigation")
@@ -202,11 +211,13 @@ test("a player's connection changing doesn't undo the President's pick for the s
   )
   await enterGame(alice, code, "/gameplay")
   await until(async () => (await isConnected(code, ALICE.uid)) === true, "alice connected")
-  const connectionWarnings: Locator = alice.locator(".animate-blink")
+  const connectionWarnings: Locator = isNewLook
+    ? alice.getByRole("radio", { name: "reconnecting" })
+    : alice.locator(".animate-blink")
   await expect(connectionWarnings).toHaveCount(0)
 
-  const choosing: Locator = phaseWindow(alice, "Choose the next President")
-  await choosing.getByRole("button", { name: "eve" }).click()
+  const choosing: Locator = pickingPlace(alice, "Choose the next President")
+  await playerToPick(choosing, "eve").click()
   const designate: Locator = playfulButton(choosing, "Designate")
   await expect(designate).toBeEnabled()
 
@@ -226,7 +237,9 @@ test("in Game history, the code hides again when the mouse is released away from
   await expect.poll(() => shownCode(alice)).toBe("••••••")
 
   // The row's buttons: copy, then hold to reveal
-  const reveal: Locator = alice.locator("td").first().locator("button:visible").nth(1)
+  const reveal: Locator = isNewLook
+    ? alice.getByRole("button", { name: "Hold to show the codes" })
+    : alice.locator("td").first().locator("button:visible").nth(1)
   await reveal.hover()
   await alice.mouse.down()
   await expect.poll(() => shownCode(alice)).toBe("700033")
@@ -249,19 +262,27 @@ test("in a game, the code hides again when the mouse is released away from the R
   await db("PUT", `ongoingGames/${code}`, gameInProgress())
   await enterGame(alice, code, "/gameplay")
   await alice.getByText("The President is choosing their Chancellor").waitFor()
-  await playfulButton(alice, "Minimize").click()
+  if (!isNewLook) await playfulButton(alice, "Minimize").click()
 
-  // The "Game info" button of the side panel
-  await alice.locator("button.justify-self-start").click()
-  const codeInput: Locator = pinBoxes(alice).first()
-  await expect(codeInput).toHaveAttribute("type", "password")
+  await gameInfo(alice).click()
+  const expectHidden: (isHidden: boolean) => Promise<void> = async (isHidden) => {
+    // The new look has no fields: the code is a picture, with a name for screen readers
+    if (isNewLook) {
+      const code: Locator = alice.getByRole("img", { name: /^(Hidden code|700034)$/ })
+      await expect(code).toHaveText(isHidden ? /^(\s*•\s*){6}$/ : /^\s*7\s*0\s*0\s*0\s*3\s*4\s*$/)
+    } else {
+      const type: string = isHidden ? "password" : "text"
+      await expect(pinBoxes(alice).first()).toHaveAttribute("type", type)
+    }
+  }
+  await expectHidden(true)
 
   await playfulButton(alice, "Reveal").hover()
   await alice.mouse.down()
-  await expect(codeInput).toHaveAttribute("type", "text")
+  await expectHidden(false)
   await alice.mouse.move(5, 5)
   await alice.mouse.up()
-  await expect(codeInput).toHaveAttribute("type", "password")
+  await expectHidden(true)
 })
 
 test("Game history hides the codes when streamer mode turns out to be on after the page opened", async () => {
@@ -281,23 +302,21 @@ test("Game history hides the codes when streamer mode turns out to be on after t
 test("streamer mode stays on when the settings can't be read", async ({ browser }) => {
   await db("PUT", `users/${ALICE.uid}/settings`, { streamerMode: true })
   const streamer: Page = await playerPage(browser, ALICE)
-  const streamerMode: (state: string) => Locator = (state) =>
-    streamer.getByRole("button", { name: `Streamer mode: ${state}` })
-  await streamer.getByRole("button", { name: "Menu" }).click()
-  await expect(streamerMode("on")).toBeVisible()
+  await openMenu(streamer)
+  await expect(streamerMode(streamer, "on")).toBeVisible()
 
   // The database stops answering: its socket opens but stays silent, its other requests fail
   await streamer.routeWebSocket(/:9000\//, () => undefined)
   await streamer.route(/:9000\//, (route) => route.abort())
   await streamer.reload()
-  await streamer.getByRole("button", { name: "Menu" }).click()
-  await expect(streamerMode("on")).toBeVisible({ timeout: 15_000 })
+  await openMenu(streamer)
+  await expect(streamerMode(streamer, "on")).toBeVisible({ timeout: 15_000 })
 
   // A device that never read the settings hides the code rather than show it
   await streamer.evaluate(() => localStorage.removeItem("userSettings"))
   await streamer.reload()
-  await streamer.getByRole("button", { name: "Menu" }).click()
-  await expect(streamerMode("on")).toBeVisible({ timeout: 15_000 })
+  await openMenu(streamer)
+  await expect(streamerMode(streamer, "on")).toBeVisible({ timeout: 15_000 })
   await streamer.context().close()
 })
 
@@ -395,7 +414,7 @@ test("the home page shows the nickname chosen in the newcomers' window, and unlo
   const nickname: Locator = page.getByLabel("Your nickname")
   await expect(nickname).toHaveValue("erin")
 
-  const save: Locator = page.getByRole("button", { name: "Save nickname" })
+  const save: Locator = saveNickname(page)
   await nickname.fill("frank")
   await page.route(SAVE_PROFILE, (route) => route.abort())
   await save.click()
@@ -452,7 +471,7 @@ test("a nickname can be typed in any language, also with a keyboard that puts ch
   await compose("علي 5")
   await expect(nickname).toHaveValue("علي 5")
   // Saved while it is still being typed, as on a phone
-  await page.getByRole("button", { name: "Save nickname" }).click()
+  await saveNickname(page).click()
   await expect(nickname).toBeEnabled()
   await expect(nickname).toHaveValue("علي5")
   await page.reload()
@@ -478,7 +497,7 @@ test("a player whose nickname disappears during a game can still vote, and is as
 
   await enterGame(page, code, "/gameplay")
   await expect(board(page)).toHaveText(/^Liberal policies 0 of 5/)
-  await page.locator("button:has(.bg-card-ballot-ja)").click()
+  await ballotToPick(page, "ja").click()
   await playfulButton(page, "Vote").click()
   await until(async () => (await callsTo("action")) === 1, "the vote")
   await expect(nicknameWindow).toHaveCount(0)
@@ -627,7 +646,7 @@ test("refreshing the public games shows a new one and keeps the typed code", asy
 test("an archived game can't be rejoined from Game history, nor its code copied", async () => {
   await setGamesForSelf([{ ...aGame("700038"), archived: true }, aGame("700039")])
   await alice.goto("/history")
-  const rows: Locator = alice.locator("tbody tr")
+  const rows: Locator = isNewLook ? alice.getByRole("listitem") : alice.locator("tbody tr")
   await expect(rows).toHaveCount(2)
   await expect(rows.nth(1).getByRole("button", { name: "Rejoin" })).toBeVisible()
   await expect(rows.nth(1).getByRole("button", { name: "Copy the code" })).toBeVisible()

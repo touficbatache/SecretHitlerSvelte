@@ -369,6 +369,74 @@ export async function useNewGoogleAccount(
   await googleWindow.locator("#sign-in").click()
 }
 
+/*
+ * What the two looks show in different ways. The tests say what a player does, and look for it here.
+ */
+
+/** The board's "Game info" button: in today's look, the page also has a hidden one. */
+export const gameInfo: (page: Page) => Locator = (page) =>
+  page.getByRole("button", { name: "Game info" })
+
+/**
+ * Where the President picks a player, or where the others read that they do, by what it says: a
+ * window over the board, or in the new look a bar next to it, which can't be minimized.
+ */
+export const pickingPlace: (page: Page, text: string) => Locator = (page, text) =>
+  isNewLook
+    ? page.getByRole("region", { name: text })
+    : page.locator(".z-max").filter({ hasText: text })
+
+/** A player to pick, there. */
+export const playerToPick: (within: Locator, name: string) => Locator = (within, name) =>
+  within.getByRole(isNewLook ? "radio" : "button", { name })
+
+/** The ballot to pick before pressing "Vote". */
+export const ballotToPick: (page: Page, ballot: "ja" | "nein") => Locator = (page, ballot) =>
+  isNewLook
+    ? page.getByRole("button", { name: ballot === "ja" ? "Ja" : "Nein", exact: true })
+    : page.locator(`button:has(.bg-card-ballot-${ballot})`)
+
+/** The players' ballots, by the side they show. In the new look, without the player's own cards. */
+export const shownBallots: (page: Page, side: "ja" | "nein" | "back") => Locator = (page, side) =>
+  isNewLook
+    ? ballotsIn(page.getByRole("region", { name: "Players" }), side)
+    : page.locator(`[data-ballot="${side}"]`)
+
+/** The new look's ballots in a part of the page. */
+export const ballotsIn: (within: Locator, side: "ja" | "nein" | "back") => Locator = (
+  within,
+  side,
+) => within.getByLabel({ ja: "Ja", nein: "Nein", back: "Ballot, face down" }[side], { exact: true })
+
+/** The players shown as executed. The new look has a cross on them, or a label while others are picked. */
+export const executedPlayers: (page: Page) => Locator = (page) =>
+  isNewLook
+    ? page
+        .getByRole("listitem")
+        .filter({ has: page.getByAltText("Executed").or(page.getByText("executed")) })
+    : page.locator(".opacity-30:visible")
+
+/** Shows the home page's menu. On a computer, the new look always has it at the top. */
+export async function openMenu(page: Page): Promise<void> {
+  if (isNewLook && (page.viewportSize()?.width ?? 0) >= 900) {
+    await page.getByRole("navigation", { name: "Menu" }).waitFor()
+  } else {
+    await page.getByRole("button", { name: "Menu" }).click()
+  }
+}
+
+/** The home menu's line that turns streamer mode on and off. */
+export const streamerMode: (page: Page, state: "on" | "off") => Locator = (page, state) =>
+  page.getByRole(isNewLook ? "switch" : "button", { name: `Streamer mode: ${state}` })
+
+/** The button beside the home page's nickname field. */
+export const saveNickname: (page: Page) => Locator = (page) =>
+  page.getByRole("button", { name: isNewLook ? "Save" : "Save nickname" })
+
+/** What went wrong. Not the new look's warning about Hitler, which stays over the board. */
+export const problem: (page: Page) => Locator = (page) =>
+  page.getByRole("alert").filter({ hasNotText: "Fascists win if Hitler is elected" })
+
 /** The title of an account screen. */
 export const screen: (page: Page, title: string) => Locator = (page, title) =>
   page.getByRole("heading", { level: 1, name: title, exact: true })

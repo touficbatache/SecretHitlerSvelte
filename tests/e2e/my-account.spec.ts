@@ -19,17 +19,21 @@ import {
   failApi,
   latestEmailLink,
   openGoogle,
+  isNewLook,
+  openMenu,
   openVerificationLink,
   PASSWORD,
   pinBoxes,
   playfulButton,
   resetApi,
+  saveNickname,
   screen,
   sendSmsCode,
   setGamesForSelf,
   setMergePreview,
   signIn,
   sleep,
+  streamerMode,
   type TestUser,
   typeEmail,
   updateUser,
@@ -107,7 +111,7 @@ test("the menu opens the page, and adding Google keeps the account as it is", as
   await db("PUT", `users/${user.uid}/settings`, { streamerMode: true })
   const page: Page = await (await browser.newContext()).newPage()
   await signInWithEmail(page, user)
-  await page.getByRole("button", { name: "Menu" }).click()
+  await openMenu(page)
   await playfulButton(page, TITLE).click()
   await page.waitForURL("**/account")
   await expect(screen(page, TITLE)).toBeFocused()
@@ -129,8 +133,8 @@ test("the menu opens the page, and adding Google keeps the account as it is", as
 
   await playfulButton(page, "Back").click()
   await expect(nickname(page)).toHaveValue("gina")
-  await page.getByRole("button", { name: "Menu" }).click()
-  await expect(page.getByRole("button", { name: "Streamer mode: on" })).toBeVisible()
+  await openMenu(page)
+  await expect(streamerMode(page, "on")).toBeVisible()
   await page.context().close()
 })
 
@@ -140,7 +144,7 @@ test("the name of the added Google account is refused as a nickname", async ({ b
   await page.getByText("Google added.").waitFor()
   await playfulButton(page, "Back").click()
   await nickname(page).fill("hugoreal")
-  await page.getByRole("button", { name: "Save nickname" }).click()
+  await saveNickname(page).click()
   await expect(page.getByRole("alert")).toHaveText(
     "Error: Choose something other than your Google name.",
   )
@@ -628,8 +632,10 @@ test("the home menu keeps the account and the way out together, at the end", asy
   browser,
 }) => {
   const { page } = await start(browser, "zoe")
+  // On a computer, the new look has no menu to open
+  if (isNewLook) await page.setViewportSize({ width: 390, height: 797 })
   await playfulButton(page, "Back").click()
-  await page.getByRole("button", { name: "Menu" }).click()
+  await openMenu(page)
   const menu: Locator = playfulButton(page, "Sign out").locator("..")
   const entries: Locator = menu.locator("> *")
   // A playful button has its text twice, and a divider none
@@ -648,9 +654,11 @@ test("the home menu keeps the account and the way out together, at the end", asy
 
 test("on small phones, the page and the home menu show their last button", async ({ browser }) => {
   const { page } = await start(browser, "yann")
+  // On a computer, the new look has no menu to open
+  if (isNewLook) await page.setViewportSize({ width: 390, height: 797 })
   await expectFitsSmallPhones(page, playfulButton(page, "Back"))
   await playfulButton(page, "Back").click()
-  await page.getByRole("button", { name: "Menu" }).click()
+  await openMenu(page)
   for (const [width, height] of [
     [320, 454],
     [360, 640],
@@ -659,7 +667,7 @@ test("on small phones, the page and the home menu show their last button", async
     await page.setViewportSize({ width, height })
     await playfulButton(page, "How to play").hover()
     await page.mouse.wheel(0, -5000)
-    await expect(playfulButton(page, "Streamer mode: off")).toBeInViewport({ ratio: 1 })
+    await expect(streamerMode(page, "off")).toBeInViewport({ ratio: 1 })
     await page.mouse.wheel(0, 5000)
     await expect(playfulButton(page, "Sign out")).toBeInViewport({ ratio: 1 })
   }

@@ -104,6 +104,10 @@ emulator, and a small fake replaces the game API (`tests/e2e/fake-api.ts`). They
 npm run test:e2e
 ```
 
+`npm run test:e2e:new` runs the same tests in the new look, which only a browser that has opened the app
+with `?design=new` shows (see `src/lib/new_look.ts`). Where the two looks differ, the tests ask
+`isNewLook` in `tests/e2e/helpers.ts`.
+
 `tests/e2e/database.rules.json` is a copy of the backend's `database.rules.json`: update it when those
 rules change.
 

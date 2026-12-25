@@ -15,6 +15,7 @@ import {
   enterGame,
   failApi,
   gameInProgress,
+  isNewLook,
   resetApi,
   signIn,
   sleep,
@@ -56,6 +57,10 @@ const caption: (page: Page, text: string) => Locator = (page, text) =>
 const cardsAreDealt: () => Promise<void> = () =>
   expect(caption(alice, "Bottom card")).toHaveCSS("opacity", "1", { timeout: 20_000 })
 
+/** The cards of the row that have been turned over. */
+const dealtCards: (page: Page) => Locator = (page) =>
+  page.locator(isNewLook ? "ol .turning:not(.closed)" : "li.slot.dealt")
+
 const presidentHand: (policies: string) => Record<string, unknown> = (presidentPolicies) =>
   gameInProgress({
     status: "legislativeSession",
@@ -88,17 +93,21 @@ test("the President's cards are dealt from the top of the pile, left to right, t
   const code: string = "700101"
   await db("PUT", `ongoingGames/${code}`, presidentHand("liberal,fascist,fascist"))
   // Every state the row goes through: which cards are dealt, and whether the captions show
-  await alice.addInitScript(() => {
+  await alice.addInitScript((isNewLook) => {
     const states: string[] = ((window as any).rowStates = [])
+    const isDealt: (slot: Element) => boolean = (slot) =>
+      isNewLook
+        ? slot.querySelector(".turning:not(.closed)") !== null
+        : slot.classList.contains("dealt")
+    const hasCaption: (slot: Element) => boolean = (slot) =>
+      isNewLook
+        ? slot.querySelector(":scope > .shown") !== null
+        : slot.querySelector("span")?.classList.contains("opacity-0") !== true
     const record: () => void = () => {
-      const slots: Element[] = [...document.querySelectorAll("li.slot")]
+      const slots: Element[] = [...document.querySelectorAll(isNewLook ? "ol > li" : "li.slot")]
       if (slots.length === 0) return
       const state: string = slots
-        .map(
-          (slot) =>
-            (slot.classList.contains("dealt") ? "dealt" : "pile") +
-            (slot.querySelector("span")?.classList.contains("opacity-0") ? "" : "+caption"),
-        )
+        .map((slot) => (isDealt(slot) ? "dealt" : "pile") + (hasCaption(slot) ? "+caption" : ""))
         .join(" ")
       if (states[states.length - 1] !== state) states.push(state)
     }
@@ -107,7 +116,7 @@ test("the President's cards are dealt from the top of the pile, left to right, t
       childList: true,
       attributes: true,
     })
-  })
+  }, isNewLook)
   await enterGame(alice, code, "/gameplay")
 
   await cardsAreDealt()
@@ -115,7 +124,8 @@ test("the President's cards are dealt from the top of the pile, left to right, t
     "pile pile pile",
     "dealt pile pile",
     "dealt dealt pile",
-    "dealt dealt dealt",
+    // The new look writes the captions as the last card turns over
+    ...(isNewLook ? [] : ["dealt dealt dealt"]),
     "dealt+caption dealt+caption dealt+caption",
   ])
 
@@ -146,7 +156,7 @@ test("the President is asked to confirm, can go back, and only Yes discards", as
 
   // The cards are already laid out: they aren't dealt a second time
   await expect(cards(alice)).toHaveCount(3)
-  expect(await alice.locator("li.slot.dealt").count()).toBe(3)
+  expect(await dealtCards(alice).count()).toBe(3)
   await expect(question(alice)).toHaveCount(0)
   expect(await actionCalls()).toHaveLength(0)
 
@@ -220,7 +230,10 @@ test("with reduced motion, the row is there at once", async ({ browser }) => {
   await page.addInitScript(() => {
     ;(window as any).moves = 0
     document.addEventListener("transitionrun", (event) => {
-      const isCard: boolean = (event.target as Element).matches("li.slot, li.slot .card")
+      // In today's look, then in the new one
+      const isCard: boolean = (event.target as Element).matches(
+        "li.slot, li.slot .card, ol > li .turning, ol > li .turning *",
+      )
       if (isCard && event.propertyName === "transform") (window as any).moves++
     })
   })
@@ -268,6 +281,7 @@ test("the other players only see the back of the cards", async () => {
   await expect(bob.getByText("The President is discarding 1 policy")).toBeVisible()
   await expect(cards(bob)).toHaveCount(0)
   await expect(bob.locator(".bg-policy-liberal, .bg-policy-fascist")).toHaveCount(0)
+  await expect(bob.getByLabel(/^(Liberal|Fascist) policy$/)).toHaveCount(0)
 
   // Clicked in its center, which the window's content must not cover
   await bob.getByRole("button", { name: "Minimize" }).click()
