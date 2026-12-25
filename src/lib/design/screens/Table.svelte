@@ -539,6 +539,11 @@
   .wide > .boards {
     grid-area: 1/1 / -1 / 2;
   }
+  /* Messages lie over the boards, and leave the players and the choices on the right free */
+  .wide > :global(.messages) {
+    right: calc(var(--side) + var(--gap) * 2);
+    left: var(--gap);
+  }
   .wide .stack {
     --share: 0.9;
     --rest: 60px;

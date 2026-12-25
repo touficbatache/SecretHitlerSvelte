@@ -87,7 +87,7 @@
           />
 
           <div
-            class="pointer-events-none absolute inset-x-4 top-32 md:top-6 z-max flex flex-col items-center gap-3"
+            class="messages pointer-events-none absolute inset-x-4 top-32 md:top-6 z-max flex flex-col items-center gap-3"
           >
             {#if pause !== undefined}
               <svelte:component this={look.Message} policy={pause.policy}>
