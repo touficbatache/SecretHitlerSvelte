@@ -382,6 +382,9 @@ test("an email added in another tab is noticed, and so is a nickname changed els
   await addVerifiedEmail(page, emailOf(user))
   await expect(nickname(page)).toHaveValue("zelda")
 
+  // Adding the email ended the session this tab knew. Firebase looks for the new one every 0.8 s: a
+  // tab that is used before that signs the player out.
+  await other.waitForTimeout(1500)
   await other.evaluate(() => window.dispatchEvent(new Event("focus")))
   await screen(other, "Email verified").waitFor()
   await expect(other.getByText(`From now on, sign in with ${emailOf(user)}.`)).toBeVisible()
