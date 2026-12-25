@@ -3,8 +3,10 @@ import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-ch
 import {
   type AuthError,
   connectAuthEmulator,
+  createUserWithEmailAndPassword,
   EmailAuthProvider,
   getAuth,
+  getRedirectResult,
   GoogleAuthProvider,
   linkWithCredential,
   linkWithPopup,
@@ -12,6 +14,8 @@ import {
   onIdTokenChanged,
   sendEmailVerification,
   sendPasswordResetEmail,
+  signInWithPopup,
+  signInWithRedirect,
   signOut as _signOut,
   unlink,
   updateProfile,
@@ -25,11 +29,14 @@ import { invalidateAll } from "$app/navigation"
 import { isSameEmail } from "$lib/account"
 import { authErrorCode } from "$lib/auth_errors"
 import type { AppConfig } from "$lib/config"
+import { type GoogleWay, googleWay } from "$lib/google_sign_in"
+import { currentDevice } from "$lib/install"
 import {
   clearLocalSession,
   forgetKeptNickname,
   keepNickname,
   readKeptNickname,
+  rememberLinkSentTo,
   startLocalSession,
 } from "$lib/local_session"
 import { type User, userFromAccount } from "$lib/user"
@@ -112,6 +119,8 @@ export function listenForAuthChanges(): () => void {
       const isFirst: boolean = first
       first = false
       const isNameRestored: boolean = user !== null && (await restoreNickname(user))
+      // The next screen says that the link was sent
+      await accountCreation
       if (isFirst && !isNameRestored) return
       if (user === null) clearLocalSession()
       await invalidateAll()
@@ -163,6 +172,70 @@ function signedInAccount(): FirebaseUser {
   const user: FirebaseUser | null = getAuth(app).currentUser
   if (user === null) throw new Error("Nobody is signed in")
   return user
+}
+
+/** The last account being created, link included. It never fails. */
+let accountCreation: Promise<void> = Promise.resolve()
+
+/**
+ * Creates an account, signs the player in to it, and sends the link that verifies its email. If
+ * the link can't be sent, the screen that waits for it has a button to send it again.
+ *
+ * @throws Firebase's error, see auth_errors.ts
+ */
+export function createAccount(email: string, password: string): Promise<void> {
+  const creation: Promise<void> = (async () => {
+    const { user } = await createUserWithEmailAndPassword(getAuth(app), email, password)
+    try {
+      await sendEmailVerification(user)
+      if (user.email !== null) rememberLinkSentTo(user.email)
+    } catch (error) {
+      console.error("Couldn't send the link:", error)
+    }
+  })()
+  accountCreation = creation.catch(() => undefined)
+  return creation
+}
+
+/**
+ * Signs the player in with a Google account, which they choose in a window, or on a page that
+ * takes the app's place (see google_sign_in.ts). To call directly in a click, or the browser
+ * blocks the window.
+ *
+ * @param canLeave whether the app can still be replaced by Google's page, once a window is blocked
+ * @throws Firebase's error, see auth_errors.ts. It can never come if the browser doesn't say that
+ * the window was closed. The errors of the page come later, see googlePageError.
+ */
+export async function signInWithGoogle(canLeave: () => boolean): Promise<void> {
+  const provider: GoogleAuthProvider = new GoogleAuthProvider()
+  // Without this, Google doesn't ask when the browser only knows one account
+  provider.setCustomParameters({ prompt: "select_account" })
+  const way: (isWindowBlocked: boolean) => GoogleWay = (isWindowBlocked) =>
+    googleWay(currentDevice(), app.options.authDomain === window.location.host, isWindowBlocked)
+
+  // Nothing may be awaited before this
+  if (way(false) === "page") return signInWithRedirect(getAuth(app), provider)
+  try {
+    await signInWithPopup(getAuth(app), provider)
+  } catch (error) {
+    if (authErrorCode(error) !== "auth/popup-blocked" || way(true) !== "page" || !canLeave()) {
+      throw error
+    }
+    await signInWithRedirect(getAuth(app), provider)
+  }
+}
+
+/**
+ * What went wrong on Google's page, if the app comes back from it (see signInWithGoogle), or
+ * undefined. When nothing did, the player is already signed in.
+ */
+export async function googlePageError(): Promise<unknown> {
+  try {
+    await getRedirectResult(getAuth(app))
+    return undefined
+  } catch (error) {
+    return error
+  }
 }
 
 /**

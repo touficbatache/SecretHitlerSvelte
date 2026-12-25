@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 
-import { isGameCode, joinLink, loginPathToJoin, pathAfterLogin } from "./join_link"
+import { appLink, isGameCode, joinLink, loginPathToJoin, pathAfterLogin } from "./join_link"
 
 test("a game code is 6 digits, and 0 is one of them", () => {
   for (const code of ["123456", "012345", "000000"]) {
@@ -22,6 +22,7 @@ test("the live app shares its own domain, whichever address the player opened", 
     "https://secrethitler.batache.com",
   ]) {
     expect(joinLink(origin, "012345")).toBe("https://secrethitler.batache.com/join/012345")
+    expect(appLink(origin, "/")).toBe("https://secrethitler.batache.com/")
   }
 })
 

@@ -1,3 +1,7 @@
+/** Firebase doesn't say whether the email or the password is wrong, or if there is no password. */
+const WRONG_PASSWORD: string =
+  "Wrong email or password. If you used Google with this email, continue with Google."
+
 /** Firebase's error codes for signing in, and what to tell the player. */
 const TEXTS: Record<string, string> = {
   // Phone
@@ -5,10 +9,10 @@ const TEXTS: Record<string, string> = {
   "auth/invalid-verification-code": "Invalid OTP",
   "auth/code-expired": "This OTP is too old. Reload the page to get a new one.",
 
-  // Email. Firebase doesn't say whether the email or the password is wrong.
-  "auth/invalid-credential": "Wrong email or password.",
-  "auth/user-not-found": "Wrong email or password.",
-  "auth/wrong-password": "Wrong email or password.",
+  // Email
+  "auth/invalid-credential": WRONG_PASSWORD,
+  "auth/user-not-found": WRONG_PASSWORD,
+  "auth/wrong-password": WRONG_PASSWORD,
   "auth/email-already-in-use": "This email already has an account. Sign in instead.",
   "auth/invalid-email": "Enter a valid email.",
   "auth/weak-password": "Choose a longer password.",

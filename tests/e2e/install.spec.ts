@@ -7,7 +7,7 @@ import {
   test,
 } from "@playwright/test"
 
-import { ALICE, signIn } from "./helpers"
+import { ALICE, phoneLink, signIn } from "./helpers"
 
 /*
  * Installing the app. These run in Chromium, which only pretends to be an iPhone here: whether
@@ -22,9 +22,7 @@ test("installing: an iPhone gets a hint, until it is dismissed", async ({ browse
 
   // Not for someone on their way to a game: the installed app would open without it
   await page.goto("/login?next=/join/012345")
-  await expect(page.getByRole("button", { name: "Use my phone number" })).toBeVisible({
-    timeout: 60_000,
-  })
+  await expect(phoneLink(page)).toBeVisible({ timeout: 60_000 })
   await expect(hint(page)).toHaveCount(0)
 
   await page.goto("/login")

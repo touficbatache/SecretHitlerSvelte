@@ -15,7 +15,9 @@ test("the phone form says what is wrong with the number or the code", () => {
 
 test("a wrong password and an unknown email say the same", () => {
   for (const code of ["invalid-credential", "wrong-password", "user-not-found"]) {
-    expect(textOf(`auth/${code}`)).toBe("Wrong email or password.")
+    expect(textOf(`auth/${code}`)).toBe(
+      "Wrong email or password. If you used Google with this email, continue with Google.",
+    )
   }
 })
 

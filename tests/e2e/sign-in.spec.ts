@@ -11,6 +11,7 @@ import {
   gameInProgress,
   latestEmailLink,
   PASSWORD,
+  phoneLink,
   pinBoxes,
   playfulButton,
   requestSmsCode,
@@ -23,7 +24,8 @@ import {
 /*
  * The login page and the phone form. No page shows that form to a signed-in player when they want
  * it, so those tests add it to the home page themselves, loading it from the dev server like the
- * app does. The screens that ask for an email are in email-gate.spec.ts.
+ * app does. Google and new accounts are in
+ * login.spec.ts, and the screens that ask for an email in email-gate.spec.ts.
  */
 
 async function newPage(browser: Browser): Promise<Page> {
@@ -81,7 +83,8 @@ test("on small phones, the login screens scroll down to their last button", asyn
   await page.getByRole("button", { name: "Forgot password?" }).click()
   await expectFitsSmallPhones(page, back)
   await back.click()
-  await back.click()
+  await page.getByRole("button", { name: "Create account", exact: true }).click()
+  await expectFitsSmallPhones(page, phoneLink(page))
 
   await requestSmsCode(page, BOB)
   await expectFitsSmallPhones(page, back)
@@ -98,7 +101,9 @@ test("a player signs in with their email, after a wrong password", async ({ brow
   await field(page, "Email").fill(emailOf(BOB))
   await field(page, "Password").fill("not-the-password")
   await playfulButton(page, "Sign in").click()
-  await expect(page.getByRole("alert")).toHaveText("Error: Wrong email or password.")
+  await expect(page.getByRole("alert")).toHaveText(
+    "Error: Wrong email or password. If you used Google with this email, continue with Google.",
+  )
 
   await field(page, "Password").fill(PASSWORD)
   await field(page, "Password").press("Enter")

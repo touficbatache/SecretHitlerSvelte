@@ -3,7 +3,8 @@
   import { currentDevice, needsInstallHint } from "$lib/install"
   import { isInstallHintDismissed, rememberInstallHintDismissed } from "$lib/local_session"
 
-  let isVisible: boolean = needsInstallHint(currentDevice(), isInstallHintDismissed())
+  /** Read-only: whether it is there. */
+  export let isVisible: boolean = needsInstallHint(currentDevice(), isInstallHintDismissed())
 
   function dismiss() {
     isVisible = false

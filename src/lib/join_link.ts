@@ -12,9 +12,14 @@ export function joinPath(code: string): string {
   return `/join/${code}`
 }
 
-/** The link to send to other players. Anywhere else, on a developer's machine, it stays there. */
+/** The link to a page of the app. Anywhere else, on a developer's machine, it stays there. */
+export function appLink(origin: string, path: string): string {
+  return new URL(path, origin === FIREBASE_ORIGIN ? SHARED_ORIGIN : origin).toString()
+}
+
+/** The link to send to other players. */
 export function joinLink(origin: string, code: string): string {
-  return new URL(joinPath(code), origin === FIREBASE_ORIGIN ? SHARED_ORIGIN : origin).toString()
+  return appLink(origin, joinPath(code))
 }
 
 /** The login page's address for someone who opened a join link signed out. */

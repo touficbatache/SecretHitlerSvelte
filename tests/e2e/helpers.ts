@@ -292,6 +292,10 @@ export async function sendSmsCode(within: Locator | Page, user: TestUser): Promi
   return code as string
 }
 
+/** What opens the phone form, on the login page. */
+export const phoneLink: (page: Page) => Locator = (page) =>
+  page.getByRole("button", { name: "Sign in with your phone number", exact: true })
+
 /**
  * Asks for a sign-in code on the login page, and returns the one the auth emulator "sent".
  * `path` is a page that sends signed-out visitors to the login page.
@@ -302,7 +306,7 @@ export async function requestSmsCode(
   path: string = "/login",
 ): Promise<string> {
   await page.goto(path)
-  await playfulButton(page, "Use my phone number").click()
+  await phoneLink(page).click()
   const sendButton: Locator = playfulButton(page, "Send OTP")
   await page.locator('input[type="tel"]').fill(user.phoneNumber)
   await expect(sendButton).toBeEnabled()

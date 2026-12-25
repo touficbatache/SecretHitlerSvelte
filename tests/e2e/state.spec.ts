@@ -21,6 +21,7 @@ import {
   gameInProgress,
   isConnected,
   NEWCOMER,
+  phoneLink,
   pinBoxes,
   playfulButton,
   requestSmsCode,
@@ -304,7 +305,7 @@ test("/logout signs the player out and ends on the login page", async ({ browser
   const page: Page = await playerPage(browser, ALICE)
   await page.goto("/logout")
   await page.waitForURL("**/login", { timeout: 15_000 })
-  await expect(page.getByRole("button", { name: "Use my phone number" })).toBeVisible()
+  await expect(phoneLink(page)).toBeVisible()
 
   // Signed out for good: the home page sends back to the login page
   await page.goto("/")
@@ -566,7 +567,7 @@ test("Enter in the login form asks for one code, and doesn't open the page again
     if (request.method() === "POST" && request.url().includes("sendVerificationCode")) codesAsked++
   })
   await visitor.goto("/login")
-  await playfulButton(visitor, "Use my phone number").click()
+  await phoneLink(visitor).click()
   const phoneNumber: Locator = visitor.locator('input[type="tel"]')
   const send: Locator = visitor.getByRole("button", { name: "Send OTP" })
 
