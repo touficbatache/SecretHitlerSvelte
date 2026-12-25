@@ -27,8 +27,9 @@
     </div>
 
     <!-- The button does the work, also when Enter submits the form. Without preventDefault, a
-      submission could also open this page again. -->
-    <form class="w-full md:flex-1 flex flex-col gap-4 px-10" on:submit|preventDefault>
+      submission could also open this page again. The app says itself what is wrong with a field,
+      so the browser doesn't (novalidate). -->
+    <form class="w-full md:flex-1 flex flex-col gap-4 px-10" novalidate on:submit|preventDefault>
       {#key title}
         <h1
           class="text-xl text-center text-on-background text-opacity-70 outline-none"

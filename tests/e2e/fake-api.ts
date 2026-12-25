@@ -141,6 +141,9 @@ export function startFakeApi(port: number): Promise<() => Promise<void>> {
         return send(res, 200, { code: NEW_GAME_CODE })
       case "playAgain":
         return send(res, 200, { code: NEXT_GAME_CODE })
+      case "finishMerge":
+        // No merge to finish: the email is verified with a link
+        return send(res, 200, { emailVerified: false })
       case "action": {
         const action: { type?: string; targetId?: string } = (body.action ?? {}) as {
           type?: string

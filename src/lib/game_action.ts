@@ -32,6 +32,7 @@ export type ApiErrorCode =
   | "GAME_FULL"
   | "GAME_STARTED"
   | "NOT_ENOUGH_PLAYERS"
+  | "EMAIL_REQUIRED"
   | "INTERNAL"
   | "NETWORK"
 

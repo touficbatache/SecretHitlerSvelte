@@ -1,7 +1,8 @@
 /**
  * What this browser remembers between visits: who the player is, the game they are in, their
- * settings as last read from their account, and whether they dismissed the hint about installing
- * the app. All of the browser's tabs share it.
+ * settings as last read from their account, whether they are verifying their email, the nickname to
+ * give back to them, and whether they dismissed the hint about installing the app. All of the
+ * browser's tabs share it.
  * Stored in localStorage, which can be unavailable (a private window, blocked site data): reads
  * then find nothing and writes do nothing, so the app still works, it just doesn't remember.
  */
@@ -9,6 +10,9 @@
 const PLAYER_ID_KEY: string = "playerId"
 const GAME_CODE_KEY: string = "gameCode"
 const SETTINGS_KEY: string = "userSettings"
+const VERIFYING_EMAIL_KEY: string = "verifyingEmail"
+const LINK_SENT_TO_KEY: string = "linkSentTo"
+const KEPT_NICKNAME_KEY: string = "keptNickname"
 const INSTALL_HINT_DISMISSED_KEY: string = "installHintDismissed"
 
 function read(key: string): string | undefined {
@@ -49,6 +53,46 @@ export function writeRememberedSettings(settings: string | undefined): void {
   write(SETTINGS_KEY, settings)
 }
 
+/**
+ * Whether the player was asked to verify their email, and hasn't seen yet that it is done. The
+ * link can be opened while the app is closed: the address is then shown on the next visit, so
+ * that a wrong one doesn't go unnoticed.
+ */
+export function isVerifyingEmail(): boolean {
+  return read(VERIFYING_EMAIL_KEY) !== undefined
+}
+
+export function rememberVerifyingEmail(isVerifying: boolean): void {
+  write(VERIFYING_EMAIL_KEY, isVerifying ? "true" : undefined)
+  if (!isVerifying) write(LINK_SENT_TO_KEY, undefined)
+}
+
+/** The email that this device last had a verification link sent to, while it is being verified. */
+export function readLinkSentTo(): string | undefined {
+  return read(LINK_SENT_TO_KEY)
+}
+
+export function rememberLinkSentTo(email: string): void {
+  write(LINK_SENT_TO_KEY, email)
+}
+
+/**
+ * The nickname to give back to this player if adding an email erased it (see firebase.ts). It
+ * survives a sign-out, which adding an email can cause, but not the sign-in of someone else.
+ */
+export function readKeptNickname(playerId: string): string | undefined {
+  const kept: string | undefined = read(KEPT_NICKNAME_KEY)
+  return kept?.startsWith(`${playerId}/`) ? kept.slice(playerId.length + 1) : undefined
+}
+
+export function keepNickname(playerId: string, nickname: string): void {
+  write(KEPT_NICKNAME_KEY, `${playerId}/${nickname}`)
+}
+
+export function forgetKeptNickname(): void {
+  write(KEPT_NICKNAME_KEY, undefined)
+}
+
 /** Whether the player closed the hint about installing the app (see install.ts). */
 export function isInstallHintDismissed(): boolean {
   return read(INSTALL_HINT_DISMISSED_KEY) !== undefined
@@ -65,6 +109,7 @@ export function rememberInstallHintDismissed(): void {
 export function startLocalSession(playerId: string): void {
   const previousId: string | undefined = read(PLAYER_ID_KEY)
   if (previousId !== undefined && previousId !== playerId) clearLocalSession()
+  if (readKeptNickname(playerId) === undefined) forgetKeptNickname()
   write(PLAYER_ID_KEY, playerId)
 }
 
@@ -76,4 +121,5 @@ export function clearLocalSession(): void {
   write(PLAYER_ID_KEY, undefined)
   writeGameCode(undefined)
   writeRememberedSettings(undefined)
+  rememberVerifyingEmail(false)
 }

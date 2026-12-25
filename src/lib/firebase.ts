@@ -2,10 +2,14 @@ import { initializeApp, type FirebaseApp } from "firebase/app"
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check"
 import {
   connectAuthEmulator,
+  EmailAuthProvider,
   getAuth,
+  linkWithCredential,
   onIdTokenChanged,
-  updateProfile,
+  sendEmailVerification,
   signOut as _signOut,
+  unlink,
+  updateProfile,
   type User as FirebaseUser,
 } from "firebase/auth"
 import { connectDatabaseEmulator, getDatabase, type Database } from "firebase/database"
@@ -13,7 +17,13 @@ import { connectDatabaseEmulator, getDatabase, type Database } from "firebase/da
 import { browser } from "$app/environment"
 import { invalidateAll } from "$app/navigation"
 import type { AppConfig } from "$lib/config"
-import { clearLocalSession, startLocalSession } from "$lib/local_session"
+import {
+  clearLocalSession,
+  forgetKeptNickname,
+  keepNickname,
+  readKeptNickname,
+  startLocalSession,
+} from "$lib/local_session"
 import { type User, userFromAccount } from "$lib/user"
 
 // The emulators listen on IPv4 only, and "localhost" may resolve to IPv6 first
@@ -79,7 +89,8 @@ export async function idToken(forceRefresh: boolean = false): Promise<string | u
  * another account takes their place, what this browser remembers of them is forgotten first.
  *
  * Call it once the app is running: Firebase reports the current login right away, which the
- * layout's load already read, so that first report is skipped. Returns the unsubscribe function.
+ * layout's load already read, so that first report is skipped, unless it gave the player their
+ * nickname back. Returns the unsubscribe function.
  */
 export function listenForAuthChanges(): () => void {
   let first: boolean = true
@@ -90,10 +101,10 @@ export function listenForAuthChanges(): () => void {
       // Not when only the token is new: a tab that was asleep may renew the previous player's
       if (user !== null && user.uid !== uid) startLocalSession(user.uid)
       uid = user?.uid
-      if (first) {
-        first = false
-        return
-      }
+      const isFirst: boolean = first
+      first = false
+      const isNameRestored: boolean = user !== null && (await restoreNickname(user))
+      if (isFirst && !isNameRestored) return
       if (user === null) clearLocalSession()
       await invalidateAll()
     },
@@ -119,6 +130,80 @@ export async function setUserName(name: string): Promise<boolean> {
   }
   await invalidateAll()
   return true
+}
+
+/**
+ * Firebase can erase the nickname when it adds an email. This saves it again, also when the answer
+ * to adding the email was lost. Never throws: resolves to whether it was saved. At worst the
+ * player is asked for a nickname again.
+ */
+async function restoreNickname(user: FirebaseUser): Promise<boolean> {
+  const name: string | undefined = readKeptNickname(user.uid)
+  if (name === undefined || user.displayName !== null) return false
+  try {
+    await updateProfile(user, { displayName: name })
+  } catch (error) {
+    console.error(error)
+    return false
+  }
+  forgetKeptNickname()
+  return true
+}
+
+/** The signed-in account, for the changes below. */
+function signedInAccount(): FirebaseUser {
+  const user: FirebaseUser | null = getAuth(app).currentUser
+  if (user === null) throw new Error("Nobody is signed in")
+  return user
+}
+
+/**
+ * Lets the player sign in with this email and password too. Their id stays, and so do their games.
+ * The email starts unverified. Their other devices may be signed out.
+ *
+ * @throws Firebase's error, see auth_errors.ts
+ */
+export async function addEmail(email: string, password: string): Promise<void> {
+  const user: FirebaseUser = signedInAccount()
+  // The nickname may have changed on another device since the app was opened
+  await user.reload()
+  if (user.displayName !== null) keepNickname(user.uid, user.displayName)
+  await linkWithCredential(user, EmailAuthProvider.credential(email, password))
+  await restoreNickname(user)
+}
+
+/**
+ * Takes the email and its password off the account, which must have another way to sign in. Can be
+ * called again if it failed halfway.
+ *
+ * @throws Firebase's error, see auth_errors.ts
+ */
+export async function removeEmail(): Promise<void> {
+  const user: FirebaseUser = signedInAccount()
+  if (user.providerData.some(({ providerId }) => providerId === EmailAuthProvider.PROVIDER_ID)) {
+    await unlink(user, EmailAuthProvider.PROVIDER_ID)
+  }
+  // Without this, the account still shows its old email
+  await user.reload()
+}
+
+/** @throws Firebase's error, see auth_errors.ts */
+export async function sendVerificationLink(): Promise<void> {
+  await sendEmailVerification(signedInAccount())
+}
+
+/**
+ * Asks Firebase for the account as it is now: opening the link of an email changes it without
+ * telling the app. The app's data then reloads by itself (see listenForAuthChanges).
+ *
+ * @throws Firebase's error, see auth_errors.ts
+ */
+export async function refreshAccount(): Promise<User> {
+  const user: FirebaseUser = signedInAccount()
+  await user.reload()
+  // The current token would keep saying that the email isn't verified, for up to an hour
+  if (user.emailVerified) await user.getIdToken(true)
+  return userFromAccount(user)
 }
 
 /** Signs the player out. Resolves once it is done, or has failed (which is only logged). */

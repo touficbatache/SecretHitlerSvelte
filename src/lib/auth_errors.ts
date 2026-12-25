@@ -24,12 +24,19 @@ const TEXTS: Record<string, string> = {
   "auth/cancelled-popup-request": "",
 
   // All of them
+  // Accounts with a phone number confirm with an SMS instead (see EmailGate.svelte)
+  "auth/requires-recent-login": "Sign out, sign in again, then come back here.",
   "auth/network-request-failed": "Couldn't connect. Check your connection.",
   "auth/too-many-requests": "Too many tries. Wait a little and try again.",
 }
 
+/** Firebase's code for this error, or undefined if it isn't one of Firebase's. */
+export function authErrorCode(error: unknown): string | undefined {
+  const code: unknown = (error as { code?: unknown } | null | undefined)?.code
+  return typeof code === "string" ? code : undefined
+}
+
 /** What to tell the player when signing in failed with this error. Empty for nothing. */
 export function signInErrorText(error: unknown): string {
-  const code: unknown = (error as { code?: unknown } | null | undefined)?.code
-  return TEXTS[String(code)] ?? "Something went wrong. Try again."
+  return TEXTS[authErrorCode(error) ?? ""] ?? "Something went wrong. Try again."
 }

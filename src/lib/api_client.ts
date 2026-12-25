@@ -219,6 +219,18 @@ export async function leaveGame(): Promise<void> {
   await invalidateAll()
 }
 
+/**
+ * Finishes a merge of two accounts that stopped before this account had the other one's email.
+ * Called after every email added, as the app can't know. Changes nothing without such a merge.
+ *
+ * @returns whether the account's email is verified. False too when the server didn't answer: the
+ * player then verifies it with a link, like any other.
+ */
+export async function finishMerge(): Promise<boolean> {
+  const response: ApiResponse = logged(await request("finishMerge", "{}"))
+  return response.success?.emailVerified === true
+}
+
 /** @param baseURL where the API is: this is called by a page load, which may run before init() */
 export async function getGamesForSelf(baseURL?: string): Promise<GameInfoApiResponse> {
   return logged(await request("getGamesForSelf", undefined, baseURL))

@@ -16,6 +16,7 @@
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
   import PlayfulTextField from "$lib/components/PlayfulTextField.svelte"
   import { app } from "$lib/firebase"
+  import { createTimers, type Timers } from "$lib/timers"
 
   /**
    * Confirms that it's still the signed-in player, with a code sent to their own number, instead of
@@ -23,12 +24,12 @@
    * so with a "confirmed" event.
    */
   export let confirming: boolean = false
-  export let logoOnPhones: boolean = false
 
   const dispatch: EventDispatcher<{ confirmed: null }> = createEventDispatcher<{
     confirmed: null
   }>()
 
+  const timers: Timers = createTimers()
   const auth: Auth = getAuth(app)
   const userToConfirm: FirebaseUser | null = confirming ? auth.currentUser : null
 
@@ -91,7 +92,8 @@
     try {
       // The auth change listener does the rest of a sign-in (see firebase.ts)
       await confirmationResult.confirm(otp)
-      if (confirming) dispatch("confirmed")
+      // Not if the player went back meanwhile: they changed their mind
+      if (confirming && timers.isAlive()) dispatch("confirmed")
     } catch (e) {
       // Often a wrong code
       error = signInErrorText(e)
@@ -101,11 +103,7 @@
   }
 </script>
 
-<AccountScreen
-  {error}
-  {logoOnPhones}
-  title={!isOTPSent ? firstTitle : `Enter OTP for ${phoneNumber}`}
->
+<AccountScreen {error} title={!isOTPSent ? firstTitle : `Enter OTP for ${phoneNumber}`}>
   {#if isOTPSent}
     <PinInput
       inactiveClass="bg-button-500 text-white text-opacity-80"
