@@ -41,8 +41,13 @@
       ...players?.all.find((player) => player.id === selectedPlayer),
       isPresident: true,
     } as Player
-    president = { ...president, isPreviousPresident: true } as Player
   }
+
+  let shownPresident: Player | undefined
+  $: shownPresident =
+    presidentialPower === "done"
+      ? ({ ...president, isPreviousPresident: true } as Player)
+      : president
 </script>
 
 <FloatingWindow
@@ -64,7 +69,7 @@
       {/if}
       <div class="w-1/3">
         <PlayerView
-          player={president}
+          player={shownPresident}
           hideExtras={true}
           hideVotes={true}
           showRole={president !== undefined && visibleRolePlayerIds.includes(president.id)}
