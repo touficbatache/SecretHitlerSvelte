@@ -1,7 +1,14 @@
 <script context="module" lang="ts">
-  // One dynamic import brings the screen and the pieces that the page's own components show
+  // One dynamic import brings the screen and everything the page's own components show during the
+  // game. A window downloaded only when its phase starts would be missing if the network is down
+  // at that moment, and the whole table would wait for a player who sees nothing to press
   export { default as Message } from "$lib/design/Message.svelte"
   export { default as PickBar } from "$lib/design/PickBar.svelte"
+  export { default as Ending } from "$lib/design/screens/Ending.svelte"
+  export { default as GameInfo } from "$lib/design/screens/GameInfo.svelte"
+  export { default as Membership } from "$lib/design/screens/Membership.svelte"
+  export { default as PolicyMove } from "$lib/design/screens/PolicyMove.svelte"
+  export { default as Reading } from "$lib/design/screens/Reading.svelte"
 </script>
 
 <script lang="ts">
@@ -12,10 +19,14 @@
    * The slot "bar" takes the place of the players and of the bottom strip while the President picks
    * a player. The default slot is for what lies over the table.
    */
-  import { createEventDispatcher, type EventDispatcher } from "svelte"
+  import { createEventDispatcher, type EventDispatcher, onMount } from "svelte"
 
   import { ballotFace, hasElectionSucceeded } from "$lib/ballots"
   import CountDown from "$lib/components/CountDown.svelte"
+  import membershipFascist from "$lib/design/art/membership-fascist.svg"
+  import membershipLiberal from "$lib/design/art/membership-liberal.svg"
+  import policyFascist from "$lib/design/art/policy-fascist.svg"
+  import policyLiberal from "$lib/design/art/policy-liberal.svg"
   import Board from "$lib/design/Board.svelte"
   import { knownCharacter } from "$lib/design/candidates"
   import Card from "$lib/design/Card.svelte"
@@ -24,7 +35,7 @@
   import Pile from "$lib/design/Pile.svelte"
   import RoleCard from "$lib/design/RoleCard.svelte"
   import Screen from "$lib/design/screens/Screen.svelte"
-  import Seat from "$lib/design/Seat.svelte"
+  import Seat, { PLATES } from "$lib/design/Seat.svelte"
   import Tracker from "$lib/design/Tracker.svelte"
   import type { GameData } from "$lib/game_data"
   import type { Player } from "$lib/player"
@@ -41,6 +52,13 @@
 
   const dispatch: EventDispatcher<{ info: null; leave: null; vote: boolean }> =
     createEventDispatcher<{ info: null; leave: null; vote: boolean }>()
+
+  // The cards that have to be read come with the table too: without its picture, a card is blank
+  onMount(() => {
+    for (const picture of [policyFascist, policyLiberal, membershipFascist, membershipLiberal]) {
+      new Image().src = picture
+    }
+  })
 
   let innerWidth: number = 0
   let innerHeight: number = 0
@@ -98,6 +116,8 @@
   $: parts = /^(The President|The Chancellor|The Government|Your turn:)( .*)$/.exec(said ?? "")
 
   $: eligibleIds = players.eligibleForChancellor().map((player) => player.id)
+  // On a phone you have no seat, so your label is on your role card
+  $: ownPlate = isWide || self === undefined ? undefined : plateOf(self, eligibleIds)
 
   function plateOf(
     player: Player,
@@ -233,11 +253,11 @@
           <!-- On a phone, the button takes the place of the role card once a ballot is picked -->
           {#if ownCharacter !== undefined && (isWide || !canVote || picked === undefined)}
             <div class="role">
-              <RoleCard
-                character={ownCharacter}
-                isExecuted={self?.isExecuted}
-                width="var(--role)"
-              />
+              <RoleCard character={ownCharacter} isExecuted={self?.isExecuted} width="var(--role)">
+                {#if ownPlate !== undefined}
+                  <span class="tag own-plate {PLATES[ownPlate]}">{ownPlate.toUpperCase()}</span>
+                {/if}
+              </RoleCard>
             </div>
           {/if}
           {#if canVote && (isWide || picked !== undefined)}
@@ -468,6 +488,13 @@
   .red > .pillar {
     background-image: url(../art/end/sword.svg);
   }
+  .own-plate {
+    position: absolute;
+    z-index: 1;
+    left: 50%;
+    bottom: -6px;
+    transform: translateX(-50%);
+  }
   .votes {
     flex: 0 1 auto;
     text-align: center;
@@ -531,10 +558,18 @@
     --side: clamp(358px, 30vw, 100vh * 0.56);
     --gap: max(16px, 2.6vh);
     display: grid;
-    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) var(--side);
+    /* As high as the window, or as the panel on the right needs: the page scrolls then */
+    height: auto;
+    min-height: max(480px, 100vh);
+    grid-template: auto minmax(min-content, 1fr) / minmax(0, 1fr) var(--side);
     gap: calc(var(--gap) * 0.7) var(--gap);
     align-items: stretch;
     padding: var(--gap);
+  }
+  @supports (height: 100dvh) {
+    .table.wide {
+      min-height: max(480px, 100dvh);
+    }
   }
   .wide > .boards {
     grid-area: 1/1 / -1 / 2;
@@ -599,15 +634,26 @@
     --ballot: min(150px, (var(--side) - 70px) / 2);
     grid-area: 2/2;
     display: grid;
-    grid-template: minmax(0, 1fr) auto auto auto / auto minmax(0, 1fr);
+    grid-template: minmax(min-content, 1fr) auto auto auto / auto minmax(0, 1fr);
     gap: 12px;
     padding: 22px;
+  }
+  /* a low window: everything fits down to 600px, then the page scrolls */
+  @media (max-height: 740px) {
+    .wide > .top {
+      padding: 14px 8px 8px;
+    }
+    .wide > .own:not(.foot) {
+      --role: 60px;
+      --ballot: min(150px, (var(--side) - 70px) / 2, max(84px, (100vh - 546px) * 1.39));
+      padding: 16px 22px;
+    }
   }
   /* The President picks: the panel holds the players, and at its bottom what is yours */
   .wide .bar :global(.picking) {
     width: 100%;
     --W: calc(var(--side) - 24px);
-    --s: min(100px, (var(--W) - 60px) / 3, (100vh - 420px) / 3 - 30px);
+    --s: max(44px, min(100px, (var(--W) - 60px) / 3, (100vh - 420px) / 3 - 30px));
     --name-line: 22px;
     --row: calc(var(--s) * 1.12 + 10px + var(--name-line));
     --hang: calc(var(--s) * 1.1186 - 24px);

@@ -68,10 +68,9 @@
   $: if ($isDesktop) isMenuOpen = false
   let isTipVisible: boolean = needsInstallHint(currentDevice(), isInstallHintDismissed())
 
-  // The row of the menu turns at once, before the server knows
+  // The row of the menu turns at once, before the server knows, and back if it couldn't be saved
   let isStreamerShown: boolean
-  $: isStreamerShown = isStreamer
-  $: if (isStreamerShown !== isStreamer && !isSavingStreamer) dispatch("toggleStreamer")
+  $: if (!isSavingStreamer) isStreamerShown = isStreamer
 
   function hideTip() {
     isTipVisible = false
@@ -175,6 +174,7 @@
               {isSavingStreamer}
               on:choose={choose}
               on:close={closeMenu}
+              on:toggleStreamer
             />
           </div>
         </div>

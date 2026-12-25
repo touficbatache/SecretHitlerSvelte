@@ -34,7 +34,7 @@
 
 {#if isNewLook}
   {#if open}
-    {#await import("$lib/design/screens/PolicyMove.svelte") then { default: PolicyMove }}
+    {#await import("$lib/design/screens/Table.svelte") then { PolicyMove }}
       <DiscardPages
         hand={isChancellor ? currentSession?.hand : undefined}
         let:choose

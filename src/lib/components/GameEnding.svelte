@@ -69,7 +69,7 @@
 
 {#if isNewLook}
   {#if open && winningTeam !== undefined}
-    {#await import("$lib/design/screens/Ending.svelte") then { default: Ending }}
+    {#await import("$lib/design/screens/Table.svelte") then { Ending }}
       <Ending
         {failure}
         {hasNextGame}

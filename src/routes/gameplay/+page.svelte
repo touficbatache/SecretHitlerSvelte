@@ -13,6 +13,7 @@
   import Decor from "$lib/components/Decor.svelte"
   import GameEnding from "$lib/components/GameEnding.svelte"
   import GameplayScene from "$lib/components/GameplayScene.svelte"
+  import LoadFailed from "$lib/components/LoadFailed.svelte"
   import MomentBanner from "$lib/components/MomentBanner.svelte"
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
   import PresidentialPowerExecution from "$lib/components/PresidentialPowerExecution.svelte"
@@ -170,13 +171,25 @@
       $gameData?.subStatus === "presidentialPower_callSpecialElection") &&
       $gameData.presidentialPower === undefined)
 
+  /** The moves that have a window in the new look. */
+  const WINDOW_PHASES: (GameSubStatus | undefined)[] = [
+    "legislativeSession_presidentDiscardingPolicy",
+    "legislativeSession_chancellorDiscardingPolicy",
+    "legislativeSession_chancellorSeekingVeto",
+    "presidentialPower_policyPeek",
+    "presidentialPower_investigateLoyalty",
+  ]
+  // The table's title makes room for that bar, and those windows lie over it
+  $: isTitleHidden = isPicking || (!isMinimized && WINDOW_PHASES.includes($gameData?.subStatus))
+
   $: nextPresident = $gameData?.players.all.find(
     (player) => player.id === $gameData?.specialElectionPlayer,
   )
-  // Who the game waits for takes the place of the title, unless this player still has to play
+  // Who the game waits for takes the place of the title, unless this player still has to play. While
+  // the title is hidden, it is a message
   let reconnectText: string | undefined
   $: title =
-    ownTurn === undefined && reconnectText !== undefined
+    ownTurn === undefined && reconnectText !== undefined && !isTitleHidden
       ? reconnectText
       : $gameData?.subStatus === "presidentialPower_callSpecialElection" &&
         $gameData.presidentialPower !== undefined &&
@@ -369,7 +382,7 @@
               bind:shownText={reconnectText}
               let:text
             >
-              {#if isPicking}
+              {#if isTitleHidden}
                 <svelte:component this={look.Message} icon="spinner">{text}</svelte:component>
               {/if}
             </WaitingForReconnect>
@@ -397,6 +410,8 @@
           </p>
         </svelte:component>
       {/if}
+    {:catch}
+      <LoadFailed />
     {/await}
   </Decor>
 {:else}

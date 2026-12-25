@@ -10,6 +10,7 @@
   import { copyToClipboard } from "$lib/clipboard"
   import ElevatedText from "$lib/components/ElevatedText.svelte"
   import FloatingWindow from "$lib/components/FloatingWindow.svelte"
+  import LoadFailed from "$lib/components/LoadFailed.svelte"
   import PinInput from "$lib/components/PinInput.svelte"
   import Players from "$lib/components/Players.svelte"
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
@@ -178,6 +179,8 @@
         players={$gameData.players?.all ?? []}
         startError={startingError}
       />
+    {:catch}
+      <LoadFailed />
     {/await}
 
     <Rules bind:open={isRulesOpen} />

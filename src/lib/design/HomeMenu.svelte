@@ -12,10 +12,8 @@
   export let canInstall: boolean = true
 
   type Line = "history" | "rules" | "about" | "install" | "account" | "signOut"
-  const dispatch: EventDispatcher<{ close: void; choose: Line }> = createEventDispatcher<{
-    close: void
-    choose: Line
-  }>()
+  const dispatch: EventDispatcher<{ close: void; choose: Line; toggleStreamer: null }> =
+    createEventDispatcher<{ close: void; choose: Line; toggleStreamer: null }>()
 </script>
 
 <Window on:close title="Menu">
@@ -23,7 +21,13 @@
     <MenuRow class="low" icon="list" on:click={() => dispatch("choose", "history")}>
       Game history
     </MenuRow>
-    <MenuRow bind:on={isStreamer} class="low" disabled={isSavingStreamer} icon="streamer">
+    <MenuRow
+      bind:on={isStreamer}
+      class="low"
+      disabled={isSavingStreamer}
+      icon="streamer"
+      on:click={() => dispatch("toggleStreamer")}
+    >
       Streamer mode: {isStreamer ? "on" : "off"}
     </MenuRow>
     <hr class="dots" />

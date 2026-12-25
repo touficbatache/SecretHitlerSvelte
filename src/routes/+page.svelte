@@ -8,6 +8,7 @@
   import { clickOutside } from "$lib/click_outside"
   import About from "$lib/components/About.svelte"
   import InstallHint from "$lib/components/InstallHint.svelte"
+  import LoadFailed from "$lib/components/LoadFailed.svelte"
   import Logo from "$lib/components/Logo.svelte"
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
   import Rules from "$lib/components/Rules.svelte"
@@ -95,6 +96,8 @@
       on:toggleStreamer={toggleStreamerMode}
       {savedName}
     />
+  {:catch}
+    <LoadFailed />
   {/await}
 
   <Rules bind:open={isRulesOpen} />

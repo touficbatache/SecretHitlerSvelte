@@ -172,7 +172,7 @@
   {/if}
 {:else if pickBar !== undefined}
   {#if open}
-    {#await import("$lib/design/screens/Membership.svelte") then { default: Membership }}
+    {#await import("$lib/design/screens/Table.svelte") then { Membership }}
       <Membership
         error={isPresident ? error : undefined}
         heading={isPresident ? "You are the President" : undefined}
