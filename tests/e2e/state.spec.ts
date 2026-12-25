@@ -13,6 +13,7 @@ import {
   isConnected,
   NEWCOMER,
   pinBoxes,
+  requestSmsCode,
   resetApi,
   setGamesForSelf,
   setPublicGames,
@@ -450,6 +451,24 @@ test("Enter in the login form asks for one code, and doesn't open the page again
   await pinBoxes(visitor).first().waitFor()
   expect(codesAsked).toBe(1)
   expect(await navigations()).toBe(0)
+  await visitor.context().close()
+})
+
+test("a wrong sign-in code says so, and the right one then signs in", async ({ browser }) => {
+  const visitor: Page = await (await browser.newContext()).newPage()
+  const code: string = await requestSmsCode(visitor, BOB)
+  const signInButton: Locator = visitor.getByRole("button", { name: "Sign in" })
+  const lastDigit: string = code.slice(-1)
+  await pinBoxes(visitor).first().click()
+  await visitor.keyboard.type(code.slice(0, -1) + (lastDigit === "0" ? "1" : "0"))
+  await signInButton.click()
+  await expect(visitor.getByText("Error: Invalid OTP")).toBeVisible()
+
+  await pinBoxes(visitor).last().click()
+  await visitor.keyboard.press("Backspace")
+  await visitor.keyboard.type(lastDigit)
+  await signInButton.click()
+  await visitor.waitForURL((url) => url.pathname !== "/login")
   await visitor.context().close()
 })
 

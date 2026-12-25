@@ -21,7 +21,6 @@
   import Rules from "$lib/components/Rules.svelte"
   import type { GameData } from "$lib/game_data"
   import { createHold, type Hold } from "$lib/hold"
-  import { mounted } from "$lib/mounted"
   import type { Player } from "$lib/player"
   import { teamPanelPlayers } from "$lib/teams"
   import { createTimers, type Timers } from "$lib/timers"
@@ -65,7 +64,10 @@
     ? "#0091b3"
     : "#d60d00"
 
+  // The bars and lists only appear once the page is open, so that they fade in
+  let isMounted: boolean = false
   onMount(() => {
+    isMounted = true
     $contentShiftRight = true
     $contentOverflow = true
   })
@@ -117,7 +119,7 @@
 
 <svelte:window bind:innerWidth />
 
-{#if $mounted && gameData?.players}
+{#if isMounted && gameData?.players}
   {#if innerWidth >= 768}
     <div
       class="absolute left-0 inset-y-16 w-[19rem] flex flex-col justify-between ml-16 mr-4 p-7 frame-indented bg-[#141414]"

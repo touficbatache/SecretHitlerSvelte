@@ -20,7 +20,7 @@
   const timers: Timers = createTimers()
 
   const dateFormatter: Intl.DateTimeFormat = new Intl.DateTimeFormat("en-US", {
-    month: "2-digit",
+    month: "short",
     year: "numeric",
   })
   let error: string = ""
@@ -231,7 +231,7 @@
                 </td>
                 <td class="hidden md:table-cell">
                   <div>
-                    {dateFormatter.format(createdAt).replace("/", "-")}
+                    {dateFormatter.format(createdAt)}
                   </div>
                 </td>
                 <td>

@@ -29,6 +29,8 @@
   let phoneNumber: string = ""
   let otp: string = ""
 
+  // Invisible, see https://firebase.google.com/docs/auth/web/phone-auth
+  let recaptchaVerifier: RecaptchaVerifier
   let confirmationResult: ConfirmationResult
 
   let isAboutOpen: boolean = false
@@ -48,7 +50,7 @@
     }
 
     // Create and pre-render the Recaptcha Verifier
-    window.recaptchaVerifier = new RecaptchaVerifier(auth, "btn-sign-in", { size: "invisible" })
+    recaptchaVerifier = new RecaptchaVerifier(auth, "btn-sign-in", { size: "invisible" })
   })
 
   function onInput() {
@@ -67,7 +69,7 @@
     }
 
     isSendingOTP = true
-    signInWithPhoneNumber(auth, phoneNumber, window.recaptchaVerifier)
+    signInWithPhoneNumber(auth, phoneNumber, recaptchaVerifier)
       .then((confirmationRes) => {
         // SMS sent. Prompt user to type the code from the message, then sign the
         // user in with confirmationResult.confirm(code).
