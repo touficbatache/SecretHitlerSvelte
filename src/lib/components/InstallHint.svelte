@@ -15,7 +15,7 @@
   own bar. -->
 {#if isVisible}
   <div
-    class="absolute z-20 top-4 left-4 right-[4.75rem] md:right-auto flex items-center gap-3 pl-3 pr-1.5 py-1.5 bg-neutral-800 shadow-frame rounded-lg text-sm"
+    class="absolute z-20 top-4 left-4 max-w-[calc(100%-5.75rem)] flex items-center gap-3 pl-3 pr-1.5 py-1.5 bg-neutral-800 shadow-frame rounded-lg text-sm"
   >
     <span class="flex-1">Tap Share, then “Add to Home Screen”, to play it like an app.</span>
     <SimpleIconButton aria-label="Hide this tip" icon="fa:times" on:click={dismiss} />
