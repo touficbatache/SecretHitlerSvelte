@@ -1,3 +1,5 @@
+import type { GameStatus } from "$lib/phase"
+
 /** Routes where the player is in a game: the waiting room, the intro and the gameplay. */
 const GAME_ROUTE_IDS: string[] = ["/waitingRoom", "/intro", "/gameplay"]
 
@@ -11,7 +13,7 @@ export function isGameRoute(routeId: string | null | undefined): boolean {
  */
 export function routeForPhase(
   gameCode: string | undefined,
-  status: string | undefined,
+  status: GameStatus | undefined,
 ): string | undefined {
   if (gameCode === undefined) return "/"
 

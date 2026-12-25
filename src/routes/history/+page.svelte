@@ -5,7 +5,7 @@
   import { goto, invalidateAll } from "$app/navigation"
   import { page } from "$app/stores"
   import * as ApiClient from "$lib/api_client"
-  import type { GameplayApiResponse } from "$lib/api_client"
+  import type { GameInfoApiResponse, GameplayApiResponse } from "$lib/api_client"
   import { copyToClipboard } from "$lib/clipboard"
   import FloatingWindow from "$lib/components/FloatingWindow.svelte"
   import PaperBack from "$lib/components/PaperBack.svelte"
@@ -13,6 +13,7 @@
   import PlayfulIconButton from "$lib/components/PlayfulIconButton.svelte"
   import PlayfulSpinner from "$lib/components/PlayfulSpinner.svelte"
   import { createHold, type Hold } from "$lib/hold"
+  import type { GameSubStatus } from "$lib/phase"
   import { createTimers, type Timers } from "$lib/timers"
 
   const timers: Timers = createTimers()
@@ -32,6 +33,10 @@
 
   let copiedGameCode: string | undefined = undefined
 
+  // Typed here because $page.data isn't: the phases below would go unchecked
+  let games: Promise<GameInfoApiResponse>
+  $: games = $page.data.response
+
   $: hideGameCode = $page.data.streamerModeEnabled && !revealGameCode
 
   function camelCaseToWords(s: string) {
@@ -40,7 +45,7 @@
   }
 
   /** The team that won a finished game, undefined while it isn't over. */
-  function getWinningTeam(subStatus: string | undefined): string | undefined {
+  function getWinningTeam(subStatus: GameSubStatus | undefined): string | undefined {
     return subStatus?.split("gameEnded_")[1]
   }
 
@@ -92,7 +97,7 @@
     />
   </div>
 
-  {#await $page.data.response}
+  {#await games}
     <div class="flex-1 flex justify-center items-center">
       <PlayfulSpinner color="#fff" />
     </div>

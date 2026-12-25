@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test"
 
 import type { GameData } from "$lib/game_data"
+import type { GameSubStatus } from "$lib/phase"
 import type { Player } from "$lib/player"
 import { ownTurnText, playersToWaitFor } from "$lib/turn"
 
@@ -17,7 +18,7 @@ function player(id: string, extra: Partial<Player> = {}): Player {
 }
 
 function game(
-  subStatus: string | undefined,
+  subStatus: GameSubStatus | undefined,
   players: Player[],
   { presidentId = "p", chancellorId = "c" }: { presidentId?: string; chancellorId?: string } = {},
 ): GameData {
@@ -64,7 +65,7 @@ test.describe("playersToWaitFor", () => {
 
   test("waits for nobody during the vote reveal, after the game, or without data", () => {
     const players: Player[] = [player("p"), player("c")]
-    for (const subStatus of ["election_votingEnded", "gameEnded_liberal", undefined]) {
+    for (const subStatus of ["election_votingEnded", "gameEnded_liberal", undefined] as const) {
       expect(playersToWaitFor(game(subStatus, players))).toEqual([])
     }
     expect(playersToWaitFor(undefined)).toEqual([])
@@ -77,7 +78,7 @@ test.describe("playersToWaitFor", () => {
     "presidentialPower_investigateLoyalty",
     "presidentialPower_callSpecialElection",
     "presidentialPower_execution",
-  ]) {
+  ] as const) {
     test(`waits for the President during ${subStatus}`, () => {
       expect(ids(playersToWaitFor(game(subStatus, [player("p"), player("c")])))).toEqual(["p"])
     })
