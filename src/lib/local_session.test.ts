@@ -2,10 +2,17 @@ import { expect, test } from "@playwright/test"
 
 import {
   clearLocalSession,
+  forgetKeptNickname,
   isInstallHintDismissed,
+  isVerifyingEmail,
+  keepNickname,
   readGameCode,
+  readKeptNickname,
+  readLinkSentTo,
   readRememberedSettings,
   rememberInstallHintDismissed,
+  rememberLinkSentTo,
+  rememberVerifyingEmail,
   startLocalSession,
   writeGameCode,
   writeRememberedSettings,
@@ -68,6 +75,51 @@ test("another player starts fresh, and a tab that notices it late changes nothin
   expect(readGameCode()).toBe("654321")
 })
 
+test("remembers that an email is being verified, for this player only", () => {
+  globalThis.localStorage = fakeStorage()
+  expect(isVerifyingEmail()).toBe(false)
+  rememberVerifyingEmail(true)
+  expect(isVerifyingEmail()).toBe(true)
+  rememberVerifyingEmail(false)
+  expect(isVerifyingEmail()).toBe(false)
+
+  rememberVerifyingEmail(true)
+  clearLocalSession()
+  expect(isVerifyingEmail()).toBe(false)
+})
+
+test("remembers where the link was sent, until the email is verified or replaced", () => {
+  globalThis.localStorage = fakeStorage()
+  rememberVerifyingEmail(true)
+  rememberLinkSentTo("a@example.com")
+  rememberVerifyingEmail(true)
+  expect(readLinkSentTo()).toBe("a@example.com")
+  rememberVerifyingEmail(false)
+  expect(readLinkSentTo()).toBeUndefined()
+
+  rememberLinkSentTo("a@example.com")
+  clearLocalSession()
+  expect(readLinkSentTo()).toBeUndefined()
+})
+
+test("a kept nickname survives a sign-out, but not another player's sign-in", () => {
+  globalThis.localStorage = fakeStorage()
+  startLocalSession("alice")
+  keepNickname("alice", "al/ice")
+  clearLocalSession()
+  startLocalSession("alice")
+  expect(readKeptNickname("alice")).toBe("al/ice")
+  expect(readKeptNickname("ali")).toBeUndefined()
+
+  clearLocalSession()
+  startLocalSession("bob")
+  expect(readKeptNickname("alice")).toBeUndefined()
+
+  keepNickname("bob", "bob")
+  forgetKeptNickname()
+  expect(readKeptNickname("bob")).toBeUndefined()
+})
+
 test("the install hint stays dismissed, also after signing out", () => {
   globalThis.localStorage = fakeStorage()
   expect(isInstallHintDismissed()).toBe(false)
@@ -82,6 +134,8 @@ test("blocked storage doesn't break the app: nothing is remembered", () => {
   expect(readGameCode()).toBeUndefined()
   expect(() => writeRememberedSettings("{}")).not.toThrow()
   expect(readRememberedSettings()).toBeUndefined()
+  expect(() => rememberVerifyingEmail(true)).not.toThrow()
+  expect(isVerifyingEmail()).toBe(false)
   expect(() => startLocalSession("alice")).not.toThrow()
   expect(() => rememberInstallHintDismissed()).not.toThrow()
   expect(isInstallHintDismissed()).toBe(false)

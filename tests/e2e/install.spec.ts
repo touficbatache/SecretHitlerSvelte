@@ -22,7 +22,9 @@ test("installing: an iPhone gets a hint, until it is dismissed", async ({ browse
 
   // Not for someone on their way to a game: the installed app would open without it
   await page.goto("/login?next=/join/012345")
-  await expect(page.getByRole("button", { name: "Send OTP" })).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByRole("button", { name: "Use my phone number" })).toBeVisible({
+    timeout: 60_000,
+  })
   await expect(hint(page)).toHaveCount(0)
 
   await page.goto("/login")

@@ -167,6 +167,32 @@ async function latestVerificationCode(phoneNumber: string): Promise<string | und
   return verificationCodes.filter((c) => c.phoneNumber === phoneNumber).at(-1)?.code
 }
 
+/**
+ * The last link the auth emulator "emailed" to this address, or undefined. Its emails aren't sent
+ * anywhere. Requesting the link does what a player does by opening it.
+ */
+export async function latestEmailLink(
+  email: string,
+  type: "VERIFY_EMAIL" | "PASSWORD_RESET",
+): Promise<string | undefined> {
+  const res: Response = await fetch(`${AUTH_EMULATOR}/emulator/v1/projects/${PROJECT_ID}/oobCodes`)
+  const { oobCodes } = (await res.json()) as {
+    oobCodes: { email: string; requestType: string; oobLink: string }[]
+  }
+  return oobCodes.filter((c) => c.email === email && c.requestType === type).at(-1)?.oobLink
+}
+
+/** Opens the last verification link sent to this address, once it is there. */
+export async function openVerificationLink(email: string): Promise<void> {
+  let link: string | undefined
+  await until(async () => {
+    link = await latestEmailLink(email, "VERIFY_EMAIL")
+    return link !== undefined
+  }, "the verification email")
+  const res: Response = await fetch(link as string)
+  if (!res.ok) throw new Error(`Opening a verification link: ${res.status}`)
+}
+
 /** A playful button: its label is drawn twice, so its name reads "Label Label". */
 export const playfulButton: (within: Locator | Page, label: string) => Locator = (within, label) =>
   within.getByRole("button", { name: new RegExp(`^${label}( ${label})?$`) })
@@ -198,12 +224,10 @@ export async function requestSmsCode(
   path: string = "/login",
 ): Promise<string> {
   await page.goto(path)
+  await playfulButton(page, "Use my phone number").click()
   const sendButton: Locator = playfulButton(page, "Send OTP")
-  // Typing before the page hydrates is lost, so retype until the app has taken the number
-  await until(async () => {
-    await page.locator('input[type="tel"]').fill(user.phoneNumber)
-    return sendButton.isEnabled()
-  }, "the login form")
+  await page.locator('input[type="tel"]').fill(user.phoneNumber)
+  await expect(sendButton).toBeEnabled()
   return sendSmsCode(page, user)
 }
 

@@ -15,6 +15,17 @@ export function canAskForNickname(routeId: string | null | undefined): boolean {
   return !isGameRoute(routeId) && routeId !== "/watch/[code]"
 }
 
+/** Pages where a game starts, or where one is chosen: the player needs a verified email there. */
+const EMAIL_ROUTE_IDS: string[] = ["/", "/createGame", "/joinGame", "/join/[code]", "/playAgain"]
+
+/**
+ * Whether a player without a verified email is asked for one on this page. Never on a game's own
+ * pages: linking an email can sign out the device they play on.
+ */
+export function needsVerifiedEmail(routeId: string | null | undefined): boolean {
+  return routeId != null && EMAIL_ROUTE_IDS.includes(routeId)
+}
+
 /**
  * The game page matching the game's status, or undefined while the status isn't known yet
  * (still loading, or the game is being closed and the player is about to be sent home).

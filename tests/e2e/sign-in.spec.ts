@@ -3,21 +3,27 @@ import { type Browser, expect, type Locator, type Page, test } from "@playwright
 import {
   ALICE,
   BOB,
+  createUsers,
   db,
+  emailOf,
   enterGame,
   expectFitsSmallPhones,
   gameInProgress,
+  latestEmailLink,
+  PASSWORD,
   pinBoxes,
   playfulButton,
   requestSmsCode,
   resetApi,
   sendSmsCode,
   signIn,
+  type TestUser,
 } from "./helpers"
 
 /*
- * The account screens. No page shows the phone form to a signed-in player yet, so those tests add
- * it to the home page themselves, loading it from the dev server like the app does.
+ * The login page and the phone form. No page shows that form to a signed-in player when they want
+ * it, so those tests add it to the home page themselves, loading it from the dev server like the
+ * app does. The screens that ask for an email are in email-gate.spec.ts.
  */
 
 async function newPage(browser: Browser): Promise<Page> {
@@ -59,15 +65,74 @@ test.beforeEach(async () => {
   await resetApi()
 })
 
-test("on small phones, the login page scrolls down to its last button", async ({ browser }) => {
+const field: (page: Page, label: string) => Locator = (page, label) =>
+  page.getByLabel(label, { exact: true })
+
+test("on small phones, the login screens scroll down to their last button", async ({ browser }) => {
   const page: Page = await newPage(browser)
   await page.goto("/login")
   const about: Locator = page.getByRole("button", { name: "About this game", exact: true })
   await about.waitFor()
   await expectFitsSmallPhones(page, about)
 
+  const back: Locator = playfulButton(page, "Back")
+  await playfulButton(page, "Continue with email").click()
+  await expectFitsSmallPhones(page, back)
+  await page.getByRole("button", { name: "Forgot password?" }).click()
+  await expectFitsSmallPhones(page, back)
+  await back.click()
+  await back.click()
+
   await requestSmsCode(page, BOB)
-  await expectFitsSmallPhones(page, about)
+  await expectFitsSmallPhones(page, back)
+  await back.click()
+  await about.waitFor()
+  await page.context().close()
+})
+
+test("a player signs in with their email, after a wrong password", async ({ browser }) => {
+  const page: Page = await newPage(browser)
+  await page.goto("/login")
+  await playfulButton(page, "Continue with email").click()
+  await expect(page.getByRole("heading", { name: "Sign in with email" })).toBeFocused()
+  await field(page, "Email").fill(emailOf(BOB))
+  await field(page, "Password").fill("not-the-password")
+  await playfulButton(page, "Sign in").click()
+  await expect(page.getByRole("alert")).toHaveText("Error: Wrong email or password.")
+
+  await field(page, "Password").fill(PASSWORD)
+  await field(page, "Password").press("Enter")
+  await expect(page.locator("#nickname")).toHaveValue("bob")
+  await page.context().close()
+})
+
+test("a forgotten password can be replaced, and nobody learns which emails have an account", async ({
+  browser,
+}) => {
+  const user: TestUser = { uid: "forgetful-uid", name: "gina", phoneNumber: "+15550000014" }
+  await createUsers([user])
+  const page: Page = await newPage(browser)
+  await page.goto("/login")
+  await playfulButton(page, "Continue with email").click()
+
+  for (const email of ["nobody@example.com", emailOf(user)]) {
+    await field(page, "Email").fill(email)
+    await page.getByRole("button", { name: "Forgot password?" }).click()
+    await expect(page.getByRole("heading", { name: "Forgot password" })).toBeFocused()
+    // Already typed on the screen before
+    await expect(field(page, "Email")).toHaveValue(email)
+    await playfulButton(page, "Send reset link").click()
+    await expect(page.getByRole("status")).toHaveText(
+      "If this email has an account, a link is on its way. Check your spam folder too.",
+    )
+    await playfulButton(page, "Back").click()
+  }
+
+  const link: string | undefined = await latestEmailLink(emailOf(user), "PASSWORD_RESET")
+  expect((await fetch(`${link}&newPassword=another-password`)).ok).toBe(true)
+  await field(page, "Password").fill("another-password")
+  await playfulButton(page, "Sign in").click()
+  await expect(page.locator("#nickname")).toHaveValue("gina")
   await page.context().close()
 })
 

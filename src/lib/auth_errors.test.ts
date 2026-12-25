@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 
-import { signInErrorText } from "$lib/auth_errors"
+import { authErrorCode, signInErrorText } from "$lib/auth_errors"
 
 const UNKNOWN: string = "Something went wrong. Try again."
 
@@ -30,6 +30,7 @@ test("every other known error has its own text", () => {
     "popup-closed-by-user",
     "network-request-failed",
     "too-many-requests",
+    "requires-recent-login",
   ].map((code) => textOf(`auth/${code}`))
   expect(new Set(texts).size).toBe(texts.length)
   expect(texts).not.toContain(UNKNOWN)
@@ -45,4 +46,11 @@ test("an unknown error never shows Firebase's own message", () => {
   expect(signInErrorText(new Error("Firebase: no code"))).toBe(UNKNOWN)
   expect(signInErrorText(undefined)).toBe(UNKNOWN)
   expect(signInErrorText(null)).toBe(UNKNOWN)
+})
+
+test("only Firebase's errors have a code", () => {
+  expect(authErrorCode({ code: "auth/weak-password" })).toBe("auth/weak-password")
+  expect(authErrorCode(new Error("no code"))).toBeUndefined()
+  expect(authErrorCode({ code: 42 })).toBeUndefined()
+  expect(authErrorCode(null)).toBeUndefined()
 })

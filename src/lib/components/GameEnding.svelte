@@ -2,6 +2,8 @@
   import { createEventDispatcher, type EventDispatcher } from "svelte"
 
   import { goto } from "$app/navigation"
+  import { page } from "$app/stores"
+  import { isReadyToPlay } from "$lib/account"
   import * as ApiClient from "$lib/api_client"
   import type { GameplayApiResponse } from "$lib/api_client"
   import FloatingWindow from "$lib/components/FloatingWindow.svelte"
@@ -33,7 +35,15 @@
     if (isJoining) return
     failure = undefined
     isJoining = true
+    if (!isReadyToPlay($page.data.user)) {
+      await completeAccount()
+      return
+    }
     const response: GameplayApiResponse = await ApiClient.playAgain(gameCode)
+    if (response.error?.code === "EMAIL_REQUIRED") {
+      await completeAccount()
+      return
+    }
     if (response.error !== undefined) {
       failure = response.error.message
       isJoining = false
@@ -42,6 +52,11 @@
     // From there the layout follows the next game's status. Without this, a player whose next
     // game is already being played would stay on this page, which was opened for the old one.
     await goto("/waitingRoom", { replaceState: true })
+  }
+
+  /** The player is never asked for an email or a nickname over a game: that page does it. */
+  function completeAccount(): Promise<void> {
+    return goto("/playAgain", { replaceState: true })
   }
 
   function leave(): Promise<void> {

@@ -46,7 +46,7 @@ to call it from any command line on your local computer.
 
 **II - Then, you'll have to create a Firebase project with the following features turned on:**
 
-- Authentication
+- Authentication, with the "Phone" and "Email/Password" sign-in methods
 - AppCheck
 - Realtime Database
 - Hosting

@@ -9,16 +9,19 @@
   import { browser } from "$app/environment"
   import { goto } from "$app/navigation"
   import { page } from "$app/stores"
+  import { hasVerifiedEmail } from "$lib/account"
   import * as ApiClient from "$lib/api_client"
   import { serverNow, trackServerClock } from "$lib/clock"
+  import EmailGate from "$lib/components/EmailGate.svelte"
   import FloatingWindow from "$lib/components/FloatingWindow.svelte"
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
   import PlayfulTextField from "$lib/components/PlayfulTextField.svelte"
   import { listenForAuthChanges, rtdb, setUserName } from "$lib/firebase"
   import { type GameData, gameDataStore } from "$lib/game_data"
+  import { isVerifyingEmail } from "$lib/local_session"
   import { cleanNickname, isComposing, nicknameLength } from "$lib/nickname"
   import { trackPresence } from "$lib/presence"
-  import { canAskForNickname, isGameRoute, routeForPhase } from "$lib/routing"
+  import { canAskForNickname, isGameRoute, needsVerifiedEmail, routeForPhase } from "$lib/routing"
   import { createTransitionDriver, type TransitionDriver } from "$lib/transition_driver"
 
   export let data: LayoutData
@@ -55,6 +58,15 @@
   // Another newcomer may sign in on this device: they start from an empty field
   $: if (data.user === undefined) {
     nickname = ""
+  }
+
+  // Where a game starts, a player without a verified email sees EmailGate in place of the page,
+  // which hasn't started yet. It stays until its last step: the email is verified before that.
+  let isEmailGateOpen: boolean = false
+  $: if (data.user === undefined || !needsVerifiedEmail($page.route.id)) {
+    isEmailGateOpen = false
+  } else if (!hasVerifiedEmail(data.user) || isVerifyingEmail()) {
+    isEmailGateOpen = true
   }
 
   // Firebase was started by the layout's load (see +layout.ts)
@@ -135,7 +147,18 @@
     class:relative={!$contentOverflow}
     class:overflow-hidden={!$contentOverflow}
   >
-    <slot />
+    {#if isEmailGateOpen && data.user !== undefined}
+      <!-- Another player starts from the first step -->
+      {#key data.user.uid}
+        <EmailGate
+          gameCode={data.gameCode}
+          on:done={() => (isEmailGateOpen = false)}
+          user={data.user}
+        />
+      {/key}
+    {:else}
+      <slot />
+    {/if}
   </main>
 
   <FloatingWindow
@@ -143,6 +166,7 @@
     classes="w-full md:w-auto px-10 md:px-0"
     open={data.user !== undefined &&
       data.user.name === undefined &&
+      !isEmailGateOpen &&
       canAskForNickname($page.route.id)}
   >
     <div class="py-6 flex flex-col shadow-frame-glowing bg-neutral-900 rounded-lg">

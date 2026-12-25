@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 
-import { canAskForNickname, isGameRoute, routeForPhase } from "$lib/routing"
+import { canAskForNickname, isGameRoute, needsVerifiedEmail, routeForPhase } from "$lib/routing"
 
 test.describe("routeForPhase", () => {
   test("sends players without a game home", () => {
@@ -42,6 +42,30 @@ test.describe("canAskForNickname", () => {
   test("everywhere else, before a game is created or joined", () => {
     for (const routeId of ["/", "/createGame", "/joinGame", "/join/[code]", "/history", null]) {
       expect(canAskForNickname(routeId)).toBe(true)
+    }
+  })
+})
+
+test.describe("needsVerifiedEmail", () => {
+  test("on every page where a game starts", () => {
+    for (const routeId of ["/", "/createGame", "/joinGame", "/join/[code]", "/playAgain"]) {
+      expect(needsVerifiedEmail(routeId)).toBe(true)
+    }
+  })
+
+  test("never in a game, nor to read the history, watch or sign out", () => {
+    for (const routeId of [
+      "/waitingRoom",
+      "/intro",
+      "/gameplay",
+      "/reconnect",
+      "/history",
+      "/watch/[code]",
+      "/login",
+      "/logout",
+      null,
+    ]) {
+      expect(needsVerifiedEmail(routeId)).toBe(false)
     }
   })
 })
