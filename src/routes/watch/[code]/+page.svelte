@@ -10,6 +10,7 @@
   import Decor from "$lib/components/Decor.svelte"
   import GameEnding from "$lib/components/GameEnding.svelte"
   import GameplayScene from "$lib/components/GameplayScene.svelte"
+  import LoadFailed from "$lib/components/LoadFailed.svelte"
   import MomentBanner from "$lib/components/MomentBanner.svelte"
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
   import PlayfulSpinner from "$lib/components/PlayfulSpinner.svelte"
@@ -118,6 +119,8 @@
           </p>
         </svelte:component>
       {/if}
+    {:catch}
+      <LoadFailed />
     {/await}
   </Decor>
 {:else if game !== undefined && code !== undefined}

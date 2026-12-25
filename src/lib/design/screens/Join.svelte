@@ -16,8 +16,9 @@
   export let code: string = ""
   export let error: string = ""
   export let isJoining: boolean = false
-  export let joinable: ListedGame[]
-  export let watchable: ListedGame[]
+  /** Undefined while the public games are loading, which doesn't prevent joining with a code. */
+  export let joinable: ListedGame[] | undefined
+  export let watchable: ListedGame[] | undefined
   /** The public games couldn't be loaded. */
   export let isLoadFailed: boolean = false
 
@@ -39,7 +40,7 @@
   let expanded: Partial<Record<ListName, boolean>> = {}
 
   type ListName = "join" | "watch"
-  let lists: { name: ListName; title: string; icon: IconName; games: ListedGame[] }[]
+  let lists: { name: ListName; title: string; icon: IconName; games: ListedGame[] | undefined }[]
   $: lists = [
     { name: "join", title: "Join & play", icon: "play", games: joinable },
     { name: "watch", title: "Watch", icon: "watch", games: watchable },
@@ -76,7 +77,8 @@
       <hr class="dots" />
       {#each lists as { name, title, icon, games } (name)}
         <h3 class="list-head">
-          <Icon name={icon} />{title} ({games.length})
+          <Icon name={icon} />{title}
+          {#if games !== undefined}({games.length}){/if}
           <button
             aria-label="Refresh"
             class="stamp small"
@@ -86,7 +88,11 @@
             <Icon name="refresh" size={19} />
           </button>
         </h3>
-        {#if games.length === 0}
+        {#if games === undefined}
+          <div aria-label="Loading the public games" class="no-games" role="status">
+            <Icon name="spinner" size={32} />
+          </div>
+        {:else if games.length === 0}
           <div class="no-games">
             <p>
               {isLoadFailed
@@ -165,6 +171,12 @@
     margin-top: 12px;
   }
 
+  /* the panels reach the corner of the button "Back" */
+  @media (min-width: 900px) and (max-width: 1171px) {
+    .columns.columns {
+      padding-top: 90px;
+    }
+  }
   @media (min-width: 900px) {
     .columns {
       grid-template-columns: minmax(0, 440px) minmax(0, 520px);

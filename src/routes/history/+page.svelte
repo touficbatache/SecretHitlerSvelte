@@ -9,6 +9,7 @@
   import { DARK_BUTTON } from "$lib/buttons"
   import { copyToClipboard } from "$lib/clipboard"
   import FloatingWindow from "$lib/components/FloatingWindow.svelte"
+  import LoadFailed from "$lib/components/LoadFailed.svelte"
   import PaperBack from "$lib/components/PaperBack.svelte"
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
   import PlayfulIconButton from "$lib/components/PlayfulIconButton.svelte"
@@ -133,6 +134,8 @@
       press={revealHold.press}
       release={revealHold.release}
     />
+  {:catch}
+    <LoadFailed />
   {/await}
 {:else}
   <div class="w-full h-full flex flex-col">

@@ -62,8 +62,7 @@
 
   // The switch turns at once, before the server knows
   let isStreamerShown: boolean
-  $: isStreamerShown = isStreamer
-  $: if (isStreamerShown !== isStreamer && !isSavingStreamer) dispatch("toggleStreamer")
+  $: if (!isSavingStreamer) isStreamerShown = isStreamer
 
   function hideTip() {
     isTipVisible = false
@@ -119,7 +118,11 @@
         aria-checked={isStreamerShown}
         class="streamer"
         disabled={isSavingStreamer}
-        on:click={() => (isStreamerShown = !isStreamerShown)}
+        on:click={() => {
+          if (isSavingStreamer) return
+          isStreamerShown = !isStreamerShown
+          dispatch("toggleStreamer")
+        }}
         role="switch"
         type="button"
       >

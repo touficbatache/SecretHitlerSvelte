@@ -1,3 +1,13 @@
+<script context="module" lang="ts">
+  /** The frame of each label. */
+  export const PLATES: Record<"President" | "Chancellor" | "Last term" | "You", string> = {
+    President: "gold",
+    Chancellor: "silver",
+    "Last term": "grey",
+    You: "gold you",
+  }
+</script>
+
 <script lang="ts">
   /** A player: their seal, what is on it, and their name. Choices.svelte has the players to pick. */
   import badge from "$lib/design/art/badge-reconnecting.svg"
@@ -27,13 +37,6 @@
   export let isNext: boolean = false
   /** Width of the seal, in pixels. */
   export let size: number = 54
-
-  const PLATES: Record<"President" | "Chancellor" | "Last term" | "You", string> = {
-    President: "gold",
-    Chancellor: "silver",
-    "Last term": "grey",
-    You: "gold you",
-  }
 </script>
 
 <div class="seat" style="--s: {size}px">

@@ -107,7 +107,7 @@
 
 {#if isNewLook}
   {#if open}
-    {#await import("$lib/design/screens/PolicyMove.svelte") then { default: PolicyMove }}
+    {#await import("$lib/design/screens/Table.svelte") then { PolicyMove }}
       <PolicyMove
         {cards}
         error={isPresident ? error : undefined}

@@ -253,7 +253,7 @@
     {/if}
 
     {#if isNewLook}
-      {#await import("$lib/design/screens/GameInfo.svelte") then { default: GameInfo }}
+      {#await import("$lib/design/screens/Table.svelte") then { GameInfo }}
         <GameInfo
           bind:isInfoOpen={infoOpen}
           bind:isLeaveAsked={showLeaveWarning}
@@ -276,12 +276,12 @@
             showPublicVisibilityStreamerModeWarning = false
             toggleGameVisibility(true)
           }}
-          on:reveal={revealHold.press}
           on:rules={() => {
             infoOpen = false
             rulesOpen = true
           }}
           on:toggleVisibility={() => toggleGameVisibility()}
+          press={revealHold.press}
         />
       {/await}
     {:else}

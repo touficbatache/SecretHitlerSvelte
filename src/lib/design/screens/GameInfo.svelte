@@ -14,6 +14,8 @@
   /** In streamer mode, the digits only show while "Reveal" is held down. */
   export let isStreaming: boolean = false
   export let isCodeShown: boolean = false
+  /** Starts showing the code (see hold.ts, which has to know a finger from a mouse). */
+  export let press: (event: Event) => void
   export let isCodeCopied: boolean = false
   export let liberals: number
   export let fascists: number
@@ -34,14 +36,12 @@
     copy: null
     leave: null
     makePublic: null
-    reveal: null
     rules: null
     toggleVisibility: null
   }> = createEventDispatcher<{
     copy: null
     leave: null
     makePublic: null
-    reveal: null
     rules: null
     toggleVisibility: null
   }>()
@@ -67,12 +67,7 @@
             <span class="e">{isCodeCopied ? "Copied" : "Copy"}</span>
           </button>
           {#if isStreaming}
-            <button
-              class="btn small"
-              on:mousedown={() => dispatch("reveal")}
-              on:touchstart={() => dispatch("reveal")}
-              type="button"
-            >
+            <button class="btn small" on:mousedown={press} on:touchstart={press} type="button">
               <Icon name="hidden" size={20} /><span class="e">Reveal</span>
             </button>
           {/if}

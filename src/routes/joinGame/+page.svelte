@@ -4,10 +4,13 @@
   import en from "javascript-time-ago/locale/en"
   import { onMount } from "svelte"
 
+  import type { PageData } from "./$types"
+
   import { goto, invalidateAll } from "$app/navigation"
   import { page } from "$app/stores"
   import * as ApiClient from "$lib/api_client"
   import type { GameInfo, GameplayApiResponse } from "$lib/api_client"
+  import LoadFailed from "$lib/components/LoadFailed.svelte"
   import PaperBack from "$lib/components/PaperBack.svelte"
   import PinInput from "$lib/components/PinInput.svelte"
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
@@ -44,6 +47,19 @@
     }
   }
 
+  // The new look shows the page at once, and waits for the public games in their list only
+  let publicGames: Awaited<PageData["response"]> | undefined
+  let latestResponse: PageData["response"] | undefined
+  $: if ($page.data.response !== latestResponse) showPublicGames($page.data.response)
+
+  async function showPublicGames(response: PageData["response"]) {
+    latestResponse = response
+    publicGames = undefined
+    const games: Awaited<PageData["response"]> = await response
+    // Unless the list was refreshed in the meantime: a newer answer is on its way
+    if (response === latestResponse) publicGames = games
+  }
+
   async function join(gameCode: string) {
     error = ""
     isJoining = true
@@ -65,20 +81,22 @@
 </script>
 
 {#if $page.data.gameCode === undefined && usesNewLook()}
-  {#await Promise.all( [$page.data.response, import("$lib/design/screens/Join.svelte")], ) then [{ joinableGames, watchableGames, loadFailed }, { default: Join }]}
+  {#await import("$lib/design/screens/Join.svelte") then { default: Join }}
     <Join
       bind:code={gameCode}
       {error}
-      isLoadFailed={loadFailed}
+      isLoadFailed={publicGames?.loadFailed}
       {isJoining}
-      joinable={joinableGames.map(listed)}
+      joinable={publicGames?.joinableGames.map(listed)}
       on:back={() => window.history.back()}
       on:create={() => goto("/createGame")}
       on:join={({ detail }) => join(detail)}
       on:refresh={() => invalidateAll()}
       on:watch={({ detail }) => goto(`/watch/${detail}`)}
-      watchable={watchableGames.map(listed)}
+      watchable={publicGames?.watchableGames.map(listed)}
     />
+  {:catch}
+    <LoadFailed />
   {/await}
 {:else if $page.data.gameCode === undefined}
   {#await $page.data.response}
