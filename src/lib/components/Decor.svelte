@@ -5,6 +5,7 @@
   import type { Writable } from "svelte/store"
   import { fade } from "svelte/transition"
 
+  import { goto } from "$app/navigation"
   import * as ApiClient from "$lib/api_client"
   import { copyToClipboard } from "$lib/clipboard"
   import ElevatedText from "$lib/components/ElevatedText.svelte"
@@ -29,6 +30,8 @@
   export let gameCode: string
   export let gameData: GameData | undefined
   export let streamerModeEnabled: boolean
+  /** For someone who only watches: there is no player on this device. */
+  export let watching: boolean = false
 
   const contentOverflow: Writable<boolean> = getContext("contentOverflow") as Writable<boolean>
   const contentShiftRight: Writable<boolean> = getContext("contentShiftRight") as Writable<boolean>
@@ -54,6 +57,13 @@
   let liberalsInInfo: Player[]
   $: liberalsInInfo = teamPanelPlayers(gameData?.pictures, "liberal")
 
+  // The bar has the color of the player's team
+  $: barColor = watching
+    ? "#5f5a52"
+    : gameData?.players.self?.role === "liberal"
+    ? "#0091b3"
+    : "#d60d00"
+
   onMount(() => {
     $contentShiftRight = true
     $contentOverflow = true
@@ -78,6 +88,16 @@
         gameData?.visibility === "private" ? "public" : "private",
       )
       modifyingGameVisibility = false
+    }
+  }
+
+  function askToLeave() {
+    if (watching) {
+      // Nothing to come back to, and no ApiClient.leaveGame(): it would forget the spectator's own
+      // current game, if they have one
+      goto("/")
+    } else {
+      showLeaveWarning = true
     }
   }
 
@@ -110,7 +130,7 @@
 
       <PaperBack
         contentClasses="flex justify-between items-center gap-7 px-3 py-2"
-        backgroundColor={gameData?.players.self.role === "liberal" ? "#0091b3" : "#d60d00"}
+        backgroundColor={barColor}
       >
         <button
           class="w-fit h-fit justify-self-start flex p-3 rounded-full hover:scale-95 active:scale-90 hover:bg-white hover:bg-opacity-10 active:bg-white active:bg-opacity-20 transition-all duration-100 ease-material-standard"
@@ -119,7 +139,7 @@
         >
           <ElevatedText weight="black">
             <Icon
-              class="text-xl {gameData?.players.self.role === 'liberal'
+              class="text-xl {gameData?.players.self?.role === 'liberal'
                 ? 'text-neutral-200'
                 : 'text-[#fbe1c0]'}"
               icon="fa:info-circle"
@@ -127,20 +147,27 @@
           </ElevatedText>
         </button>
 
-        <div class="absolute left-1/2 -translate-x-1/2 -translate-y-1/4 w-1/4 z-50">
-          <PlayerView player={gameData?.players?.self} showRole={true} revealCards={true} />
-        </div>
+        {#if watching}
+          <span
+            class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center gap-2"
+          >
+            <Icon icon="fa6-solid:eye" />
+            Watching
+          </span>
+        {:else}
+          <div class="absolute left-1/2 -translate-x-1/2 -translate-y-1/4 w-1/4 z-50">
+            <PlayerView player={gameData?.players?.self} showRole={true} revealCards={true} />
+          </div>
+        {/if}
 
         <button
           class="w-fit h-fit justify-self-end flex p-3 rounded-full hover:scale-95 active:scale-90 hover:bg-white hover:bg-opacity-10 active:bg-white active:bg-opacity-20 transition-all duration-100 ease-material-standard"
-          on:click={() => {
-            showLeaveWarning = true
-          }}
-          title="Leave for now"
+          on:click={askToLeave}
+          title={watching ? "Stop watching" : "Leave for now"}
         >
           <ElevatedText weight="black">
             <Icon
-              class="text-xl {gameData?.players.self.role === 'liberal'
+              class="text-xl {gameData?.players.self?.role === 'liberal'
                 ? 'text-neutral-200'
                 : 'text-[#fbe1c0]'}"
               icon="fa:sign-out"
@@ -170,7 +197,7 @@
     <PaperBack
       classes="!absolute inset-x-6 bottom-4 block md:hidden"
       contentClasses="flex justify-center gap-6 px-10 py-2"
-      backgroundColor={gameData?.players.self.role === "liberal" ? "#0091b3" : "#d60d00"}
+      backgroundColor={barColor}
     >
       <div class="w-full flex justify-between">
         <button
@@ -183,16 +210,23 @@
           </ElevatedText>
         </button>
 
-        <div class="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 w-1/5 z-50">
-          <PlayerView revealCards={true} player={gameData?.players?.self} showRole={true} />
-        </div>
+        {#if watching}
+          <span
+            class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center gap-2"
+          >
+            <Icon icon="fa6-solid:eye" />
+            Watching
+          </span>
+        {:else}
+          <div class="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 w-1/5 z-50">
+            <PlayerView revealCards={true} player={gameData?.players?.self} showRole={true} />
+          </div>
+        {/if}
 
         <button
           class="w-fit h-fit flex p-3 rounded-full hover:scale-95 active:scale-90 hover:bg-white hover:bg-opacity-10 active:bg-white active:bg-opacity-20 transition-all duration-100 ease-material-standard"
-          on:click={() => {
-            showLeaveWarning = true
-          }}
-          title="Leave for now"
+          on:click={askToLeave}
+          title={watching ? "Stop watching" : "Leave for now"}
         >
           <ElevatedText>
             <Icon class="text-2xl" icon="fa:sign-out" />

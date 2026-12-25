@@ -1,7 +1,15 @@
 import { expect, test } from "@playwright/test"
+import { type Writable, writable } from "svelte/store"
 
 import type { GameData, Policy } from "$lib/game_data"
-import { enactment, enactmentMoment, executionText, pauseMoment } from "$lib/moments"
+import {
+  enactment,
+  enactmentMoment,
+  executionText,
+  type Moment,
+  pauseMoment,
+  recentEnactment,
+} from "$lib/moments"
 import type { Player } from "$lib/player"
 
 function game(rev: number, liberal: number, fascist: number, extra: object = {}): GameData {
@@ -88,6 +96,26 @@ test.describe("pauseMoment", () => {
     expect(pauseMoment(paused("election_votingEnded"))).toBeUndefined()
     expect(pauseMoment(undefined)).toBeUndefined()
   })
+})
+
+test("recentEnactment says a policy was enacted, unless a pause already does", () => {
+  const states: Writable<GameData | null | undefined> = writable(undefined)
+  const seen: (string | undefined)[] = []
+  const stop: () => void = recentEnactment(states).subscribe((moment: Moment | undefined) =>
+    seen.push(moment?.text),
+  )
+  states.set(game(7, 1, 2))
+  states.set(game(8, 1, 3, { subStatus: "legislativeSession_sessionEndedWithPolicyEnactment" }))
+  expect(seen).toEqual([undefined])
+  // Two states that arrive together: the first one still counts
+  states.set(game(9, 2, 3))
+  states.set(game(10, 2, 3))
+  expect(seen).toEqual([undefined, "A liberal policy was enacted"])
+  // A spectator's game that was closed
+  states.set(null)
+  states.set(game(11, 2, 4))
+  expect(seen).toHaveLength(2)
+  stop()
 })
 
 test("an executed player is named, and told so on their own screen", () => {

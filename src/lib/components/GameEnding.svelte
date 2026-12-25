@@ -14,9 +14,11 @@
   export let board: GameDataPolicies["board"]
   export let gameCode: string
   /** Whether another player has already opened the lobby of the next game. */
-  export let hasNextGame: boolean
+  export let hasNextGame: boolean = false
   export let open: boolean
   export let players: GameDataPlayers | undefined
+  /** A spectator doesn't play in the next game, and leaving keeps their own current game. */
+  export let watching: boolean = false
   export let winningTeam: PlayerMembership | undefined
 
   const dispatch: EventDispatcher<{ minimize: null }> = createEventDispatcher<{ minimize: null }>()
@@ -40,6 +42,10 @@
     // From there the layout follows the next game's status. Without this, a player whose next
     // game is already being played would stay on this page, which was opened for the old one.
     await goto("/waitingRoom", { replaceState: true })
+  }
+
+  function leave(): Promise<void> {
+    return watching ? goto("/") : ApiClient.leaveGame()
   }
 </script>
 
@@ -71,7 +77,7 @@
           hideExtras={true}
           hidePlacards={true}
           hideVotes={true}
-          highlightPlayer={players?.self.id}
+          highlightPlayer={players?.self?.id}
           players={players?.fascists}
           showRoles={players?.fascists.map((p) => p.id)}
         />
@@ -87,7 +93,7 @@
           hideExtras={true}
           hidePlacards={true}
           hideVotes={true}
-          highlightPlayer={players?.self.id}
+          highlightPlayer={players?.self?.id}
           players={players?.liberals}
           showRoles={players?.liberals.map((p) => p.id)}
         />
@@ -111,7 +117,7 @@
           hideExtras={true}
           hidePlacards={true}
           hideVotes={true}
-          highlightPlayer={players?.self.id}
+          highlightPlayer={players?.self?.id}
           players={players?.liberals}
           showRoles={players?.liberals.map((p) => p.id)}
         />
@@ -127,7 +133,7 @@
           hideExtras={true}
           hidePlacards={true}
           hideVotes={true}
-          highlightPlayer={players?.self.id}
+          highlightPlayer={players?.self?.id}
           players={players?.fascists}
           showRoles={players?.fascists.map((p) => p.id)}
         />
@@ -140,25 +146,25 @@
     {#if failure !== undefined}
       <span class="w-full text-center" role="alert">Couldn't join the next game: {failure}</span>
     {/if}
-    <PlayfulButton
-      enabled={!isJoining}
-      extraClasses="w-full md:w-auto"
-      on:click={playAgain}
-      size="small"
-    >
-      {#if isJoining}
-        Joining...
-      {:else if hasNextGame}
-        Join the next game
-      {:else}
-        Play again
-      {/if}
-    </PlayfulButton>
+    {#if !watching}
+      <PlayfulButton
+        enabled={!isJoining}
+        extraClasses="w-full md:w-auto"
+        on:click={playAgain}
+        size="small"
+      >
+        {#if isJoining}
+          Joining...
+        {:else if hasNextGame}
+          Join the next game
+        {:else}
+          Play again
+        {/if}
+      </PlayfulButton>
+    {/if}
     <PlayfulButton enabled={!isJoining} on:click={() => dispatch("minimize")} size="small">
       See the board
     </PlayfulButton>
-    <PlayfulButton enabled={!isJoining} on:click={ApiClient.leaveGame} size="small">
-      Leave
-    </PlayfulButton>
+    <PlayfulButton enabled={!isJoining} on:click={leave} size="small">Leave</PlayfulButton>
   </div>
 </FloatingWindow>

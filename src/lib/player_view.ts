@@ -70,11 +70,16 @@ interface StoredPlayer {
   membership?: PlayerMembership
 }
 
-/** The game as the screens use it, from what the server lets the player `userId` see. */
+/**
+ * The game as the screens use it, from what the server lets the player `userId` see.
+ *
+ * Spectators have no `userId`: nobody at the table is them. They can't read who is connected
+ * either: without `connections`, nobody is shown as offline.
+ */
 export function gameDataFromView(
   view: StoredView,
-  connections: Connections,
-  userId: string,
+  connections: Connections | undefined,
+  userId: string | undefined,
 ): GameData {
   const session: NonNullable<StoredView["currentSession"]> = view.currentSession ?? {}
   const { lastSuccessfulPresidentId, lastSuccessfulChancellorId } = view
@@ -92,7 +97,7 @@ export function gameDataFromView(
     role: player.role,
     membership: player.membership,
     self: player.id === userId,
-    isConnected: connections[player.id] ?? false,
+    isConnected: connections === undefined || (connections[player.id] ?? false),
     isExecuted: player.isExecuted ?? false,
     isInvestigated: player.isInvestigated ?? false,
     isPresident: player.id === session.presidentId,
@@ -101,11 +106,14 @@ export function gameDataFromView(
     vote: () => voteOf(player.id),
   }))
   const selfIndex: number = all.findIndex((player) => player.self)
-  const [self, ...others] = [...all.slice(selfIndex), ...all.slice(0, selfIndex)]
+  const self: Player | undefined = all[selfIndex]
+  // In their order around the table, starting after this player. For a spectator, whose index is
+  // -1, that's everyone.
+  const others: Player[] = [...all.slice(selfIndex + 1), ...all.slice(0, Math.max(selfIndex, 0))]
   const alive: Player[] = all.filter((player) => !player.isExecuted)
 
   return {
-    connected: connections,
+    connected: connections ?? {},
     currentSession: {
       presidentId: session.presidentId,
       president: () => all.find((player) => player.isPresident),

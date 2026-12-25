@@ -1,3 +1,5 @@
+import { type Readable, readable } from "svelte/store"
+
 import type { GameData, Policy } from "$lib/game_data"
 import type { Player } from "$lib/player"
 
@@ -44,6 +46,40 @@ export function enactmentMoment({ policy, chaos }: Enactment): Moment {
       : `A ${policy} policy was enacted`,
     policy,
   }
+}
+
+/** How long the banner says that a policy was enacted, over the window that comes with it. */
+export const ENACTMENT_MS: number = 3000
+
+/**
+ * The policy that was just enacted along with the next window, for a moment. Nothing during a
+ * pause that already says so (see pauseMoment).
+ */
+export function recentEnactment(
+  gameData: Readable<GameData | null | undefined>,
+): Readable<Moment | undefined> {
+  return readable<Moment | undefined>(undefined, (set) => {
+    let previous: GameData | undefined
+    let timer: ReturnType<typeof setTimeout> | undefined
+
+    // Subscribed rather than reactive in the pages, to see every state: reactive code only sees
+    // the last one of those that arrive together
+    const unsubscribe: () => void = gameData.subscribe((value) => {
+      const game: GameData | undefined = value ?? undefined
+      const news: Enactment | undefined = enactment(previous, game)
+      previous = game
+      if (news === undefined || pauseMoment(game) !== undefined) return
+
+      set(enactmentMoment(news))
+      clearTimeout(timer)
+      timer = setTimeout(() => set(undefined), ENACTMENT_MS)
+    })
+
+    return () => {
+      unsubscribe()
+      clearTimeout(timer)
+    }
+  })
 }
 
 /** What to show for as long as the game stays in a pause that has no window of its own. */
