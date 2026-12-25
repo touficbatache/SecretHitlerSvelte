@@ -1,5 +1,8 @@
 <script lang="ts">
-  /** The home page. What its buttons do is in routes/+page.svelte, for both looks. */
+  /**
+   * The home page, laid out for phones. A computer gets desktop/HomeTable.svelte. What the buttons do
+   * is in routes/+page.svelte, for both looks.
+   */
   import "$lib/design/new_look.css"
   import { createEventDispatcher, type EventDispatcher } from "svelte"
   import { fade } from "svelte/transition"
@@ -15,6 +18,7 @@
   import liberal4 from "$lib/design/art/portrait-liberal-4.webp"
   import liberal5 from "$lib/design/art/portrait-liberal-5.webp"
   import liberal6 from "$lib/design/art/portrait-liberal-6.webp"
+  import { isDesktop } from "$lib/design/desktop"
   import HomeMenu from "$lib/design/HomeMenu.svelte"
   import Icon from "$lib/design/Icon.svelte"
   import TextField from "$lib/design/TextField.svelte"
@@ -85,78 +89,97 @@
 
 <svelte:window on:keydown={({ key }) => key === "Escape" && isMenuOpen && closeMenu()} />
 
-<div class="new-look">
-  <div class="home quilt" class:tipped={isTipVisible}>
-    <header>
-      <h1><img alt="Secret Hitler" height="308" src={logo} width="438" /></h1>
-      <div aria-hidden="true" class="faces">
-        {#each FACES as { portrait, size }, index}
-          <span class="coin" style="--f: {size}; z-index: {5 - Math.abs(4 - index)}">
-            <img alt="" src={portrait} />
-          </span>
-        {/each}
-      </div>
-    </header>
+{#if $isDesktop}
+  <!-- Loaded only here, so that phones don't download its pictures -->
+  {#await import("$lib/design/screens/desktop/HomeTable.svelte") then { default: HomeTable }}
+    <HomeTable
+      bind:name
+      {isSavingName}
+      {isSavingStreamer}
+      {isStreamer}
+      {nameError}
+      on:choose
+      on:create
+      on:join
+      on:save
+      on:toggleStreamer
+      {savedName}
+    />
+  {/await}
+{:else}
+  <div class="new-look">
+    <div class="home quilt" class:tipped={isTipVisible}>
+      <header>
+        <h1><img alt="Secret Hitler" height="308" src={logo} width="438" /></h1>
+        <div aria-hidden="true" class="faces">
+          {#each FACES as { portrait, size }, index}
+            <span class="coin" style="--f: {size}; z-index: {5 - Math.abs(4 - index)}">
+              <img alt="" src={portrait} />
+            </span>
+          {/each}
+        </div>
+      </header>
 
-    {#if isTipVisible}
-      <div class="tip">
-        <span>Tap Share, then “Add to Home Screen”, to play it like an app.</span>
-        <button aria-label="Hide this tip" on:click={hideTip} type="button">
-          <Icon name="close" size={18} />
-        </button>
-      </div>
-    {/if}
-    <button
-      bind:this={menuButton}
-      aria-expanded={isMenuOpen}
-      aria-label="Menu"
-      class="stamp open-menu"
-      on:click={() => (isMenuOpen = !isMenuOpen)}
-      type="button"
-    >
-      <Icon name="menu" size={24} />
-    </button>
-
-    <div class="strip dotted foot">
-      <div>
-        <label class="ts" for="nickname">Your nickname</label>
-        <TextField
-          bind:value={name}
-          clean={cleanNickname}
-          disabled={isSavingName}
-          error={nameError}
-          id="nickname"
-          on:save={() => dispatch("save")}
-          saved={savedName ?? ""}
-        />
-      </div>
-      <button class="btn big" on:click={() => dispatch("create")} type="button">
-        <span class="lines e">Create game</span>
+      {#if isTipVisible}
+        <div class="tip">
+          <span>Tap Share, then “Add to Home Screen”, to play it like an app.</span>
+          <button aria-label="Hide this tip" on:click={hideTip} type="button">
+            <Icon name="close" size={18} />
+          </button>
+        </div>
+      {/if}
+      <button
+        bind:this={menuButton}
+        aria-expanded={isMenuOpen}
+        aria-label="Menu"
+        class="stamp open-menu"
+        on:click={() => (isMenuOpen = !isMenuOpen)}
+        type="button"
+      >
+        <Icon name="menu" size={24} />
       </button>
-      <button class="btn dark big" on:click={() => dispatch("join")} type="button">
-        <span class="lines e">Join game</span>
-      </button>
-    </div>
 
-    {#if isMenuOpen}
-      <div class="over" transition:fade={{ duration: 150 }}>
-        <div class="veil" />
-        <div
-          class="menu-window"
-          use:clickOutside={{ callback: () => (isMenuOpen = false), excluded: [menuButton] }}
-        >
-          <HomeMenu
-            bind:isStreamer={isStreamerShown}
-            canInstall={canInstall()}
-            {isSavingStreamer}
-            on:choose={choose}
-            on:close={closeMenu}
+      <div class="strip dotted foot">
+        <div>
+          <label class="ts" for="nickname">Your nickname</label>
+          <TextField
+            bind:value={name}
+            clean={cleanNickname}
+            disabled={isSavingName}
+            error={nameError}
+            id="nickname"
+            on:save={() => dispatch("save")}
+            saved={savedName ?? ""}
           />
         </div>
+        <button class="btn big" on:click={() => dispatch("create")} type="button">
+          <span class="lines e">Create game</span>
+        </button>
+        <button class="btn dark big" on:click={() => dispatch("join")} type="button">
+          <span class="lines e">Join game</span>
+        </button>
       </div>
-    {/if}
+
+      {#if isMenuOpen}
+        <div class="over" transition:fade={{ duration: 150 }}>
+          <div class="veil" />
+          <div
+            class="menu-window"
+            use:clickOutside={{ callback: () => (isMenuOpen = false), excluded: [menuButton] }}
+          >
+            <HomeMenu
+              bind:isStreamer={isStreamerShown}
+              canInstall={canInstall()}
+              {isSavingStreamer}
+              on:choose={choose}
+              on:close={closeMenu}
+            />
+          </div>
+        </div>
+      {/if}
+    </div>
   </div>
-</div>
+{/if}
 
 <style>
   .new-look {
