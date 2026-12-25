@@ -24,7 +24,10 @@
     const opener: Element | null = document.activeElement
     if (!box.contains(opener)) box.focus()
     return () => {
-      if (opener instanceof HTMLElement && opener.isConnected) opener.focus()
+      // Another window may have opened in the meantime: it keeps the keyboard
+      const isFree: boolean =
+        document.activeElement === document.body || box.contains(document.activeElement)
+      if (isFree && opener instanceof HTMLElement && opener.isConnected) opener.focus()
     }
   })
 

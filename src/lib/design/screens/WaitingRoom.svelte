@@ -70,8 +70,15 @@
   /** The two buttons are in the corner, with their text. */
   $: hasCorner = windowWidth >= 1280
   $: iconSize = hasCorner ? 20 : 25
+  /** The most that the height leaves. The other players have a text under their seats. */
+  $: tallestSeat =
+    windowHeight < 560
+      ? windowHeight / 9.5
+      : isOwner
+      ? windowHeight / 8
+      : 56 + (windowHeight - 560) * 0.18
   $: seatSize = isWide
-    ? Math.min(96, (windowWidth - 480) / 7, windowHeight / (windowHeight < 560 ? 9.5 : 8))
+    ? Math.min(96, (windowWidth - 480) / 7, tallestSeat)
     : windowHeight < 700
     ? 46
     : windowHeight < 740
@@ -442,6 +449,24 @@
     }
   }
 
+  /* narrow phones: "Couldn't copy" has to fit in the frame too */
+  @media (max-width: 389px) {
+    .send .btn {
+      gap: 6px;
+      font-size: min(19px + 3 * var(--g), 15px + (100vw - 320px) * 0.09);
+    }
+  }
+  /* a phone on its side: too low for the players above the settings, so the whole page scrolls */
+  @media (max-width: 899px) and (max-height: 545px) and (orientation: landscape) {
+    .room {
+      height: auto;
+      min-height: 100dvh;
+    }
+    .table {
+      overflow: visible;
+    }
+  }
+
   @media (min-width: 900px) {
     .room {
       grid-template-rows: minmax(0, 1fr);
@@ -486,7 +511,7 @@
       margin: 0;
     }
     .seats :global(.seat > .name) {
-      max-width: 110px;
+      max-width: min(110px, 100% - 6px);
       font-size: 16px;
       line-height: 22px;
     }
@@ -527,6 +552,42 @@
     }
     .told {
       margin-top: 14px;
+    }
+  }
+  /* the text under the players takes some of their height: everything is smaller in a low window */
+  @media (min-width: 900px) and (min-height: 560px) {
+    .guest {
+      gap: calc(14px + 14 * var(--g));
+      padding-block: calc(20px + 8 * var(--g));
+    }
+    .guest .table {
+      gap: calc(8px + 8 * var(--g));
+    }
+    .guest .code {
+      row-gap: calc(10px + 8 * var(--g));
+    }
+    .guest h1 {
+      font-size: calc(36px + 8 * var(--g));
+    }
+    .guest .code :global(.digit) {
+      height: calc(56px + 20 * var(--g));
+      max-width: calc(50px + 12 * var(--g));
+      font-size: calc(30px + 8 * var(--g));
+    }
+    .guest .send .btn {
+      min-height: calc(46px + 8 * var(--g));
+    }
+    .guest .players > h2 {
+      margin-bottom: calc(10px + 8 * var(--g));
+    }
+    .guest .seats {
+      row-gap: calc(8px + 10 * var(--g));
+    }
+    .guest .side {
+      padding-bottom: calc(12 * var(--g));
+    }
+    .guest .told {
+      margin-top: calc(8px + 6 * var(--g));
     }
   }
   @media (min-width: 1280px) {
@@ -595,6 +656,14 @@
     }
     .guest .side {
       padding: 0;
+    }
+    /* the text under the players would hide the second row: the whole page scrolls */
+    .guest {
+      height: auto;
+      min-height: 100dvh;
+    }
+    .guest .table {
+      overflow: visible;
     }
   }
 </style>

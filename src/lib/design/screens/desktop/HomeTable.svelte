@@ -48,9 +48,9 @@
     { choice: "account", icon: "account", text: "My account" },
     { choice: "signOut", icon: "leave", text: "Sign out" },
   ]
-  const entries: typeof ENTRIES = ENTRIES.filter(
-    ({ choice }) => choice !== "install" || canInstall(),
-  )
+  // The menu is always there, and the browser can say later that it can install the app
+  let isInstallable: boolean = canInstall()
+  $: entries = ENTRIES.filter(({ choice }) => choice !== "install" || isInstallable)
 
   // An iPad on its side has this layout too
   let isTipVisible: boolean = needsInstallHint(currentDevice(), isInstallHintDismissed())
@@ -62,6 +62,15 @@
   // The pieces come once all their pictures are there: a card without its picture is a blank one
   let table: HTMLElement
   let isDealt: boolean = false
+
+  onMount(() => {
+    // After app.html, which keeps the event for install.ts
+    const events: string[] = ["beforeinstallprompt", "appinstalled"]
+    for (const event of events) window.addEventListener(event, checkInstall)
+    return () => {
+      for (const event of events) window.removeEventListener(event, checkInstall)
+    }
+  })
 
   onMount(async () => {
     const styles: string[] = [...table.querySelectorAll("*")].flatMap((piece) =>
@@ -81,6 +90,16 @@
     await Promise.allSettled(pictures)
     isDealt = true
   })
+
+  function checkInstall() {
+    isInstallable = canInstall()
+  }
+
+  function choose(choice: MenuChoice) {
+    dispatch("choose", choice)
+    // The browser's window only opens once: the button goes away
+    checkInstall()
+  }
 
   function toggleStreamer() {
     if (isSavingStreamer) return
@@ -126,7 +145,7 @@
       <span class="toggle" />
     </button>
     {#each entries as { choice, icon, text } (choice)}
-      <button class="entry" on:click={() => dispatch("choose", choice)} type="button">
+      <button class="entry" on:click={() => choose(choice)} type="button">
         <Icon name={icon} />{text}
       </button>
     {/each}

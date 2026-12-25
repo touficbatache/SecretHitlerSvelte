@@ -317,7 +317,7 @@
     padding-inline: 8px;
   }
 }
-@media (min-width: 900px) {
+@media (min-width: 1000px) {
   .new-look .ticket {
     min-height: 112px;
   }

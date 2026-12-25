@@ -131,6 +131,7 @@
       on:rejoin={({ detail }) => join(detail)}
       on:retry={() => invalidateAll()}
       press={revealHold.press}
+      release={revealHold.release}
     />
   {/await}
 {:else}

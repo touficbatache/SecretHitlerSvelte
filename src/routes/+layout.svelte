@@ -207,8 +207,14 @@
 
   {#if isNewLookShown}
     {#if isNicknameAsked}
-      {#await import("$lib/design/screens/Nickname.svelte") then { default: Nickname }}
-        <Nickname bind:error bind:nickname isSaving={isSavingNickname} on:save={saveNickname} />
+      {#await import("$lib/design/later").then(({ loadNickname }) => loadNickname()) then Nickname}
+        <svelte:component
+          this={Nickname}
+          bind:error
+          bind:nickname
+          isSaving={isSavingNickname}
+          on:save={saveNickname}
+        />
       {/await}
     {/if}
   {:else}
