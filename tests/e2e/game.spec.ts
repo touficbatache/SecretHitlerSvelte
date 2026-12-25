@@ -573,9 +573,14 @@ test("playing again when the next game has started opens that game", async () =>
   )
   await db("PATCH", `ongoingGames/${code}`, { nextGameCode: NEXT_GAME_CODE })
   await failApi("joinGame", 409, "ALREADY_IN_GAME", { times: 1 })
+  // She passes by the waiting room, which opens the page again for the new game
+  const passedBy: Promise<void> = alice.waitForURL("**/waitingRoom")
   await endButton(alice, "Join the next game").click()
+  await passedBy
+  await alice.waitForURL("**/gameplay")
+  await expect(endScreen(alice)).toHaveCount(0)
 
-  // On the same page of the app, but for the new game: a move has to go there
+  // So her moves go to the new game
   await alice.getByText("Choose your Chancellor").waitFor()
   await choice("bob").click()
   await endButton(alice, "Nominate").click()
