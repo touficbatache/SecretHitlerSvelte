@@ -99,19 +99,24 @@ export function listenForAuthChanges(): () => void {
   )
 }
 
-export function setUserName(name: string) {
+/**
+ * Saves the player's nickname, and reloads the app's data to show it. Never throws: resolves to
+ * whether it was saved (a failure is logged), so a form can always let the player try again.
+ */
+export async function setUserName(name: string): Promise<boolean> {
   const user: FirebaseUser | null = getAuth(app).currentUser
-  if (user !== null) {
-    updateProfile(user, {
-      displayName: name,
-    })
-      .then(() => location.reload())
-      .catch((reason) => {
-        console.error(reason)
-      })
-  } else {
+  if (user === null) {
     console.error("Current user cannot be found")
+    return false
   }
+  try {
+    await updateProfile(user, { displayName: name })
+  } catch (error) {
+    console.error(error)
+    return false
+  }
+  await invalidateAll()
+  return true
 }
 
 /** Signs the player out. Resolves once it is done, or has failed (which is only logged). */

@@ -69,13 +69,6 @@
 </script>
 
 <div class="w-full h-full flex flex-col">
-  <!--  <SimpleButton-->
-  <!--    classes="mb-4"-->
-  <!--    icon="fa:arrow-left"-->
-  <!--  >-->
-  <!--    Home-->
-  <!--  </SimpleButton>-->
-
   <div class="relative p-4">
     <PaperBack
       classes="w-full"
@@ -125,7 +118,7 @@
             </tr>
           </thead>
           <tbody>
-            {#each response.success ?? [] as { createdAt, code, playerCount, visibility, status, subStatus }}
+            {#each response.success ?? [] as { createdAt, code, playerCount, visibility, status, subStatus, archived }}
               <tr class="h-20 [&>*]:font-normal">
                 <td>
                   <div class="!hidden md:!flex gap-1 rounded-l-lg">
@@ -143,19 +136,22 @@
                         </span>
                       {/each}
                     </div>
-                    <div class="h-5 w-0.25 md:mx-2 bg-neutral-700" />
-                    <PlayfulIconButton
-                      colors={{
-                        background: "#2c2c2c",
-                        backgroundLight: "#2f2f2f",
-                        backgroundRaised: "#222222",
-                        reflection: "rgba(255, 255, 255, 0.3)",
-                        text: "#d1d1d1",
-                      }}
-                      extraClasses="w-8 h-7 md:w-9 md:h-8 aspect-square justify-self-end"
-                      icon={copiedGameCode === code ? "fa:check" : "ion:copy"}
-                      on:click={() => copyGameCode(code)}
-                    />
+                    {#if !archived}
+                      <div class="h-5 w-0.25 md:mx-2 bg-neutral-700" />
+                      <PlayfulIconButton
+                        aria-label="Copy the code"
+                        colors={{
+                          background: "#2c2c2c",
+                          backgroundLight: "#2f2f2f",
+                          backgroundRaised: "#222222",
+                          reflection: "rgba(255, 255, 255, 0.3)",
+                          text: "#d1d1d1",
+                        }}
+                        extraClasses="w-8 h-7 md:w-9 md:h-8 aspect-square justify-self-end"
+                        icon={copiedGameCode === code ? "fa:check" : "ion:copy"}
+                        on:click={() => copyGameCode(code)}
+                      />
+                    {/if}
                     {#if $page.data.streamerModeEnabled === true}
                       <PlayfulIconButton
                         colors={{
@@ -188,18 +184,21 @@
                           <Icon icon="fa6-solid:tower-broadcast" />
                         </div>
                       {/if}
-                      <PlayfulIconButton
-                        colors={{
-                          background: "#2c2c2c",
-                          backgroundLight: "#2f2f2f",
-                          backgroundRaised: "#222222",
-                          reflection: "rgba(255, 255, 255, 0.3)",
-                          text: "#d1d1d1",
-                        }}
-                        extraClasses="w-8 h-7 md:w-9 md:h-8 aspect-square"
-                        icon={copiedGameCode === code ? "fa:check" : "ion:copy"}
-                        on:click={() => copyGameCode(code)}
-                      />
+                      {#if !archived}
+                        <PlayfulIconButton
+                          aria-label="Copy the code"
+                          colors={{
+                            background: "#2c2c2c",
+                            backgroundLight: "#2f2f2f",
+                            backgroundRaised: "#222222",
+                            reflection: "rgba(255, 255, 255, 0.3)",
+                            text: "#d1d1d1",
+                          }}
+                          extraClasses="w-8 h-7 md:w-9 md:h-8 aspect-square"
+                          icon={copiedGameCode === code ? "fa:check" : "ion:copy"}
+                          on:click={() => copyGameCode(code)}
+                        />
+                      {/if}
                       {#if $page.data.streamerModeEnabled === true}
                         <PlayfulIconButton
                           colors={{
@@ -255,12 +254,14 @@
                 </td>
                 <td>
                   <div class="rounded-r-lg">
-                    <PlayfulButton
-                      enabled={!isJoining}
-                      extraClasses="text-sm"
-                      on:click={() => join(code)}
-                      size="extra-small">Rejoin</PlayfulButton
-                    >
+                    {#if !archived}
+                      <PlayfulButton
+                        enabled={!isJoining}
+                        extraClasses="text-sm"
+                        on:click={() => join(code)}
+                        size="extra-small">Rejoin</PlayfulButton
+                      >
+                    {/if}
                   </div>
                 </td>
               </tr>
