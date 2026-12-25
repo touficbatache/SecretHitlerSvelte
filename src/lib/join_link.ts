@@ -10,9 +10,13 @@ export function joinPath(code: string): string {
   return `/join/${code}`
 }
 
-/** The link to send to other players. */
+/** Firebase's own address of the live app, and the one to share instead: it opens the same app. */
+const FIREBASE_ORIGIN: string = "https://secret-hitler-test-app.web.app"
+const SHARED_ORIGIN: string = "https://secrethitler.batache.com"
+
+/** The link to send to other players. Anywhere else, on a developer's machine, it stays there. */
 export function joinLink(origin: string, code: string): string {
-  return new URL(joinPath(code), origin).toString()
+  return new URL(joinPath(code), origin === FIREBASE_ORIGIN ? SHARED_ORIGIN : origin).toString()
 }
 
 /** The login page's address for someone who opened a join link signed out. */
