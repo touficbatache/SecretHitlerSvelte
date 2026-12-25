@@ -31,6 +31,8 @@ export interface StoredView {
   specialElectionPlayer?: string
   players: StoredPlayer[]
   pictures?: string[]
+  /** Once the game is over, and only if someone pressed "Play again". */
+  nextGameCode?: string
   electionTracker?: number
   lastSuccessfulPresidentId?: string
   lastSuccessfulChancellorId?: string
@@ -120,6 +122,7 @@ export function gameDataFromView(
     electionTracker: view.electionTracker ?? 0,
     gameType: view.gameType,
     isOwner: view.ownerId === userId,
+    nextGameCode: view.nextGameCode,
     pendingTransition: view.pendingTransition,
     pictures: view.pictures ?? [],
     players: {

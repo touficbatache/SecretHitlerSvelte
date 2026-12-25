@@ -1,5 +1,6 @@
 import { type Browser, expect, type Locator, type Page, test } from "@playwright/test"
 
+import { NEXT_GAME_CODE } from "./fake-api"
 import {
   actionCalls,
   ALICE,
@@ -459,6 +460,129 @@ test("an ending without a new policy opens the end screen at once", async () => 
   await expect(endScreen(alice)).toBeVisible({ timeout: 2000 })
   // No card is missing from the board: the window says why the game ended
   await expect(alice.getByText("Hitler was elected Chancellor")).toBeVisible()
+})
+
+/** A button of the end screen, by its label, which PlayfulButton writes twice. */
+const endButton: (page: Page, label: string) => Locator = (page, label) =>
+  page.getByRole("button", { name: new RegExp(`^${label}( ${label})?$`) })
+
+const finishedGame: () => Record<string, unknown> = () =>
+  gameInProgress({
+    status: "gameEnded",
+    subStatus: "gameEnded_liberal",
+    currentSession: null,
+    policies: { drawPile: "liberal,fascist", board: { liberal: 5, fascist: 2 } },
+  })
+
+/** The codes that `user` sent to an endpoint since the last reset. */
+async function codesSentTo(endpoint: string, user: TestUser): Promise<string[]> {
+  return (await apiCalls())
+    .filter((call) => call.endpoint === endpoint && call.uid === user.uid)
+    .map((call) => call.body.code)
+}
+
+test("alice plays again, then bob joins her in the next lobby", async () => {
+  const code: string = "700061"
+  await bothEnter(code, finishedGame())
+  for (const page of [alice, bob]) await expect(endButton(page, "Play again")).toBeVisible()
+
+  // Alice's request creates the lobby, so she is already in it when the app joins it
+  const lobby: Record<string, unknown> = gameInProgress({
+    status: "waiting",
+    subStatus: null,
+    currentSession: null,
+    startedAt: null,
+    players: [{ id: ALICE.uid, name: "alice" }],
+    connected: { [ALICE.uid]: false },
+  })
+  await db("PUT", `ongoingGames/${NEXT_GAME_CODE}`, lobby)
+  await failApi("joinGame", 409, "ALREADY_IN_GAME", { times: 1 })
+  await endButton(alice, "Play again").click()
+  await alice.waitForURL("**/waitingRoom")
+  await until(async () => (await isConnected(NEXT_GAME_CODE, ALICE.uid)) === true, "alice there")
+  expect(await codesSentTo("playAgain", ALICE)).toEqual([code])
+  expect(await codesSentTo("joinGame", ALICE)).toEqual([NEXT_GAME_CODE])
+
+  // Bob only sees that there is a next game: nothing moves him until he asks
+  await db("PATCH", `ongoingGames/${code}`, { nextGameCode: NEXT_GAME_CODE })
+  await expect(endButton(bob, "Join the next game")).toBeVisible()
+  await expect(endScreen(bob)).toBeVisible()
+  expect(new URL(bob.url()).pathname).toBe("/gameplay")
+  expect(await codesSentTo("playAgain", BOB)).toEqual([])
+
+  // The API puts bob in the lobby when he joins it, with the entry that lets him say he's there
+  await db("PATCH", `ongoingGames/${NEXT_GAME_CODE}`, {
+    [`connected/${BOB.uid}`]: false,
+    players: [
+      { id: ALICE.uid, name: "alice" },
+      { id: BOB.uid, name: "bob" },
+    ],
+  })
+  await endButton(bob, "Join the next game").click()
+  await bob.waitForURL("**/waitingRoom")
+  await until(async () => (await isConnected(NEXT_GAME_CODE, BOB.uid)) === true, "bob there")
+  // The server is asked even though the code is known: that lobby may have been closed
+  expect(await codesSentTo("playAgain", BOB)).toEqual([code])
+  expect(await codesSentTo("joinGame", BOB)).toEqual([NEXT_GAME_CODE])
+})
+
+test("playing again when the next game has started opens that game", async () => {
+  const code: string = "700062"
+  await bothEnter(code, finishedGame())
+  await db(
+    "PUT",
+    `ongoingGames/${NEXT_GAME_CODE}`,
+    gameInProgress({ currentSession: { presidentId: ALICE.uid } }),
+  )
+  await db("PATCH", `ongoingGames/${code}`, { nextGameCode: NEXT_GAME_CODE })
+  await failApi("joinGame", 409, "ALREADY_IN_GAME", { times: 1 })
+  // She passes by the waiting room, which opens the page again for the new game
+  const passedBy: Promise<void> = alice.waitForURL("**/waitingRoom")
+  await endButton(alice, "Join the next game").click()
+  await passedBy
+  await alice.waitForURL("**/gameplay")
+  await expect(endScreen(alice)).toHaveCount(0)
+
+  // So her moves go to the new game
+  await alice.getByText("Choose your Chancellor").waitFor()
+  await choice("bob").click()
+  await endButton(alice, "Nominate").click()
+  await until(async () => (await actionCalls()).length > 0, "the nomination")
+  expect((await actionCalls())[0].body.code).toBe(NEXT_GAME_CODE)
+})
+
+test("a refusal to play again shows on the end screen, and the button works again", async () => {
+  const code: string = "700063"
+  await bothEnter(code, finishedGame())
+  const refusal: Locator = alice.getByRole("alert")
+
+  // Slow enough to see the buttons wait for the answer
+  await failApi("playAgain", 429, "RATE_LIMITED", { times: 1, delayMs: 1500 })
+  await endButton(alice, "Play again").click()
+  await expect(alice.getByRole("button", { name: "Joining..." })).toBeDisabled()
+  await expect(endButton(alice, "Leave")).toBeDisabled()
+  await expect(refusal).toHaveText("Couldn't join the next game: Failure requested by the test")
+  await expect(endScreen(alice)).toBeVisible()
+  await expect(endButton(alice, "Play again")).toBeEnabled()
+  await expect(endButton(alice, "Leave")).toBeEnabled()
+
+  // The lobby exists, but it can't be joined
+  await failApi("joinGame", 409, "GAME_FULL", { times: 1, delayMs: 1500 })
+  await endButton(alice, "Play again").click()
+  await expect(refusal).toHaveCount(0)
+  await expect(refusal).toHaveText("Couldn't join the next game: Failure requested by the test")
+  expect(new URL(alice.url()).pathname).toBe("/gameplay")
+  expect(await alice.evaluate(() => localStorage.getItem("gameCode"))).toBe(code)
+
+  // Someone left that lobby: this time there is room
+  await db(
+    "PUT",
+    `ongoingGames/${NEXT_GAME_CODE}`,
+    gameInProgress({ status: "waiting", subStatus: null, currentSession: null, startedAt: null }),
+  )
+  await endButton(alice, "Play again").click()
+  await alice.waitForURL("**/waitingRoom")
+  expect(await codesSentTo("playAgain", ALICE)).toEqual([code, code, code])
 })
 
 test("a policy peek ignores another game's cached cards and asks the server", async () => {

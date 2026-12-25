@@ -33,6 +33,9 @@ const API_PATH: string = "api"
 /** The code of the game that newGame "creates". The game itself is up to the test. */
 export const NEW_GAME_CODE: string = "700050"
 
+/** The code of the lobby that playAgain answers with. That game too is up to the test. */
+export const NEXT_GAME_CODE: string = "700060"
+
 function uidOf(req: IncomingMessage): string | undefined {
   try {
     const token: string = (req.headers.authorization ?? "").replace("Bearer ", "")
@@ -136,6 +139,8 @@ export function startFakeApi(port: number): Promise<() => Promise<void>> {
         return send(res, 200, publicGames)
       case "newGame":
         return send(res, 200, { code: NEW_GAME_CODE })
+      case "playAgain":
+        return send(res, 200, { code: NEXT_GAME_CODE })
       case "action": {
         const action: { type?: string; targetId?: string } = (body.action ?? {}) as {
           type?: string
