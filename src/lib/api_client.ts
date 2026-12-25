@@ -12,6 +12,7 @@ import {
 } from "$lib/game_action"
 import type { GameVisibility } from "$lib/game_data"
 import { writeGameCode } from "$lib/local_session"
+import type { GameStatus, GameSubStatus } from "$lib/phase"
 
 export interface CodeResponse {
   code: string
@@ -34,10 +35,12 @@ export interface GameInfo {
   code: string
   createdAt: number
   playerCount: number
-  startedAt: number
+  /** Missing until the game starts. */
+  startedAt?: number
   visibility: GameVisibility
-  status: string
-  subStatus: string
+  status: GameStatus
+  /** Missing until the first election. */
+  subStatus?: GameSubStatus
   /**
    * The game was put away and its code freed, so the code may now be another group's game: don't
    * offer to rejoin it. Missing from an API that doesn't archive games.

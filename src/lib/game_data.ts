@@ -9,6 +9,7 @@ import { derived, type Readable, readable } from "svelte/store"
 
 import * as ApiClient from "$lib/api_client"
 import { signedInUserId } from "$lib/firebase"
+import type { GameStatus, GameSubStatus } from "$lib/phase"
 import type { Player } from "$lib/player"
 import { type Connections, gameDataFromView, type StoredView } from "$lib/player_view"
 
@@ -44,8 +45,8 @@ export interface GameData {
   readonly specialElectionPlayer: string | undefined
   readonly startedAt: number | undefined
   readonly visibility: GameVisibility
-  readonly status: string
-  readonly subStatus: string | undefined
+  readonly status: GameStatus
+  readonly subStatus: GameSubStatus | undefined
 }
 
 export interface GameDataPlayers {

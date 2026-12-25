@@ -1,8 +1,9 @@
 import type { GameData } from "$lib/game_data"
+import type { GameSubStatus } from "$lib/phase"
 import type { Player } from "$lib/player"
 
 /** What a player has to do when the game is waiting on them, keyed by sub-status. */
-const TURN_ACTIONS: { [subStatus: string]: string } = {
+const TURN_ACTIONS: { [subStatus in GameSubStatus]?: string } = {
   election_presidentChoosingChancellor: "choose your Chancellor",
   election_voting: "cast your vote",
   legislativeSession_presidentDiscardingPolicy: "discard a policy",
@@ -41,7 +42,7 @@ export function playersToWaitFor(gameData: GameData | undefined): Player[] {
 
 /** "Your turn: …" when the game is waiting on this player, undefined otherwise. */
 export function ownTurnText(gameData: GameData | undefined): string | undefined {
-  const action: string | undefined = TURN_ACTIONS[gameData?.subStatus ?? ""]
+  const action: string | undefined = gameData?.subStatus && TURN_ACTIONS[gameData.subStatus]
   if (action === undefined || !playersToWaitFor(gameData).some((player) => player.self)) {
     return undefined
   }

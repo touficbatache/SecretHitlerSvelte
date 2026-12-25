@@ -1,5 +1,7 @@
+import type { GameSubStatus } from "$lib/phase"
+
 /** What is happening in the game, in the words shown to everyone, keyed by its sub-status. */
-export function statusText(subStatus: string | undefined): string | undefined {
+export function statusText(subStatus: GameSubStatus | undefined): string | undefined {
   switch (subStatus) {
     case "election_presidentChoosingChancellor":
       return "The President is choosing their Chancellor"

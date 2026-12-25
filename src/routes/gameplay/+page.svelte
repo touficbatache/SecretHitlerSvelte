@@ -27,6 +27,7 @@
   import type { GameData } from "$lib/game_data"
   import { winningTeam } from "$lib/game_ending"
   import { executionText, type Moment, pauseMoment, recentEnactment } from "$lib/moments"
+  import type { GameSubStatus } from "$lib/phase"
   import type { Player } from "$lib/player"
   import { statusText } from "$lib/status_text"
   import { createTimers, type Timers } from "$lib/timers"
@@ -40,9 +41,9 @@
   const timers: Timers = createTimers()
 
   let isMinimized: boolean = false
-  let minimizedSubStatus: string | undefined
+  let minimizedSubStatus: GameSubStatus | undefined
 
-  let importantGameStatuses: string[] = [
+  let importantGameStatuses: (GameSubStatus | undefined)[] = [
     "election_voting",
     "presidentialPower_investigateLoyalty",
     "presidentialPower_policyPeek",
@@ -69,8 +70,7 @@
   // Once the execution is done, the President has nothing left to do
   $: ownTurn = executedPlayer === undefined ? ownTurnText($gameData) : undefined
   $: isFascist = $gameData?.players.self?.membership === "fascist"
-  $: isImportant =
-    ownTurn !== undefined || importantGameStatuses.includes($gameData?.subStatus ?? "")
+  $: isImportant = ownTurn !== undefined || importantGameStatuses.includes($gameData?.subStatus)
   $: minimizedText =
     executedPlayer !== undefined
       ? executionText(executedPlayer)

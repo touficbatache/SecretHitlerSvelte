@@ -10,6 +10,7 @@ import {
   pauseMoment,
   recentEnactment,
 } from "$lib/moments"
+import type { GameSubStatus } from "$lib/phase"
 import type { Player } from "$lib/player"
 
 function game(rev: number, liberal: number, fascist: number, extra: object = {}): GameData {
@@ -75,7 +76,7 @@ test("the texts of an enactment", () => {
 })
 
 test.describe("pauseMoment", () => {
-  const paused: (subStatus: string, enactedPolicy?: Policy) => GameData = (
+  const paused: (subStatus: GameSubStatus, enactedPolicy?: Policy) => GameData = (
     subStatus,
     enactedPolicy,
   ) => game(8, 1, 3, { subStatus, currentSession: { enactedPolicy } })
@@ -84,7 +85,7 @@ test.describe("pauseMoment", () => {
     expect(pauseMoment(paused("legislativeSession_sessionEndedWithVeto"))).toEqual({
       text: "The President accepted the veto, no policy was enacted",
     })
-    const enacted: string = "legislativeSession_sessionEndedWithPolicyEnactment"
+    const enacted: GameSubStatus = "legislativeSession_sessionEndedWithPolicyEnactment"
     expect(pauseMoment(paused(enacted, "liberal"))).toEqual({
       text: "A liberal policy was enacted",
       policy: "liberal",

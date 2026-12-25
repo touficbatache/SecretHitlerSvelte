@@ -7,6 +7,7 @@ import type {
   Policy,
   PresidentialPower,
 } from "$lib/game_data"
+import type { GameStatus, GameSubStatus } from "$lib/phase"
 import type { Player, PlayerMembership, PlayerRole, Vote } from "$lib/player"
 
 /** Who is connected, by player id. Players who never opened the game are absent. */
@@ -21,8 +22,8 @@ export interface StoredView {
   rev?: number
   ownerId: string
   visibility: GameVisibility
-  status: string
-  subStatus?: string
+  status: GameStatus
+  subStatus?: GameSubStatus
   gameType?: GameType
   startedAt?: number
   settings?: GameData["settings"]
