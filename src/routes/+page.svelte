@@ -132,13 +132,19 @@
     />
   </div>
 
-  <TwoPaneView class="h-full py-24 md:px-12">
-    <div class="w-full h-full flex items-center px-6" slot="first">
+  <!-- Less space on short phones, or in Safari on most iPhones: both buttons have to fit -->
+  <TwoPaneView
+    class="h-full py-24 md:px-12 [@media(max-width:767px)_and_(max-height:720px)]:pt-14 [@media(max-width:767px)_and_(max-height:720px)]:pb-5"
+  >
+    <div
+      class="w-full h-full flex items-center px-6 [@media(max-width:767px)_and_(max-height:600px)]:px-24"
+      slot="first"
+    >
       <Logo />
     </div>
 
     <div
-      class="w-full h-full flex flex-col justify-end gap-16 md:justify-around md:gap-5 items-center px-10"
+      class="w-full h-full flex flex-col justify-end gap-16 [@media(max-width:767px)_and_(max-height:720px)]:gap-7 md:justify-around md:gap-5 items-center px-10"
       slot="second"
     >
       <div class="w-full flex flex-col gap-0.5">
