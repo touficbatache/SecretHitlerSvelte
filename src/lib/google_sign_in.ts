@@ -1,4 +1,4 @@
-import { type Device, isAppleMobile } from "$lib/install"
+import { type Device, isWindowSilent } from "$lib/install"
 
 /**
  * How to open Google's sign-in: in a window over the app, or as a page that takes the app's place
@@ -20,7 +20,7 @@ export function googleWay(
   isOwnDomain: boolean,
   isWindowBlocked: boolean = false,
 ): GoogleWay {
-  if (isOwnDomain && (isWindowBlocked || (device.isInstalled && isAppleMobile(device)))) {
+  if (isOwnDomain && (isWindowBlocked || isWindowSilent(device))) {
     return "page"
   }
   return isWindowBlocked ? "none" : "window"

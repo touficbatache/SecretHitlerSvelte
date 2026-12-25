@@ -19,6 +19,7 @@
     takenGoogleAccount,
   } from "$lib/firebase"
   import { createGameCheck, type GameCheck } from "$lib/game_check"
+  import { currentDevice, isInsideAnotherApp, isWindowSilent } from "$lib/install"
   import { setSignOutReason } from "$lib/sign_out_reason"
   import { createTimers, type Timers } from "$lib/timers"
   import type { User } from "$lib/user"
@@ -225,7 +226,8 @@
   async function handleReturn() {
     if (document.visibilityState !== "visible") return
     if (step !== "account" && step !== "changeEmail" && step !== "resetSent") return
-    if (doing !== undefined || isCheckingReturn || googleWindow !== undefined) return
+    if (doing !== undefined || isCheckingReturn) return
+    if (googleWindow !== undefined && !isWindowSilent(currentDevice())) return
     isCheckingReturn = true
     try {
       await refreshAccount()
@@ -339,7 +341,8 @@
     </div>
 
     <svelte:fragment slot="buttons">
-      {#if !hasGoogle}
+      <!-- Google refuses to sign anyone in inside a chat app -->
+      {#if !hasGoogle && !isInsideAnotherApp(currentDevice())}
         <GoogleButton enabled={doing === undefined} on:click={openGoogle}>
           {doing === "addGoogle" ? "Adding Google..." : "Add Google"}
         </GoogleButton>

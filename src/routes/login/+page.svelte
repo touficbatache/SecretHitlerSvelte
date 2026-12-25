@@ -50,7 +50,14 @@
   /** The last Google window that was opened, until it is known how it ended. */
   let googleWindow: Promise<void> | undefined
 
+  /** Firebase keeps a failed check of this site for good: only a reload makes it try again. */
+  let isReloadNeeded: boolean = false
+
   async function openGoogle() {
+    if (isReloadNeeded) {
+      window.location.reload()
+      return
+    }
     error = ""
     const isFollowed: () => boolean = () =>
       timers.isAlive() && method === "none" && googleWindow === ownWindow
@@ -62,6 +69,7 @@
       // The auth change listener does the rest (see firebase.ts)
       isSignedIn = true
     } catch (e) {
+      if (authErrorCode(e) === "auth/network-request-failed") isReloadNeeded = true
       if (isFollowed()) showGoogleError(e)
       else logGoogleError(e)
     }
