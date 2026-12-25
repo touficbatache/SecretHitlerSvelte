@@ -4,6 +4,7 @@ import type {
   GameType,
   GameVisibility,
   PendingTransition,
+  Policy,
   PresidentialPower,
 } from "$lib/game_data"
 import type { Player, PlayerMembership, PlayerRole, Vote } from "$lib/player"
@@ -16,6 +17,8 @@ export type Connections = { readonly [playerId: string]: boolean }
  * The database doesn't store empty values, so everything that can be empty can be absent.
  */
 export interface StoredView {
+  /** Raised by 1 with every change the server makes to the game. */
+  rev?: number
   ownerId: string
   visibility: GameVisibility
   status: string
@@ -45,6 +48,8 @@ export interface StoredView {
     hasSucceeded?: boolean
     isVetoRefused?: boolean
     beingInvestigatedPlayerId?: string
+    enactedPolicy?: Policy
+    executedPlayerId?: string
   }
   /** This player's own vote, while the vote is open. */
   ownVote?: boolean
@@ -108,6 +113,8 @@ export function gameDataFromView(
       votes: session.votes,
       hasSucceeded: session.hasSucceeded,
       beingInvestigatedPlayerId: session.beingInvestigatedPlayerId,
+      enactedPolicy: session.enactedPolicy,
+      executedPlayerId: session.executedPlayerId,
       isVetoRefused: session.isVetoRefused,
     },
     electionTracker: view.electionTracker ?? 0,
@@ -141,6 +148,7 @@ export function gameDataFromView(
       discardPileCount: view.policies?.discardPileCount ?? 0,
     },
     presidentialPower: view.presidentialPower,
+    rev: view.rev ?? 0,
     settings: view.settings,
     startedAt: view.startedAt,
     visibility: view.visibility === "public" ? "public" : "private",

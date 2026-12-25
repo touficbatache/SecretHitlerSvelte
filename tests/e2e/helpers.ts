@@ -38,9 +38,16 @@ export async function db(method: string, path: string, body?: unknown): Promise<
   return result
 }
 
-/** Writes the players' views of a game, as the API does (player-views.ts in its repository). */
+/**
+ * Writes the players' views of a game, as the API does (player-views.ts in its repository), with
+ * a revision one higher each time. A move in a test has to be a single write, like the API's.
+ */
 export async function writeViews(code: string): Promise<void> {
   const game: any = await rawDb("GET", `ongoingGames/${code}`)
+  if (game !== null) {
+    game.rev = (game.rev ?? 0) + 1
+    await rawDb("PUT", `ongoingGames/${code}/rev`, game.rev)
+  }
   const views: Record<string, unknown> | null =
     game &&
     Object.fromEntries(game.players.map((player: any) => [player.id, viewOf(game, player.id)]))
@@ -204,6 +211,9 @@ export async function setGamesForSelf(games: unknown[]): Promise<void> {
   await fetch(`${FAKE_API}/__games`, { method: "POST", body: JSON.stringify(games) })
 }
 
+/** The board in words (see boardText), which the page only has for screen readers. */
+export const board: (page: Page) => Locator = (page) => page.locator("[data-rev]")
+
 export async function setPublicGames(games: unknown[]): Promise<void> {
   await fetch(`${FAKE_API}/__publicGames`, { method: "POST", body: JSON.stringify(games) })
 }
@@ -241,6 +251,7 @@ function viewOf(game: any, viewerId: string): Record<string, unknown> {
 
   return {
     schema: 1,
+    rev: game.rev,
     ownerId: game.ownerId,
     visibility: game.visibility,
     gameType: game.gameType,
@@ -281,6 +292,7 @@ function viewOf(game: any, viewerId: string): Record<string, unknown> {
       hasSucceeded: session.hasSucceeded,
       isVetoRefused: session.isVetoRefused,
       beingInvestigatedPlayerId: session.beingInvestigatedPlayerId,
+      enactedPolicy: session.enactedPolicy,
       executedPlayerId: session.executedPlayerId,
     },
     ownVote: isVoteOpen ? session?.votes?.[viewerId] : undefined,

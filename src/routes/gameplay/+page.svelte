@@ -1,17 +1,19 @@
 <script lang="ts">
   import Icon from "@iconify/svelte"
   import { Canvas } from "@threlte/core"
-  import { getContext } from "svelte"
+  import { getContext, onDestroy } from "svelte"
   import type { Readable } from "svelte/store"
   import { v4 as uuidV4 } from "uuid"
 
   import { page } from "$app/stores"
   import * as ApiClient from "$lib/api_client"
+  import { boardText } from "$lib/board"
   import ChancellorPolicyChooseView from "$lib/components/ChancellorPolicyChooseView.svelte"
   import ChooseChancellorView from "$lib/components/ChooseChancellorView.svelte"
   import Decor from "$lib/components/Decor.svelte"
   import GameEnding from "$lib/components/GameEnding.svelte"
   import GameplayScene from "$lib/components/GameplayScene.svelte"
+  import MomentBanner from "$lib/components/MomentBanner.svelte"
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
   import PresidentialPowerExecution from "$lib/components/PresidentialPowerExecution.svelte"
   import PresidentialPowerInvestigation from "$lib/components/PresidentialPowerInvestigation.svelte"
@@ -23,7 +25,15 @@
   import WaitingForReconnect from "$lib/components/WaitingForReconnect.svelte"
   import { type ActionResult, describeFailure, type GameAction } from "$lib/game_action"
   import type { GameData } from "$lib/game_data"
-  import type { PlayerMembership } from "$lib/player"
+  import {
+    type Enactment,
+    enactment,
+    enactmentMoment,
+    executionText,
+    type Moment,
+    pauseMoment,
+  } from "$lib/moments"
+  import type { Player, PlayerMembership } from "$lib/player"
   import { createTimers, type Timers } from "$lib/timers"
   import { ownTurnText, playersToWaitFor } from "$lib/turn"
 
@@ -56,16 +66,50 @@
   $: enactedPolicyCount =
     ($gameData?.policies.board?.liberal ?? 0) + ($gameData?.policies.board?.fascist ?? 0)
 
-  $: ownTurn = ownTurnText($gameData)
+  let executedPlayer: Player | undefined
+  $: executedPlayer = $gameData?.players.all.find(
+    (player) => player.id === $gameData?.currentSession?.executedPlayerId,
+  )
+
+  // Once the execution is done, the President has nothing left to do
+  $: ownTurn = executedPlayer === undefined ? ownTurnText($gameData) : undefined
   $: isFascist = $gameData?.players.self.membership === "fascist"
   $: isImportant =
     ownTurn !== undefined || importantGameStatuses.includes($gameData?.subStatus ?? "")
-  $: minimizedText = ownTurn ?? statusText($gameData?.subStatus)
+  $: minimizedText =
+    executedPlayer !== undefined
+      ? executionText(executedPlayer)
+      : ownTurn ?? statusText($gameData?.subStatus)
 
   function minimize() {
     minimizedSubStatus = $gameData?.subStatus
     isMinimized = true
   }
+
+  /** How long the banner says that a policy was enacted, over the window that comes with it. */
+  const ENACTMENT_MS: number = 3000
+
+  // A pause without a window shows its line until it ends. A policy enacted along with the next
+  // window (a power to use, or a new election after chaos) only shows for a moment.
+  $: pause = pauseMoment($gameData)
+  let enacted: Moment | undefined
+  let previousGame: GameData | undefined
+
+  // Subscribed rather than reactive, to see every state: reactive code only sees the last one of
+  // those that arrive together
+  onDestroy(
+    gameData.subscribe((game) => {
+      const news: Enactment | undefined = enactment(previousGame, game)
+      previousGame = game
+      if (news === undefined || pauseMoment(game) !== undefined) return
+
+      const moment: Moment = enactmentMoment(news)
+      enacted = moment
+      timers.setTimeout(() => {
+        if (enacted === moment) enacted = undefined
+      }, ENACTMENT_MS)
+    }),
+  )
 
   /** A move the server didn't take, kept so the player can send it again. */
   interface FailedMove {
@@ -287,6 +331,7 @@
     />
 
     <PresidentialPowerExecution
+      {executedPlayer}
       pauseEndsAt={$gameData?.pendingTransition?.at}
       on:click={({ detail }) => play({ type: "usePower", targetId: detail })}
       on:minimize={minimize}
@@ -326,14 +371,25 @@
 
   <WaitingForReconnect players={playersToWaitFor($gameData)} />
 
-  <!-- Over the windows: what happened to the player's own move -->
-  {#if failedMove !== undefined}
-    <div
-      class="pointer-events-none absolute inset-x-6 top-36 md:top-20 z-max flex justify-center"
-      role="alert"
+  <!-- The board above is a picture: the same for screen readers, and for the tests -->
+  {#if $gameData !== undefined}
+    <p
+      class="sr-only"
+      data-phase={$gameData.subStatus ?? $gameData.status}
+      data-rev={$gameData.rev}
     >
+      {boardText($gameData.policies.board, $gameData.electionTracker)}
+    </p>
+  {/if}
+
+  <!-- Over the windows: what happened to the player's own move, then in the game -->
+  <div
+    class="pointer-events-none absolute inset-x-6 top-36 md:top-20 z-max flex flex-col items-center gap-3"
+  >
+    {#if failedMove !== undefined}
       <div
         class="pointer-events-auto flex flex-wrap justify-center items-center gap-x-4 gap-y-2 px-4 py-2 shadow-frame bg-[#141414] border-2 border-[#B71C1C] rounded-lg"
+        role="alert"
       >
         <span class="flex items-center gap-3">
           <Icon class="text-xl shrink-0" icon="fa:warning" />
@@ -353,18 +409,23 @@
           </button>
         </span>
       </div>
-    </div>
-  {:else if sendingText !== undefined}
-    <div
-      class="pointer-events-none absolute inset-x-6 top-36 md:top-20 z-max flex justify-center"
-      role="status"
-    >
+    {:else if sendingText !== undefined}
       <div
         class="flex items-center gap-3 px-4 py-2 shadow-frame bg-[#141414] border-2 border-sh-yellow-500 rounded-lg"
+        role="status"
       >
         <Icon class="text-xl animate-[rotator_1.4s_step-end_infinite]" icon="fa:spinner" />
         <span>{sendingText}</span>
       </div>
+    {/if}
+    <!-- Below that message on a phone, where the player's choices are lower. On a large screen above
+         it, clear of the window's titles -->
+    <div class="md:absolute md:bottom-full md:pb-3">
+      {#if pause !== undefined}
+        <MomentBanner moment={pause} until={$gameData?.pendingTransition?.at} />
+      {:else if enacted !== undefined && !hasGameEnded}
+        <MomentBanner moment={enacted} />
+      {/if}
     </div>
-  {/if}
+  </div>
 </Decor>

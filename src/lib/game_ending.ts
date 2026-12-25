@@ -1,8 +1,6 @@
+import { FASCIST_POLICIES_TO_WIN, LIBERAL_POLICIES_TO_WIN } from "$lib/board"
 import type { GameDataPolicies } from "$lib/game_data"
 import type { PlayerMembership } from "$lib/player"
-
-const LIBERAL_POLICIES_TO_WIN: number = 5
-const FASCIST_POLICIES_TO_WIN: number = 6
 
 /**
  * Why the game ended, for the ending window. Each team can only win in two ways: by filling its
