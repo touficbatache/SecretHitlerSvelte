@@ -57,11 +57,11 @@ jobs:
     # Playwright 1.56 can't install Chromium on Ubuntu 26.04, which ubuntu-latest now is
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    # Split over several machines, because the tests of one machine run one at a time
+    # Split evenly over several machines ("fully parallel"): on each, tests run one at a time
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, 5]
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v4
 
@@ -93,7 +93,7 @@ jobs:
       - name: End-to-end tests
         run: >
           firebase emulators:exec --config tests/e2e/firebase.json --only auth,database
-          --project demo-shtest "npx playwright test --shard=${{ matrix.part }}/5"
+          --project demo-shtest "npx playwright test --fully-parallel --shard=${{ matrix.part }}/8"
 
       - name: Upload the Playwright report
         if: failure()
