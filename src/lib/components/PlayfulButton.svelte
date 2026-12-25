@@ -2,7 +2,7 @@
   import Icon from "@iconify/svelte"
   import { createEventDispatcher, type EventDispatcher } from "svelte"
 
-  import type { PlayfulButtonColors } from "$lib/buttons"
+  import { ORANGE_BUTTON, type PlayfulButtonColors } from "$lib/buttons"
 
   export let btn: HTMLButtonElement | undefined = undefined
   export let colors: PlayfulButtonColors | undefined = undefined
@@ -11,13 +11,7 @@
   export let icon: string | undefined = undefined
   export let size: "extra-small" | "small" | "normal" = "normal"
 
-  const defaultColors: Required<PlayfulButtonColors> = {
-    background: "#ea6148",
-    backgroundLight: "#ef664a",
-    backgroundRaised: "#bb612b",
-    reflection: "rgba(255, 255, 255, 0.75)",
-    text: "#fbe1c0",
-  }
+  const defaultColors: Required<PlayfulButtonColors> = ORANGE_BUTTON
   const dispatch: EventDispatcher<{ click: null }> = createEventDispatcher<{ click: null }>()
 </script>
 

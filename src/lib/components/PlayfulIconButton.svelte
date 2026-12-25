@@ -1,7 +1,7 @@
 <script lang="ts">
   import Icon from "@iconify/svelte"
 
-  import type { PlayfulButtonColors } from "$lib/buttons"
+  import { ORANGE_BUTTON, type PlayfulButtonColors } from "$lib/buttons"
 
   export let btn: HTMLButtonElement | undefined = undefined
   export let colors: PlayfulButtonColors | undefined = undefined
@@ -10,13 +10,7 @@
   export let icon: string
   export let iconClasses: string | undefined = undefined
 
-  const defaultColors: Required<PlayfulButtonColors> = {
-    background: "#ea6148",
-    backgroundLight: "#ef664a",
-    backgroundRaised: "#bb612b",
-    reflection: "rgba(255, 255, 255, 0.75)",
-    text: "#fbe1c0",
-  }
+  const defaultColors: Required<PlayfulButtonColors> = ORANGE_BUTTON
 </script>
 
 <button

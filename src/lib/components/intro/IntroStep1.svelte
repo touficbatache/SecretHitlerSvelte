@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Player } from "$lib/player"
+  import { portraitClass } from "$lib/role_art"
 
   export let player: Player | undefined
 </script>
@@ -12,17 +13,9 @@
 
   <div class="w-full md:w-48 px-16 md:p-0">
     <div
-      class="w-full aspect-square bg-player-hitler bg-contain bg-center rounded-full border-[6px] border-sh-beige"
-      class:bg-player-fascist-frog={player?.assetReference === "fascist_frog"}
-      class:bg-player-fascist-lizard={player?.assetReference === "fascist_lizard"}
-      class:bg-player-fascist-snake={player?.assetReference === "fascist_snake"}
-      class:bg-player-hitler={player?.assetReference === "hitler"}
-      class:bg-player-liberal-1={player?.assetReference === "liberal_1"}
-      class:bg-player-liberal-2={player?.assetReference === "liberal_2"}
-      class:bg-player-liberal-3={player?.assetReference === "liberal_3"}
-      class:bg-player-liberal-4={player?.assetReference === "liberal_4"}
-      class:bg-player-liberal-5={player?.assetReference === "liberal_5"}
-      class:bg-player-liberal-6={player?.assetReference === "liberal_6"}
+      class="w-full aspect-square bg-contain bg-center rounded-full border-[6px] border-sh-beige {portraitClass(
+        player?.assetReference,
+      )}"
     />
   </div>
 </div>
