@@ -31,6 +31,9 @@
 
   export let hideConnectionIssue: boolean = false
 
+  /// This player can be picked: they behave as a button, also from the keyboard
+  export let selectable: boolean = false
+
   let ballot: BallotFace | undefined
   $: ballot = hideVotes ? undefined : ballotFace(player?.vote?.())
 
@@ -43,14 +46,17 @@
   }
 </script>
 
+<!-- The tab stop comes with the button role, which the check of tab stops can't see -->
+<!-- svelte-ignore a11y-no-noninteractive-tabindex -->
 <div
   class="flex flex-col items-center cursor-default"
   class:opacity-30={player?.isDummy || player?.isExecuted}
+  data-player
   data-executed={player?.isExecuted || undefined}
-  role="button"
-  tabindex="0"
+  role={selectable ? "button" : undefined}
+  tabindex={selectable ? 0 : undefined}
   on:click
-  on:keydown={onKeyDown}
+  on:keydown={selectable ? onKeyDown : undefined}
 >
   <div class="relative w-full aspect-square">
     <div

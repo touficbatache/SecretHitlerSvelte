@@ -569,7 +569,7 @@ function recordShownRevisions(): void {
         // The phone's and the large screen's layouts are both in the page, one of them hidden
         .filter((el) => el.closest(".z-max") === null && el.getClientRects().length > 0)
         .map((el) => [
-          el.closest('[role="button"]')?.querySelector(":scope > span")?.textContent ?? "?",
+          el.closest("[data-player]")?.querySelector(":scope > span")?.textContent ?? "?",
           el.getAttribute(attribute) ?? "",
         ]),
     )

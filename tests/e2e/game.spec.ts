@@ -947,7 +947,9 @@ test("ballots show who has voted, and only show how once the vote has ended", as
     name: string,
     expected: { ja?: number; nein?: number; back?: number },
   ): Promise<void> {
-    const player: Locator = page.locator('div[role="button"]:visible').filter({ hasText: name })
+    const player: Locator = page
+      .locator("div:visible:has(> .aspect-square [data-ballot])")
+      .filter({ hasText: name })
     for (const face of ["ja", "nein", "back"] as const) {
       await expect(
         player.locator(`[data-ballot="${face}"]`),

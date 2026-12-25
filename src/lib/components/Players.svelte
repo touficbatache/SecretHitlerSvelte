@@ -32,6 +32,9 @@
 
   export let hideConnectionIssues: boolean = false
 
+  /// These players can be picked. Without it, they can't be picked from the keyboard.
+  export let selectable: boolean = false
+
   $: renderedPlayers = [
     ...(players ?? []),
     ...(fillRemaining
@@ -73,6 +76,7 @@
         {hideVotes}
         highlight={highlight || highlightPlayer === player.id}
         on:click={() => dispatch("click", player)}
+        {selectable}
         showRole={showRoles?.includes(player.id) ?? false}
       />
     {/each}
