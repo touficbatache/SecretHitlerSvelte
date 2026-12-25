@@ -177,8 +177,12 @@
   }
 
   async function followSignIn({ uid, phoneNumber }: User) {
-    // Merged meanwhile in another tab: this is the player's own account, which has the email
-    if (uid === user.uid) return addEmail({ isUnsure: true })
+    // Merged meanwhile in another tab: this is the player's own account, which has the email. That
+    // merge ended the session of this tab, which this new one replaces.
+    if (uid === user.uid) {
+      await other.useInApp()
+      return addEmail({ isUnsure: true })
+    }
     if (phoneNumber !== "") {
       step = "phoneQuestion"
     } else {
