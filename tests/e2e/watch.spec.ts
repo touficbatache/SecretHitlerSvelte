@@ -6,9 +6,11 @@ import {
   db,
   gameInProgress,
   isConnected,
+  isNewLook,
   resetApi,
   SAM,
   setPublicGames,
+  shownBallots,
   signIn,
 } from "./helpers"
 
@@ -16,7 +18,7 @@ import {
  * Watching a public game, as someone who isn't a player of it.
  */
 
-test.describe.configure({ mode: "serial" })
+test.describe.configure({ mode: "default" })
 
 const CODE: string = "700070"
 const NOT_OPEN: string = "This game isn't open to spectators"
@@ -32,9 +34,13 @@ test.beforeEach(async () => {
   await resetApi()
 })
 
-/** Every picture that tells a player's role. */
+/** Every picture that tells a player's role. The new look's head for an unknown player doesn't. */
 const rolePictures: (page: Page) => Locator = (page) =>
-  page.locator('[class*="bg-player-"]:visible, [class*="bg-card-role-hitler"]:visible')
+  isNewLook
+    ? page
+        .locator('img[src*="portrait-"]:not([src*="portrait-neutral"]):visible')
+        .or(page.getByLabel(/^Secret role/))
+    : page.locator('[class*="bg-player-"]:visible, [class*="bg-card-role-hitler"]:visible')
 
 test("the Watch button opens a public game, and shows a vote and a policy without any role", async () => {
   await db("PUT", `ongoingGames/${CODE}`, gameInProgress({ visibility: "public" }))
@@ -60,8 +66,8 @@ test("the Watch button opens a public game, and shows a vote and a policy withou
   })
   await expect(sam.getByText("A vote is taking place")).toBeVisible()
   // Dave has voted, and only the back of the ballot shows
-  await expect(sam.locator('[data-ballot="back"]:visible')).toHaveCount(1)
-  await expect(sam.locator('[data-ballot="ja"], [data-ballot="nein"]')).toHaveCount(0)
+  await expect(shownBallots(sam, "back").filter({ visible: true })).toHaveCount(1)
+  for (const side of ["ja", "nein"] as const) await expect(shownBallots(sam, side)).toHaveCount(0)
   await expect(sam.getByRole("button", { name: "Vote" })).toHaveCount(0)
 
   await db("PATCH", `ongoingGames/${CODE}`, {
@@ -75,8 +81,8 @@ test("the Watch button opens a public game, and shows a vote and a policy withou
     },
   })
   await expect(sam.getByText("The Government has succeeded")).toBeVisible()
-  await expect(sam.locator('[data-ballot="ja"]:visible')).toHaveCount(4)
-  await expect(sam.locator('[data-ballot="nein"]:visible')).toHaveCount(1)
+  await expect(shownBallots(sam, "ja").filter({ visible: true })).toHaveCount(4)
+  await expect(shownBallots(sam, "nein").filter({ visible: true })).toHaveCount(1)
 
   await db("PATCH", `ongoingGames/${CODE}`, {
     status: "legislativeSession",
@@ -137,7 +143,8 @@ test("the end shows every role, without Play again, and leaving keeps the specta
   })
   await expect(sam.getByText("won the game")).toBeVisible()
   await expect(sam.getByText("Six fascist policies were enacted")).toBeVisible()
-  await expect(sam.locator('.z-max [class*="bg-player-"]')).toHaveCount(5)
+  const roles: string = isNewLook ? 'img[src*="portrait-"]' : '[class*="bg-player-"]'
+  await expect(sam.locator(`.z-max ${roles}`)).toHaveCount(5)
   await expect(sam.getByRole("button", { name: /Play again|Join the next game/ })).toHaveCount(0)
 
   await sam.getByRole("button", { name: "See the board" }).click()

@@ -15,6 +15,7 @@
     "link": "cp example.firebaserc .firebaserc && cp example.env .env.prod && cp example.env .env.dev && cp example.env .env && ed -s .firebaserc <<ED_COMMANDS\n,s/FIREBASEPROJECT/${npm_config_project}/g\nw\nED_COMMANDS",
     "test": "playwright test -c playwright.unit.config.ts",
     "test:e2e": "firebase emulators:exec --config tests/e2e/firebase.json --only auth,database --project demo-shtest \"playwright test\"",
+    "test:e2e:new": "DESIGN=new npm run test:e2e",
     "test:full": "DATABASE_URL=https://demo-shfull-default-rtdb.firebaseio.com firebase emulators:exec --config \"${SERVER_DIR:-../SecretHitlerFirebase}/firebase.json\" --only auth,database,functions --project demo-shfull \"playwright test -c playwright.full.config.ts\""
   },
   "dependencies": {

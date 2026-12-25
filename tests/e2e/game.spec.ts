@@ -5,23 +5,34 @@ import {
   actionCalls,
   ALICE,
   apiCalls,
+  ballotsIn,
+  ballotToPick,
   board,
   BOB,
   db,
   enterGame,
+  executedPlayers,
   expectBannerText,
   failApi,
   FAKE_API_PORT,
+  gameInfo,
   gameInProgress,
   isConnected,
+  isNewLook,
+  openMenu,
+  pickingPlace,
   pinBoxes,
+  playerToPick,
+  problem,
   rawDb,
   reconnectBanner,
   recordValues,
   resetApi,
   setGamesForSelf,
+  shownBallots,
   signIn,
   sleep,
+  streamerMode,
   type TestUser,
   until,
   writeViews,
@@ -116,7 +127,12 @@ test("a vote only waits for the offline players who haven't voted", async () => 
   const code: string = "700002"
   await db("PATCH", `ongoingGames/${code}`, {
     subStatus: "election_voting",
-    currentSession: { presidentId: "carol", chancellorId: "dave", votes: { carol: true } },
+    currentSession: {
+      presidentId: "carol",
+      chancellorId: "dave",
+      // The new look has one line of text: it tells a player to vote before saying who is offline
+      votes: { carol: true, ...(isNewLook ? { [BOB.uid]: true } : {}) },
+    },
     connected: { [ALICE.uid]: true, [BOB.uid]: true, carol: false, dave: false, eve: true },
   })
   await expectBannerText(bob, "Waiting for dave to reconnect…")
@@ -142,7 +158,42 @@ test("'Leave for now' makes the others wait, and rejoining ends the wait", async
   await expect(reconnectBanner(bob)).toHaveCount(0, { timeout: 3000 })
 })
 
+test("in the new look, minimizing lasts one phase too, and never hides the end screen", async () => {
+  test.skip(!isNewLook, "the next test, in today's look")
+  // Only the windows about the policies can be minimized: nothing hides a nomination or a vote
+  const code: string = "700003"
+  const session: Record<string, unknown> = {
+    presidentId: ALICE.uid,
+    chancellorId: BOB.uid,
+    hasSucceeded: true,
+  }
+  await db(
+    "PUT",
+    `ongoingGames/${code}`,
+    gameInProgress({
+      status: "legislativeSession",
+      subStatus: "legislativeSession_presidentDiscardingPolicy",
+      currentSession: { ...session, presidentPolicies: "liberal,fascist,fascist" },
+    }),
+  )
+  await enterGame(alice, code, "/gameplay")
+  await alice.getByRole("button", { name: "Minimize" }).click()
+  await alice.getByRole("button", { name: "Your turn: discard a policy" }).waitFor()
+
+  await db("PATCH", `ongoingGames/${code}`, {
+    subStatus: "legislativeSession_chancellorDiscardingPolicy",
+    currentSession: { ...session, chancellorPolicies: "liberal,fascist" },
+  })
+  // The next window opens by itself: minimizing only lasted for the previous phase
+  await alice.getByRole("button", { name: "Minimize" }).click()
+  await alice.getByRole("button", { name: "The Chancellor is discarding a policy" }).waitFor()
+
+  await db("PATCH", `ongoingGames/${code}`, { status: "gameEnded", subStatus: "gameEnded_liberal" })
+  await expect(alice.getByText("won the game").first()).toBeVisible({ timeout: 5000 })
+})
+
 test("minimizing lasts one phase, shows whose turn it is, and never hides the end screen", async () => {
+  test.skip(isNewLook, "the test before, in the new look")
   const code: string = "700003"
   await db(
     "PUT",
@@ -181,8 +232,12 @@ test("an executed player who minimized still sees the end screen", async () => {
     }),
   )
   await enterGame(alice, code, "/gameplay")
-  await alice.getByRole("button", { name: "Minimize" }).click()
-  await alice.getByRole("button", { name: "The President is executing a player" }).waitFor()
+  // The new look shows it next to the board, not over it
+  if (isNewLook) await pickingPlace(alice, "The President is executing a player").waitFor()
+  else {
+    await alice.getByRole("button", { name: "Minimize" }).click()
+    await alice.getByRole("button", { name: "The President is executing a player" }).waitFor()
+  }
 
   await db("PATCH", `ongoingGames/${code}/players/0`, { isExecuted: true })
   await db("PATCH", `ongoingGames/${code}`, { status: "gameEnded", subStatus: "gameEnded_fascist" })
@@ -370,9 +425,12 @@ test("both screens name the player who was executed, for as long as the pause la
   })
   for (const page of [alice, bob]) {
     await expect(page.getByText("eve was executed")).toBeVisible()
-    // Still in the window, dimmed
-    await expect(page.locator(".z-max .opacity-30").filter({ hasText: "eve" })).toHaveCount(1)
+    // Still in the window, dimmed. In the new look, there is no window: a cross in the players' list
+    const executed: Locator = isNewLook ? executedPlayers(page) : page.locator(".z-max .opacity-30")
+    await expect(executed).toHaveCount(1)
+    await expect(executed).toHaveText(/eve/)
   }
+  if (isNewLook) return
   await alice.getByRole("button", { name: "Minimize" }).click()
   await expect(alice.getByRole("button", { name: "eve was executed" })).toBeVisible()
 })
@@ -405,7 +463,9 @@ test("a policy without a power, and an accepted veto, each say so during the pau
   // Once, with the countdown to the next election in its last seconds
   for (const page of [alice, bob]) {
     await expect(moment(page)).toHaveText(/^\s*A liberal policy was enacted/)
-    await expect(moment(page).getByRole("timer")).toHaveText(/[123]/, { timeout: 15_000 })
+    // The new look has it next to what happens now, for every pause
+    const place: Locator | Page = isNewLook ? page : moment(page)
+    await expect(place.getByRole("timer")).toHaveText(/[123]/, { timeout: 15_000 })
   }
 
   // The next election, and then a government that asks for a veto
@@ -421,7 +481,8 @@ test("a policy without a power, and an accepted veto, each say so during the pau
     subStatus: "legislativeSession_chancellorSeekingVeto",
     policies: policies(2),
   })
-  await alice.getByText("The Chancellor is seeking a Veto").waitFor()
+  // The new look also has it behind the window
+  await alice.getByText("The Chancellor is seeking a Veto").last().waitFor()
   await db("PATCH", `ongoingGames/${code}`, {
     subStatus: "legislativeSession_sessionEndedWithVeto",
     electionTracker: 1,
@@ -440,7 +501,9 @@ test("a policy without a power, and an accepted veto, each say so during the pau
 test("the policy pictures load with the board, and one that fails doesn't stop the game when its card comes", async () => {
   const code: string = "700062"
   const requested: Set<string> = new Set()
-  await alice.route("**/policy_*.png", (route) => {
+  // The new look only asks for a card's picture when the card comes
+  const pictures: string = isNewLook ? "**/boards/card-*.svg*" : "**/policy_*.png"
+  await alice.route(pictures, (route) => {
     requested.add(new URL(route.request().url()).pathname)
     return route.abort()
   })
@@ -454,11 +517,12 @@ test("the policy pictures load with the board, and one that fails doesn't stop t
     }),
   )
   // Nothing shows a policy yet
-  await expect
-    .poll(() => [...requested], { timeout: 15_000 })
-    .toEqual(expect.arrayContaining(["/policy_fascist.png", "/policy_liberal.png"]))
-
-  await alice.unroute("**/policy_*.png")
+  if (!isNewLook) {
+    await expect
+      .poll(() => [...requested], { timeout: 15_000 })
+      .toEqual(expect.arrayContaining(["/policy_fascist.png", "/policy_liberal.png"]))
+    await alice.unroute(pictures)
+  }
   await db("PATCH", `ongoingGames/${code}`, {
     subStatus: "election_presidentChoosingChancellor",
     electionTracker: 0,
@@ -472,6 +536,7 @@ test("the policy pictures load with the board, and one that fails doesn't stop t
   await expect(board(alice)).toHaveText(
     "Liberal policies 0 of 5, fascist policies 1 of 6, failed governments 0 of 3",
   )
+  if (isNewLook) await alice.unroute(pictures)
 })
 
 test("an ending without a new policy opens the end screen at once", async () => {
@@ -591,7 +656,7 @@ test("playing again when the next game has started opens that game", async () =>
 test("a refusal to play again shows on the end screen, and the button works again", async () => {
   const code: string = "700063"
   await bothEnter(code, finishedGame())
-  const refusal: Locator = alice.getByRole("alert")
+  const refusal: Locator = problem(alice)
 
   // Slow enough to see the buttons wait for the answer
   await failApi("playAgain", 429, "RATE_LIMITED", { times: 1, delayMs: 1500 })
@@ -669,7 +734,7 @@ async function voteJa(code: string): Promise<void> {
     }),
   )
   await enterGame(alice, code, "/gameplay")
-  await alice.locator("button:has(.bg-card-ballot-ja)").click()
+  await ballotToPick(alice, "ja").click()
   await voteButton().click()
   await until(async () => (await actionCalls()).length > 0, "the vote")
 }
@@ -678,7 +743,7 @@ async function voteJa(code: string): Promise<void> {
 const voteButton: () => Locator = () => alice.getByRole("button", { name: /^Vote( Vote)?$/ })
 
 /** The message about the player's own move that failed. */
-const failedMove: () => Locator = () => alice.getByRole("alert")
+const failedMove: () => Locator = () => problem(alice)
 const tryAgain: () => Locator = () =>
   alice.getByRole("button", { name: /^Try again( Try again)?$/ })
 
@@ -686,9 +751,9 @@ const tryAgain: () => Locator = () =>
 const apiEndpoint: (endpoint: string) => (url: URL) => boolean = (endpoint) => (url) =>
   url.port === String(FAKE_API_PORT) && url.pathname.endsWith(`/${endpoint}`)
 
-/** A player in the open window's list of players to choose from. */
+/** A player to choose, for whatever the President is asked. */
 const choice: (name: string) => Locator = (name) =>
-  alice.locator(".z-max").getByRole("button").filter({ hasText: name })
+  playerToPick(isNewLook ? alice.locator("body") : alice.locator(".z-max"), name)
 
 test("a vote is sent to /action as alice, with an id", async () => {
   await voteJa("700008")
@@ -718,7 +783,8 @@ test("a vote that finds the game busy is retried with the same id, then shown as
   expect(new Set(failed.map((call) => call.body.actionId)).size).toBe(1)
 
   // The window is still there with the ballot selected, and the vote can be sent again
-  await expect(alice.locator("button:has(.bg-card-ballot-ja)")).toHaveClass(/border-white/)
+  if (isNewLook) await expect(ballotToPick(alice, "ja")).toHaveAttribute("aria-pressed", "true")
+  else await expect(ballotToPick(alice, "ja")).toHaveClass(/border-white/)
   await expect(voteButton()).toBeEnabled()
 
   await resetApi()
@@ -797,8 +863,10 @@ test("a nomination that fails keeps its window open with the choice selected, an
   // Nominated again from the window, then minimized before the answer: the window comes back
   await nominate.click()
   await expect(failedMove()).toHaveCount(0)
-  await alice.getByRole("button", { name: "Minimize" }).click()
-  await expect(alice.getByText("Choose your Chancellor", { exact: true })).toHaveCount(0)
+  if (!isNewLook) {
+    await alice.getByRole("button", { name: "Minimize" }).click()
+    await expect(alice.getByText("Choose your Chancellor", { exact: true })).toHaveCount(0)
+  }
   await expect(failedMove()).toHaveText(/The game is paused for a moment\. Try again shortly\./)
   await expect(alice.getByText("Choose your Chancellor", { exact: true })).toBeVisible()
 
@@ -941,6 +1009,10 @@ test("ballots show who has voted, and only show how once the vote has ended", as
   await alice.getByText("Waiting for all votes...").waitFor()
   await bob.getByRole("button", { name: /^Vote( Vote)?$/ }).waitFor()
 
+  // In today's look, each player is drawn twice: in the player list (or as oneself), and in the
+  // "Votes" list. The new look only has the first one
+  const drawn: number = isNewLook ? 1 : 2
+
   /** How often each side of a player's ballot is drawn, wherever the page shows that player. */
   async function expectBallots(
     page: Page,
@@ -950,9 +1022,10 @@ test("ballots show who has voted, and only show how once the vote has ended", as
     const player: Locator = page
       .locator("div:visible:has(> .aspect-square [data-ballot])")
       .filter({ hasText: name })
+    const seat: Locator = page.getByRole("listitem").filter({ hasText: name })
     for (const face of ["ja", "nein", "back"] as const) {
       await expect(
-        player.locator(`[data-ballot="${face}"]`),
+        isNewLook ? ballotsIn(seat, face) : player.locator(`[data-ballot="${face}"]`),
         `${name}'s ballot showing "${face}"`,
       ).toHaveCount(expected[face] ?? 0)
     }
@@ -962,22 +1035,24 @@ test("ballots show who has voted, and only show how once the vote has ended", as
     page.locator(`.z-max .bg-card-ballot-${picture}`)
 
   // Alice's player list and her "Votes" list show carol's and dave's ballots face down
-  await expectBallots(alice, "carol", { back: 2 })
-  await expectBallots(alice, "dave", { back: 2 })
+  await expectBallots(alice, "carol", { back: drawn })
+  await expectBallots(alice, "dave", { back: drawn })
   await expectBallots(alice, "bob", {})
   await expectBallots(alice, "eve", {})
   // Her own ballot is face up for her, on her picture and in the "Votes" list
-  await expectBallots(alice, "alice", { ja: 2 })
-  await expect(inVotesList(alice, "backcover")).toHaveCount(2)
-  await expect(inVotesList(alice, "ja")).toHaveCount(1)
-  await expect(inVotesList(alice, "nein")).toHaveCount(0)
+  await expectBallots(alice, "alice", { ja: drawn })
+  if (!isNewLook) {
+    await expect(inVotesList(alice, "backcover")).toHaveCount(2)
+    await expect(inVotesList(alice, "ja")).toHaveCount(1)
+    await expect(inVotesList(alice, "nein")).toHaveCount(0)
+  }
   // Dave's Nein is nowhere in her page, drawn or not
-  await expect(alice.locator('[data-ballot="nein"]')).toHaveCount(0)
+  await expect(shownBallots(alice, "nein")).toHaveCount(0)
 
   // Bob's player list shows that alice, carol and dave have voted, and no vote at all
   for (const name of ["alice", "carol", "dave"]) await expectBallots(bob, name, { back: 1 })
   await expectBallots(bob, "eve", {})
-  await expect(bob.locator('[data-ballot="ja"], [data-ballot="nein"]')).toHaveCount(0)
+  for (const side of ["ja", "nein"] as const) await expect(shownBallots(bob, side)).toHaveCount(0)
 
   // The last votes are in: the server ends the vote, and every ballot is turned over
   await db("PATCH", `ongoingGames/${code}`, {
@@ -990,12 +1065,13 @@ test("ballots show who has voted, and only show how once the vote has ended", as
   })
   for (const page of [alice, bob]) {
     await expect(page.getByText("The Government has succeeded")).toBeVisible()
-    // Each player is drawn twice: in the player list (or as oneself), and in the "Votes" list
-    for (const name of ["alice", "bob", "carol"]) await expectBallots(page, name, { ja: 2 })
-    for (const name of ["dave", "eve"]) await expectBallots(page, name, { nein: 2 })
-    await expect(inVotesList(page, "ja")).toHaveCount(3)
-    await expect(inVotesList(page, "nein")).toHaveCount(2)
-    await expect(page.locator('[data-ballot="back"]')).toHaveCount(0)
+    for (const name of ["alice", "bob", "carol"]) await expectBallots(page, name, { ja: drawn })
+    for (const name of ["dave", "eve"]) await expectBallots(page, name, { nein: drawn })
+    if (!isNewLook) {
+      await expect(inVotesList(page, "ja")).toHaveCount(3)
+      await expect(inVotesList(page, "nein")).toHaveCount(2)
+    }
+    await expect(shownBallots(page, "back")).toHaveCount(0)
   }
 
   // The result on screen is the server's: here it differs from what counting the 3 Ja would give
@@ -1058,31 +1134,39 @@ test("Game info lists each team's pictures in a fixed order, the executed like t
   await enterGame(alice, code, "/gameplay")
   await alice.getByText("The President is choosing their Chancellor").waitFor()
   // The player list shows that eve was executed: that much is public
-  await expect(alice.locator(".opacity-30:visible").filter({ hasText: "eve" })).toHaveCount(1)
+  await expect(executedPlayers(alice)).toHaveCount(1)
+  await expect(executedPlayers(alice)).toHaveText(/eve/)
 
-  await alice.locator('button[title="Game info"]:visible').click()
+  await gameInfo(alice).click()
   const info: Locator = alice.locator(".z-max").filter({ hasText: "Game info" })
-  await expect(info.getByText("2 fascists")).toBeVisible()
-  await expect(info.getByText("3 liberals")).toBeVisible()
+  for (const team of ["2 fascists", "3 liberals"]) {
+    const count: Locator = isNewLook
+      ? info.getByRole("img", { name: team, exact: true })
+      : info.getByText(team)
+    await expect(count).toBeVisible()
+  }
 
+  const faces: Locator = info.locator(isNewLook ? 'img[src*="portrait-"]' : '[class*="bg-player-"]')
+  /** "liberal-1", from the class of the picture in today's look, and from its file in the new one. */
   const pictures: () => Promise<string[]> = () =>
-    info
-      .locator('[class*="bg-player-"]')
-      .evaluateAll((elements) =>
-        elements.map(
-          (element) => [...element.classList].find((name) => name.startsWith("bg-player-")) ?? "",
-        ),
-      )
-  const inPictureOrder: string[] = [
-    "bg-player-fascist-snake",
-    "bg-player-hitler",
-    "bg-player-liberal-1",
-    "bg-player-liberal-2",
-    "bg-player-liberal-3",
-  ]
+    faces.evaluateAll((elements) =>
+      elements.map(
+        (element) =>
+          /(?:bg-player|portrait)-([a-z]+(?:-[a-z0-9]+)?)/.exec(
+            element.getAttribute("src") ?? element.className,
+          )?.[1] ?? "",
+      ),
+    )
+  const liberals: string[] = ["liberal-1", "liberal-2", "liberal-3"]
+  const fascists: string[] = ["fascist-snake", "hitler"]
+  // The new look has the liberals first
+  const inPictureOrder: string[] = isNewLook
+    ? [...liberals, ...fascists]
+    : [...fascists, ...liberals]
   // Which team eve was on stays secret: no picture is dimmed
-  await expect(info.locator('[class*="bg-player"]')).toHaveCount(5)
-  await expect(info.locator(".opacity-30")).toHaveCount(0)
+  const marked: Locator = isNewLook ? info.getByAltText("Executed") : info.locator(".opacity-30")
+  await expect(faces).toHaveCount(5)
+  await expect(marked).toHaveCount(0)
   expect(await pictures()).toEqual(inPictureOrder)
 
   // The game changes while the window is open: the order stays the same
@@ -1091,7 +1175,7 @@ test("Game info lists each team's pictures in a fixed order, the executed like t
     await sleep(300)
     expect(await pictures()).toEqual(inPictureOrder)
   }
-  await expect(info.locator(".opacity-30")).toHaveCount(0)
+  await expect(marked).toHaveCount(0)
 })
 
 test("rejoining another game from Game history opens it without reloading the page", async () => {
@@ -1154,7 +1238,9 @@ test("the waiting room recovers when the server can't be reached", async () => {
 
     await alice.getByRole("button", { name: "Leave", exact: true }).click()
     await alice.getByRole("button", { name: /^Leave & delete game/ }).click()
-    await expect(alice.getByRole("alert")).toHaveText(/Couldn't leave the game: Couldn't reach/)
+    await expect(alice.getByRole("alert").filter({ hasText: "leave the game" })).toHaveText(
+      /Couldn't leave the game: Couldn't reach/,
+    )
     await expect(alice.getByText("Leaving game...")).toHaveCount(0)
   } finally {
     await alice.unrouteAll()
@@ -1220,22 +1306,23 @@ test("streamer mode is saved in the account, so it follows the player to another
 }) => {
   await db("DELETE", `users/${ALICE.uid}`)
   await alice.goto("/")
-  await alice.getByRole("button", { name: "Menu" }).click()
-  await alice.getByRole("button", { name: "Streamer mode: off" }).click()
-  await expect(alice.getByRole("button", { name: "Streamer mode: on" })).toBeVisible()
-  expect(await db("GET", `users/${ALICE.uid}/settings`)).toEqual({ streamerMode: true })
+  await openMenu(alice)
+  await streamerMode(alice, "off").click()
+  await expect(streamerMode(alice, "on")).toBeVisible()
+  // The switch of the new look moves before the setting is saved
+  await expect.poll(() => db("GET", `users/${ALICE.uid}/settings`)).toEqual({ streamerMode: true })
 
   // A second device: same account, nothing in its storage
   const phone: Page = await playerPage(browser, ALICE)
   await phone.goto("/")
-  await phone.getByRole("button", { name: "Menu" }).click()
-  await expect(phone.getByRole("button", { name: "Streamer mode: on" })).toBeVisible()
+  await openMenu(phone)
+  await expect(streamerMode(phone, "on")).toBeVisible()
   await phone.context().close()
 
   // Another player's settings are their own
   await bob.goto("/")
-  await bob.getByRole("button", { name: "Menu" }).click()
-  await expect(bob.getByRole("button", { name: "Streamer mode: off" })).toBeVisible()
+  await openMenu(bob)
+  await expect(streamerMode(bob, "off")).toBeVisible()
   await db("DELETE", `users/${ALICE.uid}`)
 })
 
@@ -1248,8 +1335,10 @@ test("the waiting room's game settings start from the player's last choices", as
     gameInProgress({ status: "waiting", subStatus: null, currentSession: null, startedAt: null }),
   )
   await enterGame(alice, code, "/waitingRoom")
-  const skipIntro: Locator = alice.getByRole("checkbox", { name: "Skip long intro" }).first()
-  const hideAvatars: Locator = alice.getByRole("checkbox", { name: "Hide avatars in info" }).first()
+  const setting: (name: string) => Locator = (name) =>
+    alice.getByRole(isNewLook ? "switch" : "checkbox", { name }).first()
+  const skipIntro: Locator = setting("Skip long intro")
+  const hideAvatars: Locator = setting("Hide avatars in info")
   await expect(skipIntro).not.toBeChecked()
   await alice.getByText("Skip long intro").locator("visible=true").first().click()
   await until(

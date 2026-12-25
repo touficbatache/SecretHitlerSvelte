@@ -1,13 +1,15 @@
 import { defineConfig } from "@playwright/test"
 
-import { FAKE_API_PORT } from "./tests/e2e/helpers"
+import { FAKE_API_PORT, isNewLook } from "./tests/e2e/helpers"
 
 /*
  * End-to-end tests: the app runs against the Firebase auth and database emulators, and a fake
- * game API. Run them with `npm run test:e2e`, which starts the emulators.
+ * game API. Run them with `npm run test:e2e`, which starts the emulators, and with
+ * `npm run test:e2e:new` for the same tests in the new look (see src/lib/new_look.ts).
  */
 
 const APP_PORT: number = 5180
+const APP_URL: string = `http://127.0.0.1:${APP_PORT}`
 
 const firebaseAppConfig: Record<string, string> = {
   apiKey: "demo-key",
@@ -27,15 +29,22 @@ export default defineConfig({
   timeout: 90_000,
   globalSetup: "./tests/e2e/global-setup.ts",
   use: {
-    baseURL: `http://127.0.0.1:${APP_PORT}`,
+    baseURL: APP_URL,
     viewport: { width: 1280, height: 800 },
+    // What opening the app with ?design=new leaves in the browser
+    storageState: isNewLook
+      ? {
+          cookies: [],
+          origins: [{ origin: APP_URL, localStorage: [{ name: "design", value: "new" }] }],
+        }
+      : undefined,
   },
   // The app listens on 127.0.0.1, where the tests reach it. With "localhost", Vite listens on
   // whichever address that resolves to first: ::1 on GitHub's runners, so the tests never reach it.
   webServer: [
     {
       command: `vite dev --host 127.0.0.1 --port ${APP_PORT} --strictPort`,
-      url: `http://127.0.0.1:${APP_PORT}/login`,
+      url: `${APP_URL}/login`,
       timeout: 120_000,
       env: {
         // Under a path and without its final "/", the way it is easily typed for production:

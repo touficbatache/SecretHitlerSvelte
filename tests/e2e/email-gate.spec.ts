@@ -23,6 +23,7 @@ import {
   gameInProgress,
   latestEmailLink,
   openGoogle,
+  openMenu,
   openVerificationLink,
   PASSWORD,
   pinBoxes,
@@ -34,6 +35,7 @@ import {
   setMergePreview,
   signIn,
   sleep,
+  streamerMode,
   type TestUser,
   typeEmail,
   until,
@@ -232,8 +234,8 @@ test("adding an email keeps the account, its nickname, settings and game, and si
   await other.getByLabel("Password", { exact: true }).fill(PASSWORD)
   await playfulButton(other, "Sign in").click()
   await expect(nickname(other)).toHaveValue("jade")
-  await other.getByRole("button", { name: "Menu" }).click()
-  await expect(other.getByRole("button", { name: "Streamer mode: on" })).toBeVisible()
+  await openMenu(other)
+  await expect(streamerMode(other, "on")).toBeVisible()
   await other.goto("/createGame")
   await expect
     .poll(async () => (await apiCalls()).find((call) => call.endpoint === "newGame")?.uid)

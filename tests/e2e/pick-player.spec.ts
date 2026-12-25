@@ -7,6 +7,10 @@ import {
   db,
   enterGame,
   gameInProgress,
+  isNewLook,
+  pickingPlace,
+  playerToPick,
+  playfulButton,
   resetApi,
   signIn,
   until,
@@ -15,7 +19,7 @@ import {
 /*
  * The four windows where the President picks a player. The players in them are pictures that
  * behave as buttons, so they must work with a click and from the keyboard. Nobody else on the page is
- * a button.
+ * a button. In the new look, a bar takes the place of the window, and the players are radio buttons.
  */
 
 const BOARD: Record<string, unknown> = {
@@ -98,16 +102,16 @@ test.beforeEach(async () => {
   await resetApi()
 })
 
-/** The players that behave as buttons, in the whole page. The other buttons aren't divs. */
-const pickable: () => Locator = () => alice.locator('div[role="button"], div[tabindex]')
+/** The players that can be picked, in the whole page. In today's look, the other buttons aren't divs. */
+const pickable: () => Locator = () =>
+  isNewLook
+    ? alice.getByRole("radio", { disabled: false })
+    : alice.locator('div[role="button"], div[tabindex]')
 
-/** The window over the board that shows `text`: the one before it may still be fading out. */
-const pickingWindow: (text: string) => Locator = (text) =>
-  alice.locator(".z-max").filter({ hasText: text })
-
-/** The button of the window that sends the pick. It holds its text twice. */
-const sendButton: (choosing: Locator, confirm: string) => Locator = (choosing, confirm) =>
-  choosing.getByRole("button", { name: new RegExp(`^${confirm}( ${confirm})?$`) })
+async function expectPicked(player: Locator, isPicked: boolean): Promise<void> {
+  if (isNewLook) await expect(player).toBeChecked({ checked: isPicked })
+  else await expect(player.locator(".shadow-player-frame")).toHaveCount(isPicked ? 1 : 0)
+}
 
 for (const { title, code, subStatus, asks, tellsOthers, confirm, ...picking } of WINDOWS) {
   test(`${title}: the President picks from the keyboard, among the players who can be picked`, async () => {
@@ -123,27 +127,35 @@ for (const { title, code, subStatus, asks, tellsOthers, confirm, ...picking } of
       }),
     )
     await enterGame(alice, code, "/gameplay")
-    const choosing: Locator = pickingWindow(asks)
+    const choosing: Locator = pickingPlace(alice, asks)
     await choosing.waitFor()
 
     // Neither the President's own picture, nor the player list next to the board
     await expect(pickable()).toHaveText(picking.names)
 
-    const names: Locator = choosing.locator('div[role="button"]')
-    const send: Locator = sendButton(choosing, confirm)
+    const names: Locator = pickable()
+    const send: Locator = playfulButton(choosing, confirm)
     await expect(send).toBeDisabled()
 
-    // Tab goes from one player to the next, and both keys of a button work
     await names.first().focus()
     await expect(names.first()).toBeFocused()
-    await alice.keyboard.press("Tab")
-    await expect(names.nth(1)).toBeFocused()
-    await alice.keyboard.press("Space")
-    await expect(names.nth(1).locator(".shadow-player-frame")).toHaveCount(1)
-    await alice.keyboard.press("Shift+Tab")
-    await alice.keyboard.press("Enter")
-    await expect(names.nth(1).locator(".shadow-player-frame")).toHaveCount(0)
-    await expect(names.first().locator(".shadow-player-frame")).toHaveCount(1)
+    if (isNewLook) {
+      // The arrows go from one radio button to the next, and pick it
+      await alice.keyboard.press("ArrowRight")
+      await expect(names.nth(1)).toBeFocused()
+      await expectPicked(names.nth(1), true)
+      await alice.keyboard.press("ArrowLeft")
+    } else {
+      // Tab goes from one player to the next, and both keys of a button work
+      await alice.keyboard.press("Tab")
+      await expect(names.nth(1)).toBeFocused()
+      await alice.keyboard.press("Space")
+      await expectPicked(names.nth(1), true)
+      await alice.keyboard.press("Shift+Tab")
+      await alice.keyboard.press("Enter")
+    }
+    await expectPicked(names.nth(1), false)
+    await expectPicked(names.first(), true)
 
     await expect(send).toBeEnabled()
     await send.press("Enter")
@@ -164,16 +176,16 @@ for (const { title, code, subStatus, asks, tellsOthers, confirm, ...picking } of
       }),
     )
     await enterGame(alice, code, "/gameplay")
-    const choosing: Locator = pickingWindow(asks)
-    const bob: Locator = choosing.getByRole("button", { name: "bob" })
-    const carol: Locator = choosing.getByRole("button", { name: "carol" })
-    const send: Locator = sendButton(choosing, confirm)
+    const choosing: Locator = pickingPlace(alice, asks)
+    const bob: Locator = playerToPick(choosing, "bob")
+    const carol: Locator = playerToPick(choosing, "carol")
+    const send: Locator = playfulButton(choosing, confirm)
 
     await bob.click()
-    await expect(bob.locator(".shadow-player-frame")).toHaveCount(1)
+    await expectPicked(bob, true)
     await carol.click()
-    await expect(bob.locator(".shadow-player-frame")).toHaveCount(0)
-    await expect(carol.locator(".shadow-player-frame")).toHaveCount(1)
+    await expectPicked(bob, false)
+    await expectPicked(carol, true)
 
     await send.click()
     await until(async () => (await actionCalls()).length === 1, "the pick to be sent")
@@ -193,10 +205,33 @@ for (const { title, code, subStatus, asks, tellsOthers, confirm, ...picking } of
     )
     await enterGame(alice, code, "/gameplay")
     // They do see the players
-    await expect(pickingWindow(tellsOthers).getByText("carol", { exact: true })).toBeVisible()
+    const told: Locator = pickingPlace(alice, tellsOthers)
+    await expect(told.getByText("carol", { exact: true })).toBeVisible()
     await expect(pickable()).toHaveCount(0)
   })
 }
+
+test("the new look shows who can't be picked, says why, and doesn't pick them", async () => {
+  test.skip(!isNewLook, "today's window leaves them out")
+  const code: string = "700126"
+  await db(
+    "PUT",
+    `ongoingGames/${code}`,
+    gameInProgress({
+      currentSession: { presidentId: ALICE.uid },
+      lastSuccessfulPresidentId: "dave",
+      lastSuccessfulChancellorId: "eve",
+    }),
+  )
+  await enterGame(alice, code, "/gameplay")
+  const choosing: Locator = pickingPlace(alice, "Choose your Chancellor")
+  const eve: Locator = playerToPick(choosing, "eve, last term")
+  await expect(eve).toBeDisabled()
+  // Playwright wouldn't click it by itself, but a player can
+  await eve.click({ force: true })
+  await expectPicked(eve, false)
+  await expect(playfulButton(choosing, "Nominate")).toBeDisabled()
+})
 
 test("once a player was executed, nobody can be picked any more", async () => {
   const code: string = "700125"
@@ -218,7 +253,7 @@ test("once a player was executed, nobody can be picked any more", async () => {
     ),
     currentSession: { presidentId: ALICE.uid, executedPlayerId: "eve" },
   })
-  await expect(pickingWindow("eve was executed")).toBeVisible()
+  await expect(alice.getByText("eve was executed")).toBeVisible()
   await expect(pickable()).toHaveCount(0)
 })
 
@@ -253,6 +288,7 @@ test("on an iPhone in Safari, a President of 8 players can reach every player an
   await expect(confirm).toBeInViewport({ ratio: 1 })
   await page.mouse.wheel(0, -5000)
   await expect(page.getByText("Choose your Chancellor")).toBeInViewport({ ratio: 1 })
-  await expect(page.getByRole("button", { name: "bob" })).toBeInViewport({ ratio: 1 })
+  const choosing: Locator = pickingPlace(page, "Choose your Chancellor")
+  await expect(playerToPick(choosing, "bob")).toBeInViewport({ ratio: 1 })
   await page.context().close()
 })

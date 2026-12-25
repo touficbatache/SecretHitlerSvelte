@@ -6,6 +6,7 @@ import {
   createPhoneUser,
   emailOf,
   gameInProgress,
+  isNewLook,
   playfulButton,
   rawDb,
   screen,
@@ -68,8 +69,9 @@ async function start(browser: Browser): Promise<{ page: Page; user: TestUser; ot
 /** The rows of the Game history. */
 async function historyRows(page: Page): Promise<Locator> {
   await page.goto("/history")
-  await page.locator("tbody tr").first().waitFor()
-  return page.locator("tbody tr")
+  const rows: Locator = page.locator(isNewLook ? "main li" : "tbody tr")
+  await rows.first().waitFor()
+  return rows
 }
 
 test("two accounts of a player become one, with the games of both in its history", async ({
