@@ -2,8 +2,10 @@ import { expect, test } from "@playwright/test"
 
 import {
   clearLocalSession,
+  isInstallHintDismissed,
   readGameCode,
   readRememberedSettings,
+  rememberInstallHintDismissed,
   writeGameCode,
   writeRememberedSettings,
 } from "$lib/local_session"
@@ -48,10 +50,20 @@ test("signing out forgets the game and the remembered settings", () => {
   expect(readRememberedSettings()).toBeUndefined()
 })
 
+test("the install hint stays dismissed, also after signing out", () => {
+  globalThis.localStorage = fakeStorage()
+  expect(isInstallHintDismissed()).toBe(false)
+  rememberInstallHintDismissed()
+  clearLocalSession()
+  expect(isInstallHintDismissed()).toBe(true)
+})
+
 test("blocked storage doesn't break the app: nothing is remembered", () => {
   globalThis.localStorage = blockedStorage()
   expect(() => writeGameCode("123456")).not.toThrow()
   expect(readGameCode()).toBeUndefined()
   expect(() => writeRememberedSettings("{}")).not.toThrow()
   expect(readRememberedSettings()).toBeUndefined()
+  expect(() => rememberInstallHintDismissed()).not.toThrow()
+  expect(isInstallHintDismissed()).toBe(false)
 })

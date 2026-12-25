@@ -6,12 +6,14 @@
   import { page } from "$app/stores"
   import { clickOutside } from "$lib/click_outside"
   import About from "$lib/components/About.svelte"
+  import InstallHint from "$lib/components/InstallHint.svelte"
   import Logo from "$lib/components/Logo.svelte"
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
   import Rules from "$lib/components/Rules.svelte"
   import SimpleIconButton from "$lib/components/SimpleIconButton.svelte"
   import TwoPaneView from "$lib/components/TwoPaneView.svelte"
   import { rtdb, setUserName, signOut } from "$lib/firebase"
+  import { canInstall, install } from "$lib/install"
   import { cleanNickname } from "$lib/nickname"
   import { saveUserSetting } from "$lib/user_settings"
 
@@ -57,6 +59,8 @@
 </script>
 
 <div class="relative w-full h-full">
+  <InstallHint />
+
   <div class="absolute right-0 flex items-start">
     {#if isMenuOpen}
       <div
@@ -104,6 +108,16 @@
           }}
           size="small">About</PlayfulButton
         >
+        {#if canInstall()}
+          <PlayfulButton
+            icon="fa:download"
+            on:click={() => {
+              isMenuOpen = false
+              install()
+            }}
+            size="small">Install app</PlayfulButton
+          >
+        {/if}
         <div class="h-0.25 mt-1 mx-2 bg-neutral-50/30" />
         <PlayfulButton icon="fa:sign-out" on:click={signOut} size="small">Sign out</PlayfulButton>
       </div>
