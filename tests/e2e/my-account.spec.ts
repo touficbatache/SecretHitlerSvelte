@@ -1,16 +1,21 @@
 import { type Browser, expect, type Locator, type Page, type Route, test } from "@playwright/test"
 
+import type { MergeGames } from "./fake-api"
 import {
+  type Account,
   accountOf,
+  accountWithEmail,
   apiCalls,
   authError,
   chooseGoogleAccount,
+  comeBack,
   createEmailUser,
   createPhoneUser,
   db,
   emailOf,
   enterGame,
   expectFitsSmallPhones,
+  expectNoEmail,
   failApi,
   latestEmailLink,
   openGoogle,
@@ -69,8 +74,16 @@ async function start(
   return { page, user }
 }
 
+const namesOf: (account: Account | undefined) => string[] | undefined = (account) =>
+  account?.providerUserInfo?.map(({ providerId }) => providerId).sort()
+
 async function providersOf(user: TestUser): Promise<string[] | undefined> {
-  return (await accountOf(user.uid))?.providerUserInfo?.map(({ providerId }) => providerId).sort()
+  return namesOf(await accountOf(user.uid))
+}
+
+/** Those of the account that a phone player's new email is verified on. */
+async function newAccountProviders(user: TestUser): Promise<string[] | undefined> {
+  return namesOf(await accountWithEmail(emailOf(user)))
 }
 
 /** A game that has just started, as the server lists it. */
@@ -82,10 +95,6 @@ const recentGame: () => Record<string, unknown> = () => ({
   visibility: "private",
   status: "election",
 })
-
-async function comeBack(page: Page): Promise<void> {
-  await page.evaluate(() => window.dispatchEvent(new Event("focus")))
-}
 
 test.beforeEach(async () => {
   await resetApi()
@@ -191,7 +200,7 @@ test("when Firebase wants a recent sign-in, a code by SMS is enough to add Googl
 
 // ---- A Google account that another account has ----
 
-const GAMES: Record<string, unknown> = {
+const GAMES: Partial<MergeGames> = {
   thisAccount: { games: 3, unfinishedGames: 0 },
   otherAccount: { games: 1, unfinishedGames: 0 },
 }
@@ -262,6 +271,8 @@ test("the email of a Google account can belong to an account with a password", a
 }) => {
   const { page, user } = await start(browser, "maya")
   const other: TestUser = await createEmailUser("otto", { hasPhone: true })
+  // Nothing to verify: this account keeps its own email
+  await updateUser(other, { emailVerified: false })
   await useNewGoogleAccount(await openGoogle(page, "Add Google"), emailOf(other))
   await expect(screen(page, "This email already has an account")).toBeFocused()
   await expectFitsSmallPhones(page, link(page, "Back"))
@@ -282,7 +293,7 @@ for (const keep of ["phone", "other"]) {
     // Another nickname than the Google name, or the app asks for one
     await updateUser(other, { displayName: "ottokar" })
     await enterGame(page, "700300", PATH)
-    await setMergePreview({ ...GAMES, outcome: "sharedGame", sharedGames: 1 })
+    await setMergePreview({ ...GAMES, sharedGames: 1 })
     await chooseGoogleAccount(await openGoogle(page, "Add Google"), emailOf(other))
     await chooseGoogleAccount(await openGoogle(page), emailOf(other))
     await playfulButton(page, `Keep ${keep} account`).click()
@@ -354,7 +365,8 @@ test("Google verifies the same email, and a join link goes on", async ({ browser
   await screen(page, "Verify your email").waitFor()
   await useNewGoogleAccount(await openGoogle(page, "Verify with Google"), emailOf(user))
   await expect(screen(page, "Email verified")).toBeFocused()
-  expect(await providersOf(user)).toEqual(["google.com", "password", "phone"])
+  // Google was added to the new account, which is gone. It opens a verified email's account anyway.
+  expect(await providersOf(user)).toEqual(["password", "phone"])
   expect(await accountOf(user.uid)).toMatchObject({
     email: emailOf(user),
     emailVerified: true,
@@ -381,7 +393,8 @@ test("another Google account doesn't verify the email, and isn't added", async (
     user,
   )}, or open the link we sent.`
   await expect(page.getByRole("alert")).toHaveText(otherEmail)
-  await expect.poll(() => providersOf(user)).toEqual(["password", "phone"])
+  await expect.poll(() => newAccountProviders(user)).toEqual(["password"])
+  await expectNoEmail(user)
   await expectFitsSmallPhones(page, link(page, "Sign out"))
 
   await chooseGoogleAccount(await openGoogle(page, "Verify with Google"), emailOf(other))
@@ -413,11 +426,12 @@ test("a wrong Google account left by a lost connection is taken off by the next 
   await expect(page.getByRole("alert")).toHaveText(
     "Error: Couldn't connect. Check your connection.",
   )
-  expect(await providersOf(user)).toEqual(["google.com", "password", "phone"])
+  expect(await newAccountProviders(user)).toEqual(["google.com", "password"])
 
   await chooseGoogleAccount(await openGoogle(page, "Verify with Google"), googleOf(user))
   await expect(page.getByRole("alert")).toContainText("That Google account uses another email.")
-  expect(await providersOf(user)).toEqual(["password", "phone"])
+  expect(await newAccountProviders(user)).toEqual(["password"])
+  expect(await providersOf(user)).toEqual(["phone"])
   await page.context().close()
 })
 

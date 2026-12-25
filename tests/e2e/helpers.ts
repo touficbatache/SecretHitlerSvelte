@@ -1,5 +1,7 @@
 import { expect, type Locator, type Page, type Route, test } from "@playwright/test"
 
+import type { MergeGames } from "./fake-api"
+
 /** The emulators' project. The full games run in another one (see playwright.full.config.ts). */
 export const PROJECT_ID: string = process.env.E2E_PROJECT_ID ?? "demo-shtest"
 const AUTH_EMULATOR: string = "http://127.0.0.1:9099"
@@ -218,6 +220,13 @@ export async function accountOf(uid: string): Promise<Account | undefined> {
   return (await adminAuth("lookup", { localId: [uid] })).users?.[0]
 }
 
+/** The phone account has no email at all: one that isn't verified could give it to a stranger. */
+export async function expectNoEmail(user: TestUser): Promise<void> {
+  const account: Account | undefined = await accountOf(user.uid)
+  expect(account).toMatchObject({ phoneNumber: user.phoneNumber })
+  expect(account?.email).toBeUndefined()
+}
+
 /** The account with this email, or undefined if there is none. */
 export async function accountWithEmail(email: string): Promise<Account | undefined> {
   return (await adminAuth("lookup", { email: [email] })).users?.[0]
@@ -272,6 +281,11 @@ export async function openVerificationLink(
   }, "the verification email")
   const res: Response = await fetch(link as string)
   if (!res.ok) throw new Error(`Opening a verification link: ${res.status}`)
+}
+
+/** Comes back to the app from somewhere else, like the player's emails. */
+export async function comeBack(page: Page): Promise<void> {
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")))
 }
 
 /** A playful button: its label is drawn twice, so its name reads "Label Label". */
@@ -452,8 +466,8 @@ export async function setGamesForSelf(games: unknown[]): Promise<void> {
   await fetch(`${FAKE_API}/__games`, { method: "POST", body: JSON.stringify(games) })
 }
 
-/** What /previewMerge answers. */
-export async function setMergePreview(preview: Record<string, unknown>): Promise<void> {
+/** The games of two accounts to merge: /previewMerge answers from them. None unless given. */
+export async function setMergePreview(preview: Partial<MergeGames>): Promise<void> {
   await fetch(`${FAKE_API}/__mergePreview`, { method: "POST", body: JSON.stringify(preview) })
 }
 

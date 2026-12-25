@@ -240,7 +240,12 @@ export async function googlePageError(): Promise<unknown> {
 
 /**
  * Lets the player sign in with this email and password too. Their id stays, and so do their games.
- * The email starts unverified. Their other devices may be signed out.
+ * Their other devices may be signed out.
+ *
+ * The email starts unverified, so only add one that the player has already verified on another
+ * account (see EmailGate.svelte), and then ask the API to mark it as verified. When someone signs in
+ * with Google, Firebase gives them the account that has their email unverified, and takes its
+ * password and phone number off it: with a mistyped email, that would be a stranger.
  *
  * @throws Firebase's error, see auth_errors.ts
  */
@@ -326,12 +331,14 @@ export async function addFreedGoogle(credential: OAuthCredential): Promise<void>
  * directly in a click, or the browser blocks the window. The account also opens with Google then.
  * If its email still isn't verified, it doesn't.
  *
+ * @param user the signed-in player's account, unless another one is given
  * @returns whether the email is verified, or uses another address than the Google account
  * @throws Firebase's error, see auth_errors.ts. It can never come if the browser doesn't say that
  * the window was closed.
  */
-export async function verifyEmailWithGoogle(): Promise<"verified" | "notVerified" | "otherEmail"> {
-  const user: FirebaseUser = signedInAccount()
+export async function verifyEmailWithGoogle(
+  user: FirebaseUser = signedInAccount(),
+): Promise<"verified" | "notVerified" | "otherEmail"> {
   const provider: GoogleAuthProvider = new GoogleAuthProvider()
   provider.setCustomParameters({ login_hint: user.email ?? "" })
   // Nothing may be awaited before this
@@ -373,19 +380,22 @@ export async function sendPasswordResetLink(): Promise<void> {
   await sendPasswordResetEmail(getAuth(app), email)
 }
 
-/** @throws Firebase's error, see auth_errors.ts */
-export async function sendVerificationLink(): Promise<void> {
-  await sendEmailVerification(signedInAccount())
+/**
+ * @param user the signed-in player's account, unless another one is given
+ * @throws Firebase's error, see auth_errors.ts
+ */
+export async function sendVerificationLink(user: FirebaseUser = signedInAccount()): Promise<void> {
+  await sendEmailVerification(user)
 }
 
 /**
  * Asks Firebase for the account as it is now: opening the link of an email changes it without
  * telling the app. The app's data then reloads by itself (see listenForAuthChanges).
  *
+ * @param user the signed-in player's account, unless another one is given
  * @throws Firebase's error, see auth_errors.ts
  */
-export async function refreshAccount(): Promise<User> {
-  const user: FirebaseUser = signedInAccount()
+export async function refreshAccount(user: FirebaseUser = signedInAccount()): Promise<User> {
   await user.reload()
   // The current token would keep saying that the email isn't verified, for up to an hour
   if (user.emailVerified) await user.getIdToken(true)
