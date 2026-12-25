@@ -14,97 +14,32 @@
   export let playerCount: number = 5
   export let policies: GameDataPolicies | undefined = undefined
 
-  const D: number = 10
   const baseZoom: number = 16
   const minZoom: number = baseZoom / 2
   const maxZoom: number = baseZoom * 3
 
   const electionTrackerX: number[] = [-4.09, -1.475, 1.14, 3.755] //x diff = 2.615
 
-  // TODO: temp fix
-  // $: aspectRatio = $size.width / $size.height
-  let aspectRatio: number = 1
-
   interactivity()
 </script>
 
-<!--<T.PerspectiveCamera-->
-<!--  let:ref-->
-<!--  position={[-5, 10, 5]}-->
-<!--  on:create={({ ref }) => {-->
-<!--    ref.lookAt(0, 0, 0)-->
-<!--  }}-->
-<!--&gt;-->
-<!--  <OrbitControls />-->
-<!--  <TransformControls-->
-<!--    object={ref}-->
-<!--    on:objectChange={() => {-->
-<!--      if (!perspectiveCameraHelper) return-->
-<!--      perspectiveCameraHelper.update()-->
-<!--      //console.log(perspectiveCameraHelper.camera.position)-->
-<!--    }}-->
-<!--  />-->
-<!--  <Portal object={scene}>-->
-<!--    <T.CameraHelper-->
-<!--      bind:ref={perspectiveCameraHelper}-->
-<!--      args={[ref]}-->
-<!--    />-->
-<!--  </Portal>-->
-<!--</T.PerspectiveCamera>-->
-
+<!-- Threlte sets the camera's bounds from the size of the canvas, and again on every resize -->
 <T.OrthographicCamera
   makeDefault
-  args={[-D * aspectRatio, D * aspectRatio, D, -D, -10, 100]}
+  near={-10}
+  far={100}
   position={[-5, 10, 5]}
   on:create={({ ref }) => {
     ref.lookAt(0, 0, 0)
   }}
   zoom={baseZoom}
 >
-  <OrbitControls
-    enableRotate={!disableRotation}
-    enablePan={!disablePan}
-    {minZoom}
-    {maxZoom}
-    on:change={() => {
-      //target.target.clamp(new Vector3(-2, -2, -2), new Vector3(2, 2, 2))
-      //console.log("gg", target)
-    }}
-  />
-  <!--    <TransformControls-->
-  <!--      object={ref}-->
-  <!--      on:objectChange={() => {-->
-  <!--        if (!orthographicCameraHelper) return-->
-  <!--        orthographicCameraHelper.update()-->
-  <!--        //console.log(orthographicCameraHelper.camera.position)-->
-  <!--      }}-->
-  <!--    />-->
-  <!--    <Portal object={scene}>-->
-  <!--      <T.CameraHelper-->
-  <!--        bind:ref={orthographicCameraHelper}-->
-  <!--        args={[ref]}-->
-  <!--      />-->
-  <!--    </Portal>-->
+  <OrbitControls enableRotate={!disableRotation} enablePan={!disablePan} {minZoom} {maxZoom} />
 </T.OrthographicCamera>
 
 <T.AmbientLight color="white" intensity={1} />
 
-<T.DirectionalLight color="white" intensity={2} position={[3, 5, 3.5]} castShadow>
-  <!--  <TransformControls-->
-  <!--    object={ref}-->
-  <!--    on:objectChange={() => {-->
-  <!--      if (!helperA) return-->
-  <!--      helperA.update()-->
-  <!--      console.log(helperA.light.position)-->
-  <!--    }}-->
-  <!--  />-->
-  <!--  <Portal object={scene}>-->
-  <!--    <T.DirectionalLightHelper-->
-  <!--      args={[ref]}-->
-  <!--      bind:ref={helperA}-->
-  <!--    />-->
-  <!--  </Portal>-->
-</T.DirectionalLight>
+<T.DirectionalLight color="white" intensity={2} position={[3, 5, 3.5]} castShadow />
 
 <Align rotation.x={MathUtils.DEG2RAD * -90}>
   <T.Group position.z={0.15}>
@@ -127,8 +62,6 @@
       {/each}
     </T.Mesh>
 
-    <!--    <SheetObject key="Box" let:Transform let:Sync>-->
-    <!--      <Transform>-->
     <T.Mesh
       position.x={electionTrackerX[electionTracker]}
       position.y={-3.4}
@@ -139,8 +72,6 @@
       <T.CylinderGeometry args={[0.5, 0.5, 0.2, 50]} />
       <T.MeshStandardMaterial color="#223a7d" />
     </T.Mesh>
-    <!--      </Transform>-->
-    <!--    </SheetObject>-->
 
     {#each [-7.7, -3.85, 0, 3.85, 7.7] as positionX, policyIndex}
       {#if policyIndex < (policies?.board?.liberal ?? 0)}
@@ -166,12 +97,6 @@
     {/each}
   </T.Group>
 
-  <!--  <SheetObject-->
-  <!--    key="Box"-->
-  <!--    let:Transform-->
-  <!--    let:Sync-->
-  <!--  >-->
-  <!--    <Transform>-->
   <T.Group position.y={-12} position.z={0.15}>
     <T.Mesh castShadow receiveShadow>
       <T.BoxGeometry args={[28, 10, 0.3]} />
@@ -215,8 +140,6 @@
       {/if}
     {/each}
   </T.Group>
-  <!--    </Transform>-->
-  <!--  </SheetObject>-->
 
   <T.Group position.x={-17} position.z={0.1}>
     <Deck policies={Array(policies?.drawPileCount ?? 0).fill("")} type="draw" />

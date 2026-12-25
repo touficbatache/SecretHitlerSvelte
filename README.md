@@ -133,6 +133,19 @@ together.
 
 A deploy with a missing setting fails with a message naming it.
 
+### Roll back
+
+If a deploy breaks the app, there are two ways back:
+
+- **Revert the merge on GitHub** (the "Revert" button of the pull request, then merge the pull
+  request it creates). The older app goes through the tests and deploys itself, and `master` matches
+  what is live again.
+- **Roll back the app alone, at once:** in the Firebase console, open Hosting, then the release
+  history, and choose "Roll back" on an earlier release. `master` still has the broken change, so
+  revert it too: otherwise the next merge puts it back online.
+
+Neither touches the game API, which rolls back from its own repository, nor the games in progress.
+
 ### Deploy by hand
 
 Set the values for the development or production environment in `.env.dev` or `.env.prod`. The
