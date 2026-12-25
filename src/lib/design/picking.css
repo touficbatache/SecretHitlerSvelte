@@ -137,6 +137,21 @@
   --ink: #fff4d8;
   text-shadow: 0 1px 1px rgba(60, 0, 0, 0.9), 0 2px 5px rgba(60, 0, 0, 0.7);
 }
+/* the same green, for a small button in a list */
+.new-look .btn.small.mint {
+  --d: 4px;
+  --at: 5.4px;
+}
+/* waiting for the server: still thick and green, only darker */
+.new-look .btn.mint.busy:disabled {
+  --fr: url(art/frames/mint.svg);
+  --face: #68cda8;
+  --in: #68cda8;
+  --d: 7px;
+  --ink: #15231d;
+  top: 0;
+  filter: grayscale(0.25) brightness(0.8);
+}
 /* A thin grey sheet until it can be used. It lies on the same table as the thick button, so lower */
 .new-look .btn.mint:disabled,
 .new-look .btn.scarlet:disabled {

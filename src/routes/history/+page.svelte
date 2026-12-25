@@ -126,6 +126,8 @@
       list={listAll(games)}
       on:back={() => window.history.back()}
       on:copy={({ detail }) => copyGameCode(detail)}
+      on:create={() => goto("/createGame")}
+      on:join={() => goto("/joinGame")}
       on:rejoin={({ detail }) => join(detail)}
       on:retry={() => invalidateAll()}
       press={revealHold.press}

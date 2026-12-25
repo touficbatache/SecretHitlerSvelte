@@ -67,13 +67,16 @@
   let windowHeight: number
   /** On a computer, what can be changed is in a panel on the side, as in the game. */
   $: isWide = windowWidth >= 900
+  /** The two buttons are in the corner, with their text. */
+  $: hasCorner = windowWidth >= 1280
+  $: iconSize = hasCorner ? 20 : 25
   $: seatSize = isWide
-    ? Math.min(96, (windowWidth - 480) / 7, windowHeight / 8)
-    : windowHeight < 620
-    ? 40
+    ? Math.min(96, (windowWidth - 480) / 7, windowHeight / (windowHeight < 560 ? 9.5 : 8))
+    : windowHeight < 700
+    ? 46
     : windowHeight < 740
-    ? 48
-    : 56
+    ? 54
+    : 62
 
   $: emptyPlaces = Math.max(0, MOST_PLAYERS - players.length)
 
@@ -94,32 +97,33 @@
 <Screen>
   <div class="room" class:guest={!isOwner}>
     <div class="table">
-      <header>
-        <button class="btn small dark" on:click={() => dispatch("rules")} type="button">
-          <Icon name="help" size={20} /><span class="e">How to play</span>
-        </button>
+      <section class="code">
         <button
-          class="btn small dark"
+          aria-label="How to play"
+          class={hasCorner ? "btn small dark" : "stamp"}
+          on:click={() => dispatch("rules")}
+          type="button"
+        >
+          <Icon name="help" size={iconSize} />{#if hasCorner}<span class="e">How to play</span>{/if}
+        </button>
+        <h1 class="e ts">Game code</h1>
+        <button
+          aria-label="Leave"
+          class={hasCorner ? "btn small dark" : "stamp"}
           disabled={isStarting}
           on:click={() => dispatch("askLeave")}
           type="button"
         >
-          <Icon name="leave" size={20} /><span class="e">Leave</span>
+          <Icon name="leave" size={iconSize} />{#if hasCorner}<span class="e">Leave</span>{/if}
         </button>
-      </header>
-
-      <section class="code">
-        <div class="code-head">
-          <h1 class="e ts">Game code</h1>
-          <button
-            aria-label="Copy"
-            class="stamp small"
-            on:click={() => dispatch("copy")}
-            type="button"
-          >
-            <Icon name={isCodeCopied ? "check" : "copy"} size={19} />
+        <GameCode {code} isHidden={isCodeHidden} isLarge />
+        <div class="send">
+          <button class="btn small" on:click={() => dispatch("copy")} type="button">
+            <Icon name={isCodeCopied ? "check" : "copy"} size={20} /><span class="e">Copy code</span
+            >
           </button>
           <button class="btn small" on:click={() => dispatch("share")} type="button">
+            <Icon name={linkResult === "copied" ? "check" : "link"} size={20} />
             <span class="e">
               {linkResult === "copied"
                 ? "Link copied"
@@ -129,36 +133,33 @@
             </span>
           </button>
         </div>
-        <GameCode {code} isHidden={isCodeHidden} isLarge />
       </section>
 
       <section class="players">
-        <h2 class="ts">Players {players.length}/{MOST_PLAYERS}</h2>
+        <h2 class="ts">Players <span>{players.length}</span>/{MOST_PLAYERS}</h2>
         <div class="seats">
           {#each players as player (player.id)}
             <Seat
               isReconnecting={!player.isConnected}
               isSelf={player.self}
               name={player.name}
+              plate={player.self ? "You" : undefined}
               size={seatSize}
             />
           {/each}
           {#each Array.from({ length: emptyPlaces }, (_, index) => index) as place (place)}
-            <Seat isEmpty name="..." size={seatSize} />
+            <Seat isEmpty isNext={place === 0} size={seatSize} />
           {/each}
         </div>
       </section>
+    </div>
 
+    <div class="side" class:panel={isWide && isOwner} class:strip={!isWide}>
       <p class="waiting-text ts">
         <span class="e">Waiting for others to join...</span>
         <small>Min. required: {FEWEST_PLAYERS}/{MOST_PLAYERS} players</small>
       </p>
-    </div>
-
-    <div class="side" class:dotted={!isWide} class:panel={isWide && isOwner} class:strip={!isWide}>
       {#if isOwner}
-        <h2 class="e ts settings-title">Settings</h2>
-        <hr class="dots settings-title" />
         <div class="rows">
           <MenuRow bind:on={hideAvatars} class="plain" icon="hide-avatars">
             Hide avatars in info
@@ -177,7 +178,7 @@
         <div class="start">
           {#if startError !== ""}<p class="error" role="alert">{startError}</p>{/if}
           <button
-            class="btn big"
+            class="btn big mint"
             class:busy={isStarting}
             disabled={players.length < FEWEST_PLAYERS || isStarting}
             on:click={() => dispatch("start")}
@@ -186,7 +187,7 @@
             {#if isStarting}
               <Icon name="spinner" size={24} /><span class="e">Starting game...</span>
             {:else}
-              <span class="lines e">Start game</span>
+              <span class="e">Start game</span>
             {/if}
           </button>
         </div>
@@ -273,79 +274,105 @@
   .table {
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    gap: calc(6px + 10 * var(--g));
+    justify-content: space-evenly;
+    gap: calc(1px + 13 * var(--g));
     min-height: 0;
-    padding: calc(8px + 10 * var(--g) + env(safe-area-inset-top)) max(16px, 50% - 240px)
-      calc(8px + 10 * var(--g));
+    padding: calc(10px + 6 * var(--g) + env(safe-area-inset-top)) max(16px, 50% - 220px)
+      calc(8px + 6 * var(--g));
     overflow: hidden auto;
   }
-  header {
-    display: flex;
-    justify-content: space-between;
-  }
-  .code-head {
-    display: flex;
+  .code {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
-    gap: 12px;
-    margin-bottom: calc(6px + 6 * var(--g));
+    row-gap: calc(8px + 6 * var(--g));
   }
   h1 {
-    flex: 1;
-    font-size: 26px;
+    margin: 0;
+    color: var(--amber);
+    font-size: 31px;
+    text-align: center;
     white-space: nowrap;
   }
+  .code > :global(.digits),
+  .send {
+    grid-column: 1 / -1;
+  }
+  .code > :global(.digits) {
+    gap: calc(8px + 5 * var(--g));
+  }
   .code :global(.digit) {
-    height: calc(42px + 14 * var(--g));
-    max-width: 52px;
+    height: calc(46px + 6 * var(--g));
+  }
+  .send {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin: 0 8px;
+  }
+  .send .btn {
+    min-height: calc(42px + 8 * var(--g));
+    padding-inline: 8px;
+    font-size: calc(19px + 3 * var(--g));
+    white-space: nowrap;
   }
   .players > h2 {
-    margin-bottom: calc(4px + 6 * var(--g));
-    font-size: 17px;
+    margin: 0 0 calc(6px + 8 * var(--g));
+    font-size: calc(16px + 2 * var(--g));
     line-height: 20px;
     text-align: center;
+  }
+  .players > h2 > span {
+    color: var(--amber);
   }
   .seats {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: calc(4px + 8 * var(--g)) 0;
-    margin: 0 -11px;
+    gap: calc(6px + 6 * var(--g)) 0;
+    margin: 0 -6px;
   }
   .seats :global(.seat > .name) {
-    max-width: min(64px, 100%);
-    margin-top: 5px;
+    max-width: min(68px, 100%);
+  }
+  /* as high as with a name, so that nothing moves when somebody sits down */
+  .seats :global(.seat > .place) {
+    margin-bottom: 26px;
   }
   .waiting-text {
     margin: 0;
-    font-size: 21px;
+    font-size: calc(21px + 4 * var(--g));
     text-align: center;
+  }
+  .waiting-text .e {
+    color: var(--amber);
   }
   .waiting-text small {
     display: block;
-    margin-top: 2px;
-    color: var(--sand);
-    font-size: 14px;
+    margin-top: calc(1px + 3 * var(--g));
+    font-size: calc(13px + 2 * var(--g));
     line-height: 18px;
   }
 
   .side {
-    padding: calc(20px + 4 * var(--g)) max(20px, 50% - 220px)
+    padding: calc(18px + 10 * var(--g)) max(24px, 50% - 200px)
       calc(14px + 10 * var(--g) + env(safe-area-inset-bottom));
   }
-  .side .settings-title {
-    display: none;
+  .rows {
+    margin-top: calc(4px + 5 * var(--g));
   }
   .rows :global(.row) {
-    min-height: calc(38px + 8 * var(--g));
-    font-size: 17px;
+    min-height: calc(38px + 10 * var(--g));
+    padding: 0;
+    border-top: 1.5px dotted rgba(205, 191, 152, 0.3);
+    font-size: calc(16px + 1.5 * var(--g));
   }
   .start {
     display: grid;
     gap: 8px;
-    margin-top: calc(6px + 8 * var(--g));
+    margin: calc(4px + 6 * var(--g)) -4px 0;
   }
   .start .btn {
-    min-height: calc(54px + 10 * var(--g));
+    min-height: calc(50px + 13 * var(--g));
   }
   .start p {
     margin: 0;
@@ -354,6 +381,7 @@
   .told {
     display: flex;
     justify-content: center;
+    margin-top: calc(6px + 6 * var(--g));
   }
   .told :global(.row) {
     gap: 12px;
@@ -385,16 +413,32 @@
     justify-items: center;
   }
 
+  /* the smallest phones: the code takes the place of its title, between the two buttons */
   @media (max-height: 620px) and (max-width: 899px) {
-    .waiting-text {
-      font-size: 19px;
+    h1 {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
     }
-    .code-head {
-      margin-bottom: 4px;
+    .code > :global(.digits) {
+      grid-row: 1;
+      grid-column: 2;
+      gap: 6px;
+      margin: 0 12px;
     }
-    .code-head .btn,
-    header .btn {
-      min-height: 38px;
+    .code :global(.digit) {
+      height: 40px;
+      max-width: 32px;
+      font-size: 21px;
+    }
+    .code > .stamp:last-of-type {
+      grid-column: 3;
+    }
+    .code > .stamp {
+      width: 44px;
+      height: 44px;
     }
   }
 
@@ -406,32 +450,36 @@
       padding: 28px;
     }
     .table {
-      justify-content: space-evenly;
       gap: 16px;
       padding: 0 max(8px, 50% - 380px);
     }
-    header {
-      position: absolute;
-      left: 28px;
-      top: 28px;
-      gap: 14px;
-    }
     .code {
       align-self: center;
+      row-gap: 18px;
       width: min(100%, 436px);
-      margin-top: 56px;
     }
     h1 {
-      font-size: 34px;
+      font-size: 44px;
+    }
+    .code > :global(.digits) {
+      gap: 12px;
     }
     .code :global(.digit) {
-      height: 72px;
-      max-width: 66px;
-      font-size: 36px;
+      height: 76px;
+      max-width: 62px;
+      font-size: 38px;
+    }
+    .send {
+      gap: 14px;
+      margin: 0;
+    }
+    .send .btn {
+      min-height: 54px;
+      font-size: 24px;
     }
     .players > h2 {
-      margin-bottom: 16px;
-      font-size: 20px;
+      margin-bottom: 18px;
+      font-size: 21px;
     }
     .seats {
       gap: 18px 0;
@@ -442,8 +490,11 @@
       font-size: 16px;
       line-height: 22px;
     }
+    .seats :global(.seat > .place) {
+      margin-bottom: 30px;
+    }
     .waiting-text {
-      font-size: 28px;
+      font-size: clamp(23px, 1.95vw, 30px);
     }
     .waiting-text small {
       margin-top: 6px;
@@ -454,26 +505,93 @@
       display: flex;
       flex-direction: column;
       min-height: 0;
-      padding: 26px 28px 30px;
-    }
-    .side .settings-title {
-      display: block;
+      padding: 32px 30px 34px;
     }
     .rows {
-      margin-top: 14px;
+      margin-top: 22px;
     }
     .rows :global(.row) {
-      min-height: 60px;
+      min-height: 64px;
       font-size: clamp(17px, 1.35vw, 19px);
     }
     .start {
-      margin-top: auto;
+      margin: auto 0 0;
     }
     /* the other players have nothing to change: no panel */
     .guest {
       grid-template-rows: minmax(0, 1fr) auto;
       grid-template-columns: minmax(0, 1fr);
-      gap: 0;
+    }
+    .guest .side {
+      padding: 0 0 12px;
+    }
+    .told {
+      margin-top: 14px;
+    }
+  }
+  @media (min-width: 1280px) {
+    .code {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .code > .btn {
+      position: absolute;
+      left: 28px;
+      top: 28px;
+    }
+    .code > .btn ~ .btn {
+      left: 206px;
+    }
+  }
+  /* a phone on its side */
+  @media (min-width: 900px) and (max-height: 559px) {
+    .room {
+      gap: 16px;
+      padding: 12px 16px;
+    }
+    .table {
+      gap: 6px;
+    }
+    .code {
+      row-gap: 8px;
+    }
+    h1 {
+      font-size: 28px;
+    }
+    .code :global(.digit) {
+      height: 42px;
+      max-width: 36px;
+      font-size: 22px;
+    }
+    .send .btn {
+      min-height: 42px;
+      font-size: 19px;
+    }
+    .players > h2 {
+      margin-bottom: 6px;
+      font-size: 16px;
+    }
+    .seats {
+      gap: 4px 0;
+    }
+    .seats :global(.seat > .name) {
+      font-size: 13px;
+      line-height: 18px;
+    }
+    .side {
+      padding: 20px 24px 24px;
+    }
+    .waiting-text small {
+      margin-top: 2px;
+      font-size: 14px;
+    }
+    .rows {
+      margin-top: 8px;
+    }
+    .rows :global(.row) {
+      min-height: 42px;
+    }
+    .start .btn {
+      min-height: 52px;
     }
     .guest .side {
       padding: 0;

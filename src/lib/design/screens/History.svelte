@@ -1,5 +1,5 @@
 <script context="module" lang="ts">
-  import type { GameResult } from "$lib/design/GameRow.svelte"
+  import type { GameResult } from "$lib/design/GameTicket.svelte"
 
   export interface HistoryGame {
     code: string
@@ -26,10 +26,10 @@
   import { fade } from "svelte/transition"
 
   import { clickOutside } from "$lib/click_outside"
-  import GameRow from "$lib/design/GameRow.svelte"
+  import Card from "$lib/design/Card.svelte"
+  import GameTicket from "$lib/design/GameTicket.svelte"
   import Icon from "$lib/design/Icon.svelte"
   import Screen from "$lib/design/screens/Screen.svelte"
-  import Window from "$lib/design/Window.svelte"
 
   export let list: Promise<HistoryList>
   /** Streamer mode: the codes only show while a button is held down. */
@@ -43,67 +43,97 @@
   export let error: string = ""
   export let isErrorOpen: boolean = false
 
-  const dispatch: EventDispatcher<{ back: null; copy: string; rejoin: string; retry: null }> =
-    createEventDispatcher<{ back: null; copy: string; rejoin: string; retry: null }>()
+  const dispatch: EventDispatcher<{
+    back: null
+    copy: string
+    rejoin: string
+    retry: null
+    create: null
+    join: null
+  }> = createEventDispatcher<{
+    back: null
+    copy: string
+    rejoin: string
+    retry: null
+    create: null
+    join: null
+  }>()
 </script>
 
 <Screen>
   <div class="history">
-    <Window isPage on:back={() => dispatch("back")} title="Game history">
-      {#await list}
-        <div class="no-games tall"><Icon name="spinner" size={48} /></div>
-      {:then { games, failure }}
-        {#if failure !== undefined}
-          <div class="no-games tall">
-            <p>{failure}</p>
-            <button class="btn small" on:click={() => dispatch("retry")} type="button">
-              <span class="e">Try again</span>
+    <header>
+      <button aria-label="Back" class="stamp" on:click={() => dispatch("back")} type="button">
+        <Icon name="back" size={24} />
+      </button>
+      <h1 class="e ts">Game history</h1>
+    </header>
+    {#await list}
+      <div class="none"><Icon name="spinner" size={48} /></div>
+    {:then { games, failure }}
+      {#if failure !== undefined}
+        <div class="none">
+          <p class="ts">{failure}</p>
+          <button class="btn small" on:click={() => dispatch("retry")} type="button">
+            <span class="e">Try again</span>
+          </button>
+        </div>
+      {:else if games.length === 0}
+        <div class="none">
+          <Card kind="policy-back" width="82px" />
+          <p class="e ts first">You haven't played any games yet.</p>
+          <div class="start">
+            <button class="btn big" on:click={() => dispatch("create")} type="button">
+              <span class="lines e">Create game</span>
+            </button>
+            <button class="btn dark big" on:click={() => dispatch("join")} type="button">
+              <span class="lines e">Join game</span>
             </button>
           </div>
-        {:else if games.length === 0}
-          <div class="no-games tall"><p>You haven't played any games yet.</p></div>
-        {:else}
-          <ul class="games">
-            <!-- No key: an old game's code can be used again by a newer one -->
-            {#each games as { code, facts, result, phase, isPublic, isArchived }}
-              <GameRow
-                action={isArchived ? undefined : "Rejoin"}
-                {code}
-                disabled={isJoining}
-                {facts}
-                isCodeHidden={hasHiddenCodes && !isRevealed}
-                {isPublic}
-                on:click={() => dispatch("rejoin", code)}
-                {phase}
-                {result}
-              >
-                {#if hasHiddenCodes}
-                  <button
-                    class="stamp small"
-                    class:held={isRevealed}
-                    on:mousedown={press}
-                    on:touchstart={press}
-                    type="button"
-                  >
-                    <Icon name="hidden" size={21} />
-                  </button>
-                {/if}
-                {#if !isArchived}
-                  <button
-                    aria-label="Copy the code"
-                    class="stamp small"
-                    on:click={() => dispatch("copy", code)}
-                    type="button"
-                  >
-                    <Icon name={copiedCode === code ? "check" : "copy"} size={20} />
-                  </button>
-                {/if}
-              </GameRow>
-            {/each}
-          </ul>
-        {/if}
-      {/await}
-    </Window>
+        </div>
+      {:else}
+        <ul>
+          <!-- No key: an old game's code can be used again by a newer one -->
+          {#each games as { code, facts, result, phase, isPublic, isArchived }}
+            <GameTicket
+              canRejoin={!isArchived}
+              {code}
+              disabled={isJoining}
+              {facts}
+              isCodeHidden={hasHiddenCodes && !isRevealed}
+              {isPublic}
+              on:click={() => dispatch("rejoin", code)}
+              {phase}
+              {result}
+            >
+              {#if hasHiddenCodes}
+                <button
+                  aria-label="Hold to show the codes"
+                  class="tap"
+                  class:held={isRevealed}
+                  on:mousedown={press}
+                  on:touchstart={press}
+                  type="button"
+                >
+                  <Icon name="hidden" size={21} />
+                </button>
+              {/if}
+              {#if !isArchived}
+                <button
+                  aria-label="Copy the code"
+                  class="tap"
+                  class:done={copiedCode === code}
+                  on:click={() => dispatch("copy", code)}
+                  type="button"
+                >
+                  <Icon name={copiedCode === code ? "check" : "copy"} size={20} />
+                </button>
+              {/if}
+            </GameTicket>
+          {/each}
+        </ul>
+      {/if}
+    {/await}
   </div>
 
   {#if isErrorOpen}
@@ -120,21 +150,73 @@
 </Screen>
 
 <style>
+  /* the title stays, and the games slide under it */
   .history {
-    width: min(100%, 680px);
-    box-sizing: border-box;
-    margin: 0 auto;
-    padding: 28px 18px calc(32px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
   }
-  .games {
-    margin-top: 18px;
+  header {
+    display: flex;
+    flex: none;
+    align-items: center;
+    padding: calc(14px + env(safe-area-inset-top)) 16px 8px;
   }
-  .tall {
-    align-content: center;
-    min-height: min(300px, 45dvh);
+  /* as wide as the button on the other side, so that the title is in the middle */
+  header::after {
+    content: "";
+    flex: none;
+    width: 48px;
   }
-  .tall p {
+  h1 {
+    flex: 1;
     margin: 0;
+    color: var(--amber);
+    font-size: min(33px, 9vw);
+    text-align: center;
+    white-space: nowrap;
+  }
+  ul {
+    display: grid;
+    flex: 1;
+    grid-template-columns: minmax(0, 1fr);
+    /* a ticket with more lines is higher, even if the list has to scroll */
+    grid-auto-rows: max-content;
+    align-content: start;
+    gap: 14px;
+    min-height: 0;
+    margin: 0;
+    padding: 12px max(12px, 50% - 220px) calc(44px + env(safe-area-inset-bottom));
+    overflow: hidden auto;
+    list-style: none;
+    mask-image: linear-gradient(transparent, #000 12px calc(100% - 46px), rgba(0, 0, 0, 0.12));
+  }
+  .none {
+    display: grid;
+    flex: 1;
+    align-content: center;
+    justify-items: center;
+    gap: 16px;
+    box-sizing: border-box;
+    width: min(100%, 390px);
+    margin: 0 auto;
+    padding: 0 24px calc(60px + env(safe-area-inset-bottom));
+    text-align: center;
+    text-wrap: balance;
+  }
+  .none p {
+    margin: 0;
+  }
+  .none .first {
+    margin-top: 8px;
+    color: var(--amber);
+    font-size: 27px;
+  }
+  .start {
+    display: grid;
+    gap: 18px;
+    width: 100%;
+    margin-top: 12px;
   }
   .over {
     position: fixed;
@@ -157,8 +239,16 @@
   }
 
   @media (min-width: 900px) {
-    .history {
-      padding-block: 48px;
+    header {
+      padding: 32px max(32px, 50% - 540px) 20px;
+    }
+    h1 {
+      font-size: 46px;
+    }
+    ul {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px 24px;
+      padding: 12px max(32px, 50% - 540px) 56px;
     }
   }
 </style>

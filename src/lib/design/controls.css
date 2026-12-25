@@ -20,8 +20,14 @@
 .new-look .i-hide-avatars {
   --i: url(art/icons/hide-avatars.svg);
 }
+.new-look .i-hourglass {
+  --i: url(art/icons/hourglass.svg);
+}
 .new-look .i-install {
   --i: url(art/icons/install.svg);
+}
+.new-look .i-link {
+  --i: url(art/icons/link.svg);
 }
 .new-look .i-play {
   --i: url(art/icons/play.svg);

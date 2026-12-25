@@ -96,42 +96,6 @@
   }
 }
 
-/* ---------- labels ---------- */
-.new-look .tag.green {
-  --fr: url(art/frames/green-tag.svg);
-  --d: 1.5px;
-  --face: var(--green-face);
-  --in: var(--green-in);
-  --at: 4.8px;
-}
-.new-look .tag.dark {
-  --fr: url(art/frames/dark-tag.svg);
-  --d: 1.5px;
-  --face: #ddcfa5;
-  --in: var(--dark);
-  --at: 4.8px;
-}
-/* the same frame, a third larger: a game's result in a list */
-.new-look .tag.big {
-  height: 23px;
-  min-width: 84px;
-  padding: 0 11px;
-  font-size: 13px;
-  --wid: 10.7px 21.3px 21.3px;
-  --out: 2.7px 2.7px 13.3px;
-  --d: 2px;
-  --at: 6.4px;
-  --mid: 5.4px;
-}
-/* an ongoing game says on a second line what it is at */
-.new-look .game .tag.big {
-  height: auto;
-  min-height: 23px;
-  padding-block: 4px;
-  line-height: 1.15;
-  text-align: center;
-}
-
 /* ---------- a game in a list ---------- */
 .new-look .games {
   display: grid;
@@ -174,6 +138,219 @@
 .new-look .digits.large {
   justify-content: center;
   gap: 8px;
+}
+/* a game of your history: an emblem on the colour of the frame, then what is known of it, on black.
+   The black part covers the ring of the frame's colour that red.svg and blue.svg have inside */
+.new-look .ticket {
+  display: flex;
+  min-height: 90px;
+  padding: 8px;
+  --ring: var(--red-face);
+  --say: #ff9676;
+}
+.new-look .ticket.blue {
+  --ring: var(--blue-face);
+  --say: #86d6e6;
+}
+.new-look .ticket.green {
+  --fr: url(art/frames/green.svg);
+  --d: 4px;
+  --face: var(--green-face);
+  --in: var(--green-in);
+  --at: 15.2px;
+  --mid: 17px;
+  --ring: var(--green-face);
+  --say: #7fdcb9;
+}
+.new-look .ticket.cream {
+  --fr: url(art/frames/dark.svg);
+  --d: 6px;
+  --at: 16.8px;
+  --ring: var(--sand);
+  --say: var(--sand);
+}
+.new-look .ticket > .emblem {
+  display: grid;
+  flex: 0 0 66px;
+  place-items: center;
+  color: var(--ring);
+}
+.new-look .ticket > .emblem > img {
+  width: 52px;
+  height: 50px;
+  object-fit: contain;
+}
+.new-look .ticket > .inside {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 12px 8px 15px;
+  background: #1f201d;
+  box-shadow: inset 0 0 0 2.5px #1f201d, inset 0 0 0 3.5px rgba(205, 191, 152, 0.2);
+}
+/* the stitches between the two parts */
+.new-look .ticket > .inside::before {
+  content: "";
+  position: absolute;
+  left: -2.5px;
+  top: 2px;
+  bottom: 2px;
+  width: 5px;
+  background: radial-gradient(circle, var(--ring) 2px, transparent 2.5px) 0 0/5px 6px round;
+}
+.new-look .ticket .about {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.new-look .ticket .code {
+  display: flex;
+  align-items: center;
+  height: 29px;
+}
+.new-look .ticket .number {
+  display: flex;
+  gap: 6px;
+  margin-right: 5px;
+  font-size: 24px;
+  letter-spacing: 1.5px;
+  line-height: 28px;
+}
+/* easy to tap, without a frame of its own */
+.new-look .ticket .tap {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sand);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.new-look .ticket .tap.done,
+.new-look .ticket .tap.held {
+  color: var(--amber);
+}
+@media (hover: hover) {
+  .new-look .ticket .tap:hover {
+    color: var(--text);
+  }
+}
+.new-look .ticket .tap:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -4px;
+}
+.new-look .ticket .result {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--say);
+  font-size: 15.5px;
+  line-height: 18px;
+}
+.new-look .ticket .outcome {
+  display: inline-block;
+  text-wrap: balance;
+}
+.new-look .ticket .outcome::first-letter {
+  text-transform: uppercase;
+}
+.new-look .ticket .public {
+  display: flex;
+  color: var(--sand);
+}
+.new-look .ticket .facts {
+  margin-top: 2px;
+  color: var(--mute);
+  font-size: 13px;
+  line-height: 16px;
+}
+.new-look .ticket .btn {
+  flex: none;
+  min-width: 84px;
+}
+/* on a phone in streamer mode, two of them next to the code */
+@media (max-width: 430px) {
+  .new-look .ticket .code:has(.tap + .tap) > .number {
+    margin-right: 2px;
+    font-size: 21px;
+    letter-spacing: 0.8px;
+  }
+  .new-look .ticket .code > .tap + .tap,
+  .new-look .ticket .code > .tap:has(+ .tap) {
+    width: 30px;
+  }
+}
+@media (max-width: 359px) {
+  .new-look .ticket > .emblem {
+    flex-basis: 50px;
+  }
+  .new-look .ticket > .emblem > img {
+    width: 42px;
+  }
+  .new-look .ticket > .inside {
+    gap: 4px;
+    padding: 8px 9px 8px 11px;
+  }
+  .new-look .ticket .number {
+    font-size: 21px;
+  }
+  .new-look .ticket .code:has(.tap + .tap) > .number {
+    gap: 3px;
+    margin-right: 0;
+    font-size: 19px;
+  }
+  .new-look .ticket .code > .tap + .tap,
+  .new-look .ticket .code > .tap:has(+ .tap) {
+    width: 26px;
+  }
+  .new-look .ticket .btn {
+    min-width: 72px;
+    padding-inline: 8px;
+  }
+}
+@media (min-width: 900px) {
+  .new-look .ticket {
+    min-height: 112px;
+  }
+  .new-look .ticket > .emblem {
+    flex-basis: 88px;
+  }
+  .new-look .ticket > .emblem > img {
+    width: 70px;
+    height: 68px;
+  }
+  .new-look .ticket > .inside {
+    padding-inline: 20px 18px;
+  }
+  .new-look .ticket .code {
+    height: 35px;
+  }
+  .new-look .ticket .number {
+    font-size: 29px;
+    line-height: 34px;
+  }
+  .new-look .ticket .result {
+    font-size: 18px;
+    line-height: 22px;
+  }
+  .new-look .ticket .facts {
+    font-size: 15px;
+    line-height: 19px;
+  }
+  .new-look .ticket .btn {
+    min-width: 104px;
+    min-height: 50px;
+    font-size: 22px;
+  }
 }
 /* over a list: its icon, its name, how many games, and a button to refresh it */
 .new-look .list-head {
@@ -340,6 +517,9 @@
   background: #e4d5ae;
   color: #1b1b18;
   text-shadow: none;
+}
+.new-look .name.gold {
+  color: var(--amber);
 }
 /* executed: the hand-drawn cross, over a seal or your own card */
 .new-look .coin.executed::before,

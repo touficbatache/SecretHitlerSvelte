@@ -8,6 +8,7 @@
   import Variant from "$lib/design/gallery/Variant.svelte"
   import GameCode from "$lib/design/GameCode.svelte"
   import GameRow from "$lib/design/GameRow.svelte"
+  import GameTicket from "$lib/design/GameTicket.svelte"
   import HomeMenu from "$lib/design/HomeMenu.svelte"
   import Icon from "$lib/design/Icon.svelte"
   import MenuRow from "$lib/design/MenuRow.svelte"
@@ -120,17 +121,10 @@
     </Variant>
     <Variant name="full page, with a back button where there is one">
       <div class="quilt phone-screen">
-        <Window isPage title="Game history">
+        <Window isPage title="Public games">
           <ul class="games">
-            <GameRow
-              action="Rejoin"
-              code="443135"
-              facts={["6 players", "Dec 2026"]}
-              isPublic
-              phase="election"
-              result="ongoing"
-            />
-            <GameRow code="902417" facts={["8 players", "Nov 2026"]} result="fascist win" />
+            <GameRow action="Join" code="443135" facts={["6 players", "3m ago"]} isCodeHidden />
+            <GameRow action="Watch" code="902417" facts={["8 players", "26m ago"]} />
           </ul>
         </Window>
       </div>
@@ -369,18 +363,16 @@
   </Tile>
 
   <Tile id="tag">
-    <Variant name="blue (3 to 6 liberals; liberal win)">
+    <Variant name="blue (3 to 6 liberals)">
       <span class="pair">
-        <span class="tag blue">4 liberals</span><span class="tag big blue">liberal win</span>
+        <span class="tag blue">4 liberals</span>
       </span>
     </Variant>
-    <Variant name="red (2 to 4 fascists; fascist win)">
+    <Variant name="red (2 to 4 fascists)">
       <span class="pair">
-        <span class="tag red">2 fascists</span><span class="tag big red">fascist win</span>
+        <span class="tag red">2 fascists</span>
       </span>
     </Variant>
-    <Variant name="green (ongoing)"><span class="tag big green">ongoing</span></Variant>
-    <Variant name="dark (not started)"><span class="tag big dark">not started</span></Variant>
   </Tile>
 
   <Tile id="team-row" isWide>
@@ -456,34 +448,6 @@
         </ul>
       </div>
     </Variant>
-    <Variant name="past game with result">
-      <ul class="games w330">
-        <GameRow code="902417" facts={["8 players", "Nov 2026"]} result="fascist win" />
-        <GameRow code="118350" facts={["5 players", "Nov 2026"]} result="liberal win" />
-      </ul>
-    </Variant>
-    <Variant name="past game to rejoin">
-      <ul class="games w330">
-        <GameRow
-          action="Rejoin"
-          code="443135"
-          facts={["6 players", "Dec 2026"]}
-          isPublic
-          phase="presidential power"
-          result="ongoing"
-        />
-        <GameRow
-          action="Rejoin"
-          code="660218"
-          facts={["1 player", "Dec 2026"]}
-          result="not started"
-        >
-          <button aria-label="Copy the code" class="stamp small"
-            ><Icon name="copy" size={19} /></button
-          >
-        </GameRow>
-      </ul>
-    </Variant>
     <Variant name="empty or could not load">
       <div class="w330">
         <div class="no-games">
@@ -495,6 +459,40 @@
           <button class="btn small"><span class="e">Create a game</span></button>
         </div>
       </div>
+    </Variant>
+  </Tile>
+
+  <Tile id="game-ticket" isWide on="quilt">
+    <Variant name="fascist win">
+      <ul class="games w330">
+        <GameTicket code="902417" facts={["8 players", "Nov 2026"]} result="fascist win" />
+      </ul>
+    </Variant>
+    <Variant name="liberal win">
+      <ul class="games w330">
+        <GameTicket code="118350" facts={["5 players", "Nov 2026"]} isPublic result="liberal win" />
+      </ul>
+    </Variant>
+    <Variant name="ongoing">
+      <ul class="games w330">
+        <GameTicket
+          canRejoin
+          code="443135"
+          facts={["6 players", "Dec 2026"]}
+          isPublic
+          phase="presidential power"
+          result="ongoing"
+        />
+      </ul>
+    </Variant>
+    <Variant name="not started">
+      <ul class="games w330">
+        <GameTicket canRejoin code="660218" facts={["1 player", "Dec 2026"]} result="not started">
+          <button aria-label="Copy the code" class="tap" type="button"
+            ><Icon name="copy" size={20} /></button
+          >
+        </GameTicket>
+      </ul>
     </Variant>
   </Tile>
 

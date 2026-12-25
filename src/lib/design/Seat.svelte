@@ -14,7 +14,7 @@
   /** Left out when this player may not know who it is: an unknown head. */
   export let character: Character | undefined = undefined
   export let colour: "cream" | "blue" | "red" | "grey" = "cream"
-  export let plate: "President" | "Chancellor" | "Last term" | undefined = undefined
+  export let plate: "President" | "Chancellor" | "Last term" | "You" | undefined = undefined
   /** Their vote: face down until everybody has voted. */
   export let ballot: "back" | "ja" | "nein" | undefined = undefined
   export let isReconnecting: boolean = false
@@ -23,19 +23,22 @@
   export let isSelf: boolean = false
   /** Nobody sits here yet. */
   export let isEmpty: boolean = false
+  /** The next player to come sits here. */
+  export let isNext: boolean = false
   /** Width of the seal, in pixels. */
   export let size: number = 54
 
-  const PLATES: Record<"President" | "Chancellor" | "Last term", string> = {
+  const PLATES: Record<"President" | "Chancellor" | "Last term" | "You", string> = {
     President: "gold",
     Chancellor: "silver",
     "Last term": "grey",
+    You: "gold you",
   }
 </script>
 
 <div class="seat" style="--s: {size}px">
   {#if isEmpty}
-    <span class="place" />
+    <span class="place" class:next={isNext} />
   {:else}
     <span class="coin {colour}" class:executed={isExecuted} style="--s: {size}px">
       <img alt="" src={character === undefined ? unknown : CHARACTERS[character].portrait} />
@@ -50,6 +53,10 @@
   {/if}
   {#if isNameHidden}
     <span aria-label="Hidden name" class="hidden-name" role="img" />
-  {:else if name !== ""}<span class="name ts" class:me={isSelf} use:fitName={name}>{name}</span
+  {:else if name !== ""}<span
+      class="name ts"
+      class:gold={plate === "You"}
+      class:me={isSelf && plate !== "You"}
+      use:fitName={name}>{name}</span
     >{/if}
 </div>

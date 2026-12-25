@@ -15,6 +15,8 @@
   <Tile id="icon-leave"><IconLooks of="icon-leave" /></Tile>
   <Tile id="icon-info"><IconLooks of="icon-info" /></Tile>
   <Tile id="icon-copy"><IconLooks of="icon-copy" /></Tile>
+  <Tile id="icon-link"><IconLooks of="icon-link" /></Tile>
+  <Tile id="icon-hourglass"><IconLooks of="icon-hourglass" /></Tile>
   <Tile id="icon-help"><IconLooks of="icon-help" /></Tile>
   <Tile id="icon-install"><IconLooks of="icon-install" /></Tile>
   <Tile id="icon-undo"><IconLooks of="icon-undo" /></Tile>
