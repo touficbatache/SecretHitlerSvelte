@@ -9,8 +9,11 @@
     password: string
     /** The password is the one the other account had, not the one typed for this account. */
     isOtherPassword: boolean
-    /** What was kept, if the accounts were merged. */
-    merged?: Exclude<AccountsToKeep, "other">
+    /**
+     * What was kept, if the accounts were merged. "email" when the other account had no game: it
+     * was there for its email only, and nothing is said about a merge.
+     */
+    merged?: Exclude<AccountsToKeep, "other"> | "email"
     /**
      * The other account may be gone since an earlier try, or still have the email. Only adding the
      * email tells: nothing can be said about a merge before that.
@@ -18,6 +21,16 @@
     isUnsure?: boolean
     /** The email was taken off the account of someone else. */
     wasSomeoneElses?: boolean
+  }
+
+  /** The other account, whose email has to be verified before anything else. */
+  export interface EmailToVerify {
+    other: OtherAccount
+    otherUser: User
+    /** The one that opens it. */
+    password: string
+    /** It isn't the one typed for this account. */
+    isOtherPassword: boolean
   }
 </script>
 
@@ -51,6 +64,11 @@
   // other_account.ts), and no game or account is touched before they confirm. One thing can't be
   // helped: the first time an account is opened with Google, Firebase gives it the Google name.
   // If its email wasn't verified, it also loses its password and phone number.
+  //
+  // An account that has no game is merged without asking: there is nothing to choose. It is mostly
+  // the one that EmailGate.svelte has just created to verify the email. If the email was mistyped, its
+  // owner may have signed in to that account with Google meanwhile. The password is the player's
+  // then, and proves nothing: only Google does.
 
   /** The email to add, or the one of the Google account to add. */
   export let email: string
@@ -61,19 +79,23 @@
   export let taken: "email" | "google" = "email"
   /** The proof that the player holds the other account was refused: they give it again. */
   export let mustSignInAgain: boolean = false
+  /** The player has just added their Google account to the other account, which proves it's theirs. */
+  export let isGoogleProven: boolean = false
   /** The password they want for that email, or undefined to add a Google account. */
   export let typedPassword: string | undefined
   /** The signed-in player. */
   export let user: User
 
-  const dispatch: EventDispatcher<{ add: EmailToAdd; cancel: null }> = createEventDispatcher<{
-    add: EmailToAdd
-    cancel: null
-  }>()
+  const dispatch: EventDispatcher<{ add: EmailToAdd; verify: EmailToVerify; cancel: null }> =
+    createEventDispatcher<{ add: EmailToAdd; verify: EmailToVerify; cancel: null }>()
 
   const timers: Timers = createTimers()
   const other: OtherAccount = openOtherAccount()
-  onDestroy(() => other.close())
+  /** Someone else closes it. */
+  let isHandedOver: boolean = false
+  onDestroy(() => {
+    if (!isHandedOver) other.close()
+  })
 
   const dateFormatter: Intl.DateTimeFormat = new Intl.DateTimeFormat("en-US", {
     weekday: "long",
@@ -108,8 +130,12 @@
   let isOtherPassword: boolean = false
 
   let otherUser: User | undefined
+  /** Whether they signed in to it with Google, not with its password. */
+  let isGoogleUsed: boolean = false
   $: otherEmail = otherUser?.email ?? email
   let preview: MergePreview | undefined
+  /** Whether a merge was already sent without asking. */
+  let isMergeTried: boolean = false
   /** With a shared game, the account to keep. */
   let keep: "this" | "other" = "this"
   /** An earlier request may have deleted the signed-in account, without an answer. */
@@ -136,7 +162,7 @@
       console.error(e)
       error = signInErrorText(e)
     }
-    if (step === "checking") step = "signIn"
+    if (step === "checking") step = preview?.outcome ?? "signIn"
     isBusy = false
   }
 
@@ -163,16 +189,30 @@
     try {
       otherUser = await other.signInWithPassword(email, typed)
     } catch (e) {
-      if (!isWrongPassword(e)) throw e
+      if (!isWrongPassword(e)) {
+        // Not to be typed again for the next try
+        password = typed
+        throw e
+      }
       // The first time, they typed the password they want, not the one the account has
       if (!isFirstTry) {
         error = "Wrong password. If you used Google with this email, continue with Google."
       }
       return
     }
+    isGoogleUsed = false
     password = typed
     passwordToAdd = typed
-    isOtherPassword = true
+    isOtherPassword = !isFirstTry
+    // This account must never get an email that isn't verified (see addEmail in firebase.ts). With a
+    // Google account to add, it already has a verified one, and keeps it.
+    const mustVerify: boolean =
+      !isAddingGoogle && otherUser.uid !== user.uid && !otherUser.emailVerified
+    if (mustVerify && timers.isAlive()) {
+      isHandedOver = true
+      dispatch("verify", { other, otherUser, password, isOtherPassword })
+      return stayBusy()
+    }
     await followSignIn(otherUser)
   }
 
@@ -223,7 +263,13 @@
         }`
         return
       }
+      if (!isAddingGoogle && !account.emailVerified) {
+        // This account must never get such an email, see signInWithPassword
+        error = "Google couldn't verify this email. Use another one."
+        return
+      }
       otherUser = account
+      isGoogleUsed = true
       passwordToAdd = typedPassword ?? ""
       isOtherPassword = false
       await run(() => followSignIn(account))
@@ -263,7 +309,7 @@
    * The email is then free. If it isn't, the player signs in to the other account again.
    */
   function handleUnproven(accounts?: AccountsToKeep): Promise<void> {
-    return addEmail({ merged: accounts === "other" ? undefined : accounts, isUnsure: true })
+    return addEmail({ merged: accounts && mergedInto(accounts), isUnsure: true })
   }
 
   async function showPreview() {
@@ -276,7 +322,34 @@
       return
     }
     preview = response.success
+    if (hasNothingToKeep() && !isMergeTried) {
+      if (mustProveGoogle()) {
+        step = "signIn"
+        error = "This account also opens with Google. If it's yours, continue with Google."
+        return
+      }
+      isMergeTried = true
+      await merge("both")
+      // Still here: it was refused. The player can try again from the next screen.
+      if (step === "confirm") return
+    }
     step = preview.outcome
+  }
+
+  function hasNothingToKeep(): boolean {
+    return !isAddingGoogle && preview?.outcome === "merge" && preview.otherAccount.games === 0
+  }
+
+  /** Whether the other account may be the one of someone else who uses Google (see the top). */
+  function mustProveGoogle(): boolean {
+    const hasGoogle: boolean = otherUser?.signInMethods.includes("google.com") === true
+    return hasGoogle && !isGoogleUsed && !isGoogleProven
+  }
+
+  /** What to say of the merge, once the email is added. */
+  function mergedInto(kept: AccountsToKeep): EmailToAdd["merged"] {
+    if (kept === "other") return undefined
+    return hasNothingToKeep() ? "email" : kept
   }
 
   async function merge(accounts: AccountsToKeep) {
@@ -298,7 +371,7 @@
   }
 
   async function finish(kept: AccountsToKeep) {
-    if (kept !== "other") return addEmail({ merged: kept })
+    if (kept !== "other") return addEmail({ merged: mergedInto(kept) })
 
     mayBeDeleted = true
     // The page closes these screens when its account changes
@@ -313,7 +386,7 @@
   ) {
     switch (refusal?.code) {
       case "RECENT_SIGN_IN_REQUIRED":
-        refused = { request, from: step === "checking" ? "signIn" : step }
+        refused = { request, from: step }
         step = "confirm"
         return
       case "OTHER_ACCOUNT_UNPROVEN":
@@ -348,6 +421,11 @@
     if (refused === undefined) return
     step = refused.from
     run(refused.request)
+  }
+
+  function cancelConfirm() {
+    const from: Step = refused?.from ?? "signIn"
+    goTo(from === "checking" ? "signIn" : from)
   }
 
   function goTo(newStep: Step) {
@@ -445,7 +523,7 @@
     <PlayfulButton
       colors={DARK_BUTTON}
       extraClasses="w-full"
-      on:click={() => goTo(refused?.from ?? "signIn")}
+      on:click={cancelConfirm}
       type="button"
     >
       Back

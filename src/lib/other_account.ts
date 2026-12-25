@@ -3,6 +3,7 @@ import {
   type Auth,
   browserPopupRedirectResolver,
   connectAuthEmulator,
+  createUserWithEmailAndPassword,
   getAdditionalUserInfo,
   getAuth,
   GoogleAuthProvider,
@@ -15,13 +16,26 @@ import {
   type UserCredential,
 } from "firebase/auth"
 
-import { app, removeEmail } from "$lib/firebase"
+import {
+  app,
+  refreshAccount,
+  removeEmail,
+  removeGoogle,
+  sendVerificationLink,
+  verifyEmailWithGoogle,
+} from "$lib/firebase"
 import { type User, userFromAccount } from "$lib/user"
 
 /** A sign-in to a second account of the player, while they stay signed in to the app's. */
 export interface OtherAccount {
   /** Resolves once the Google window can open at once: browsers block one that opens later. */
   readonly isReady: Promise<void>
+  /**
+   * Creates an account and signs in to it.
+   *
+   * @throws Firebase's error, see auth_errors.ts
+   */
+  createAccount(email: string, password: string): Promise<User>
   /** @throws Firebase's error, see auth_errors.ts */
   signInWithPassword(email: string, password: string): Promise<User>
   /**
@@ -35,6 +49,16 @@ export interface OtherAccount {
   signInWithGoogle(email: string, isRight: (user: User) => boolean): Promise<User | undefined>
   /** Proves to the API that the player holds this account. */
   idToken(): Promise<string>
+  // The same as in firebase.ts, for this account
+  refresh(): Promise<User>
+  sendVerificationLink(): Promise<void>
+  verifyEmailWithGoogle(): ReturnType<typeof verifyEmailWithGoogle>
+  removeGoogle(): Promise<void>
+  /**
+   * Deletes the account if createAccount made it, unless someone may be using it by now: the email
+   * was verified, or Google was added. Never throws: at worst an empty one is left.
+   */
+  deleteIfNew(): Promise<void>
   /** Takes the email off this account, so another one can have it (see removeEmail). */
   freeEmail(): Promise<boolean>
   /** Signs the player in to this account in the app, in place of the one they had there. */
@@ -62,6 +86,7 @@ export function openOtherAccount(): OtherAccount {
   }
 
   let account: FirebaseUser | undefined
+  let isNew: boolean = false
 
   function signedInAccount(): FirebaseUser {
     if (account === undefined) throw new Error("Nobody is signed in to the other account")
@@ -70,6 +95,12 @@ export function openOtherAccount(): OtherAccount {
 
   return {
     isReady: auth.authStateReady(),
+
+    async createAccount(email, password) {
+      account = (await createUserWithEmailAndPassword(auth, email, password)).user
+      isNew = true
+      return userFromAccount(account)
+    },
 
     async signInWithPassword(email, password) {
       account = (await signInWithEmailAndPassword(auth, email, password)).user
@@ -94,6 +125,21 @@ export function openOtherAccount(): OtherAccount {
     },
 
     idToken: async () => signedInAccount().getIdToken(),
+    refresh: async () => refreshAccount(signedInAccount()),
+    sendVerificationLink: async () => sendVerificationLink(signedInAccount()),
+    // Not `async`: the window has to open during the click
+    verifyEmailWithGoogle: () => verifyEmailWithGoogle(signedInAccount()),
+    removeGoogle: async () => removeGoogle(signedInAccount()),
+    deleteIfNew: async () => {
+      if (!isNew) return
+      try {
+        const { emailVerified, signInMethods } = await refreshAccount(signedInAccount())
+        if (emailVerified || signInMethods.includes("google.com")) return
+        await signedInAccount().delete()
+      } catch (e) {
+        console.error(e)
+      }
+    },
     freeEmail: async () => removeEmail(signedInAccount()),
     useInApp: async () => updateCurrentUser(getAuth(app), signedInAccount()),
     close: () => void deleteApp(otherApp).catch(console.error),

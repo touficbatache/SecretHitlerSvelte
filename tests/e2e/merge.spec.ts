@@ -1,5 +1,6 @@
 import { type Browser, expect, type Locator, type Page, type Route, test } from "@playwright/test"
 
+import type { MergeGames } from "./fake-api"
 import {
   type Account,
   accountOf,
@@ -8,9 +9,11 @@ import {
   chooseGoogleAccount,
   createEmailUser,
   createPhoneUser,
+  deleteAccount,
   emailOf,
   enterGame,
   expectFitsSmallPhones,
+  expectNoEmail,
   failApi,
   latestEmailLink,
   openGoogle,
@@ -33,7 +36,7 @@ import {
 
 /*
  * A phone player adds an email that already has an account. If they can sign in to it, the two
- * accounts become one. The fake API doesn't have the games: tests/full-game/merge.spec.ts merges
+ * accounts become one. Nothing is asked if the other one has no games. The fake API doesn't have the games: tests/full-game/merge.spec.ts merges
  * two accounts with the real one.
  */
 
@@ -42,11 +45,11 @@ const MERGE: string = "Put your two accounts together?"
 const NEW_PASSWORD: string = "another-password"
 const HOUR_MS: number = 60 * 60 * 1000
 
-const GAMES: Record<string, unknown> = {
+const GAMES: Partial<MergeGames> = {
   thisAccount: { games: 3, unfinishedGames: 0 },
   otherAccount: { games: 1, unfinishedGames: 0 },
 }
-const SHARED_GAMES: Record<string, unknown> = { ...GAMES, outcome: "sharedGame", sharedGames: 2 }
+const SHARED_GAMES: Partial<MergeGames> = { ...GAMES, sharedGames: 2 }
 
 const nickname: (page: Page) => Locator = (page) => page.locator("#nickname")
 const link: (page: Page, name: string) => Locator = (page, name) =>
@@ -109,11 +112,11 @@ async function loseAnswer(page: Page, url: string): Promise<void> {
 
 test.beforeEach(async () => {
   await resetApi()
+  await setMergePreview(GAMES)
 })
 
 test("two accounts become one, with nothing more to verify", async ({ browser }) => {
   const { page, user, other, email } = await start(browser)
-  await setMergePreview(GAMES)
   // By chance, or because it's theirs: the password they want is the one that the account has
   await typeEmail(page, ` ${email.toUpperCase()}`)
   await expect(screen(page, MERGE)).toBeFocused()
@@ -138,6 +141,29 @@ test("two accounts become one, with nothing more to verify", async ({ browser })
   await expect(nickname(page)).toHaveValue("alma")
   await page.context().close()
 })
+
+for (const password of [PASSWORD, "the-one-i-want"]) {
+  test(`an account without games is merged without a question, and its password is ${
+    password === PASSWORD ? "the one typed first" : "said to be the one that stays"
+  }`, async ({ browser }) => {
+    const { page, user, other, email } = await start(browser)
+    await setMergePreview({ thisAccount: { games: 3, unfinishedGames: 1 } })
+    await typeEmail(page, email, password)
+    if (password !== PASSWORD) await typeOtherPassword(page, email, PASSWORD)
+    await screen(page, "Email verified").waitFor()
+    await expect(
+      page.getByText(
+        `From now on, sign in with ${email}${
+          password === PASSWORD ? "." : " and the other account's password."
+        }`,
+        { exact: true },
+      ),
+    ).toBeVisible()
+    expect(await mergeCalls()).toEqual([{ uid: user.uid, keep: "both" }])
+    await expectMerged(user, other)
+    await page.context().close()
+  })
+}
 
 test("a join link goes on after the merge", async ({ browser }) => {
   const { page, email } = await start(browser, { path: "/join/700201" })
@@ -195,19 +221,26 @@ test("the other password is asked for, can be replaced, and becomes the account'
   await page.context().close()
 })
 
-test("an account whose email wasn't verified leaves it to verify", async ({ browser }) => {
+test("an account whose email wasn't verified has it verified before the merge", async ({
+  browser,
+}) => {
   const { page, user, other, email } = await start(browser)
-  await setMergePreview(GAMES)
   await updateUser(other, { emailVerified: false })
-  await typeEmail(page, email)
-  await playfulButton(page, "Merge").click()
+  await typeEmail(page, email, "the-one-i-want")
+  await typeOtherPassword(page, email, PASSWORD)
   await screen(page, "Verify your email").waitFor()
-  await expect(page.getByText("Your games are together now.")).toBeVisible()
   await expect(page.getByText(`We sent a link to ${email}.`)).toBeVisible()
+  await expectNoEmail(user)
+  expect(await mergeCalls()).toEqual([])
   await openVerificationLink(email)
   await playfulButton(page, "I've verified my email").click()
+  await screen(page, MERGE).waitFor()
+  await expectNoEmail(user)
+  await playfulButton(page, "Merge").click()
   await screen(page, "Your accounts are merged").waitFor()
-  expect((await accountOf(user.uid))?.email).toBe(email)
+  await expect(page.getByText(`${email} and the other account's password.`)).toBeVisible()
+  expect(await accountOf(other.uid)).toBeUndefined()
+  expect(await accountOf(user.uid)).toMatchObject({ email, emailVerified: true })
   await page.context().close()
 })
 
@@ -236,8 +269,16 @@ test("an email on a stranger's account is taken off it, and they keep their acco
   const stranger: Account | undefined = await accountOf(other.uid)
   expect(stranger).toMatchObject({ phoneNumber: other.phoneNumber, displayName: "otto" })
   expect(stranger?.email).toBeUndefined()
-  expect(await accountOf(user.uid)).toMatchObject({ email, emailVerified: false })
+  await expectNoEmail(user)
   expect(await mergeCalls()).toEqual([])
+
+  // On a new account, which has no games
+  await setMergePreview({})
+  await openVerificationLink(email)
+  await playfulButton(page, "I've verified my email").click()
+  await screen(page, "Email verified").waitFor()
+  expect(await accountOf(user.uid)).toMatchObject({ email, emailVerified: true })
+  expect(await accountOf(other.uid)).toMatchObject({ phoneNumber: other.phoneNumber })
   await page.context().close()
 })
 
@@ -383,7 +424,6 @@ test("an unfinished game stops the merge until it is over", async ({ browser }) 
   const { page, email } = await start(browser)
   const availableAt: number = Date.now() + 20 * HOUR_MS
   await setMergePreview({
-    outcome: "unfinishedGame",
     thisAccount: { games: 3, unfinishedGames: 1 },
     otherAccount: { games: 2, unfinishedGames: 2 },
     availableAt,
@@ -409,8 +449,7 @@ test("an unfinished game stops the merge until it is over", async ({ browser }) 
 
   // One that starts at the last moment stops it too
   await screen(page, MERGE).waitFor()
-  await setMergePreview({ outcome: "unfinishedGame", availableAt })
-  await failApi("mergeAccounts", 409, "UNFINISHED_GAME", { times: 1 })
+  await setMergePreview({ ...GAMES, thisAccount: { games: 4, unfinishedGames: 1 }, availableAt })
   await playfulButton(page, "Merge").click()
   await screen(page, "One of your accounts is in a game").waitFor()
   await page.context().close()
@@ -473,6 +512,25 @@ test("a proof that is too old is asked for again, unless the other account is go
   await playfulButton(page, "Merge").click()
   await screen(page, "Your accounts are merged").waitFor()
   await expectMerged(user, other)
+  await page.context().close()
+})
+
+test("an email freed without a merge is verified on a new account, not on the player's", async ({
+  browser,
+}) => {
+  const { page, user, other, email } = await start(browser)
+  await typeEmail(page, email)
+  await screen(page, MERGE).waitFor()
+  await deleteAccount(other.uid)
+  await playfulButton(page, "Merge").click()
+  await expect(page.getByText(`We sent a link to ${email}.`)).toBeVisible()
+  await expectNoEmail(user)
+
+  await setMergePreview({})
+  await openVerificationLink(email)
+  await playfulButton(page, "I've verified my email").click()
+  await screen(page, "Email verified").waitFor()
+  expect(await accountOf(user.uid)).toMatchObject({ email, emailVerified: true })
   await page.context().close()
 })
 
@@ -555,14 +613,20 @@ for (const isClosed of [false, true]) {
 
     await page.unroute("**/accounts:signUp*")
     if (isClosed) {
+      // Nobody has the email now: it starts again like a new one
       await page.reload()
+      await setMergePreview({})
       await typeEmail(page, email)
+      await openVerificationLink(email)
+      await playfulButton(page, "I've verified my email").click()
       await screen(page, "Email verified").waitFor()
+      expect(await accountOf(other.uid)).toBeUndefined()
+      expect(await accountOf(user.uid)).toMatchObject({ email, emailVerified: true })
     } else {
       await playfulButton(page, "Try again").click()
       await screen(page, "Your accounts are merged").waitFor()
+      await expectMerged(user, other)
     }
-    await expectMerged(user, other)
     await page.context().close()
   })
 }
@@ -646,7 +710,6 @@ test("an account opened with Google is merged too, but not another Google accoun
   browser,
 }) => {
   const { page, user, other, email } = await start(browser, { usesGoogle: true })
-  await setMergePreview(GAMES)
   await typeEmail(page, email)
   await screen(page, TAKEN).waitFor()
 
@@ -681,10 +744,7 @@ test("the phone number of an account opened with Google is asked about too", asy
   browser,
 }) => {
   const { page, user, other, email } = await start(browser, { usesGoogle: true, hasPhone: true })
-  await setMergePreview({
-    outcome: "unfinishedGame",
-    otherAccount: { games: 1, unfinishedGames: 1 },
-  })
+  await setMergePreview({ otherAccount: { games: 1, unfinishedGames: 1 } })
   await typeEmail(page, email)
   await chooseGoogleAccount(await openGoogle(page), email)
   await expect(screen(page, "Is this your number?")).toBeFocused()
@@ -729,6 +789,22 @@ test("a Google account that is kept needs a nickname other than its Google name"
   await playfulButton(page, "Save").click()
   await expect(nickname(page)).toHaveValue("ottokar")
   expect((await accountOf(other.uid))?.displayName).toBe("ottokar")
+  await page.context().close()
+})
+
+test("an email that Google hasn't verified isn't taken from the account it opens", async ({
+  browser,
+}) => {
+  const { page, user, other, email } = await start(browser, { usesGoogle: true })
+  await typeEmail(page, email)
+  await screen(page, TAKEN).waitFor()
+  await updateUser(other, { emailVerified: false })
+  await chooseGoogleAccount(await openGoogle(page), email)
+  await expect(page.getByRole("alert")).toHaveText(
+    "Error: Google couldn't verify this email. Use another one.",
+  )
+  await expectNoEmail(user)
+  expect(await mergeCalls()).toEqual([])
   await page.context().close()
 })
 

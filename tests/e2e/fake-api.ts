@@ -18,7 +18,8 @@ import { type Account, accountOf, deleteAccount, updateUser } from "./helpers"
  *                  calls, answering after `delayMs`
  *   POST /__games  body [...]: the games getGamesForSelf returns
  *   POST /__publicGames  body [...]: the games getActivePublicGames returns
- *   POST /__mergePreview  body {...}: what previewMerge returns
+ *   POST /__mergePreview  body {...}: what previewMerge returns. Its outcome comes from the games,
+ *                         and mergeAccounts follows it.
  */
 
 interface Call {
@@ -77,11 +78,30 @@ interface MergeRecord {
   emailVerified?: boolean
 }
 
-const NO_GAMES: Record<string, unknown> = {
-  outcome: "merge",
+interface AccountGames {
+  games: number
+  unfinishedGames: number
+}
+
+/** The games of the two accounts, as a test sets them. */
+export interface MergeGames {
+  sharedGames: number
+  thisAccount: AccountGames
+  otherAccount: AccountGames
+  availableAt?: number
+}
+
+const NO_GAMES: MergeGames = {
   sharedGames: 0,
   thisAccount: { games: 0, unfinishedGames: 0 },
   otherAccount: { games: 0, unfinishedGames: 0 },
+}
+
+/** As the real API does: an account without games can be merged during a game of this one. */
+function outcomeOf({ sharedGames, thisAccount, otherAccount }: MergeGames): string {
+  const unfinishedGames: number = thisAccount.unfinishedGames + otherAccount.unfinishedGames
+  if (otherAccount.games > 0 && unfinishedGames > 0) return "unfinishedGame"
+  return sharedGames > 0 ? "sharedGame" : "merge"
 }
 
 interface Failure {
@@ -98,7 +118,7 @@ export function startFakeApi(port: number): Promise<() => Promise<void>> {
   let failures: Record<string, Failure> = {}
   let games: unknown[] = []
   let publicGames: unknown[] = []
-  let mergePreview: Record<string, unknown> = NO_GAMES
+  let mergeGames: MergeGames = NO_GAMES
   const mergeRecords: Map<string, MergeRecord> = new Map()
 
   /** The same choices as the real API's (account-merge.ts), without the games. */
@@ -112,6 +132,7 @@ export function startFakeApi(port: number): Promise<() => Promise<void>> {
         ? undefined
         : { status: 403, code: "OTHER_ACCOUNT_UNPROVEN" }
     }
+    if (outcomeOf(mergeGames) === "unfinishedGame") return { status: 409, code: "UNFINISHED_GAME" }
     if (keep !== "other") {
       const { email, emailVerified } = other
       mergeRecords.set(uid, { from: otherUid, keep, email, emailVerified })
@@ -147,7 +168,7 @@ export function startFakeApi(port: number): Promise<() => Promise<void>> {
         failures = {}
         games = []
         publicGames = []
-        mergePreview = NO_GAMES
+        mergeGames = NO_GAMES
         return send(res, 200, {})
       case "__fail": {
         const { endpoint: failing, ...failure } = await readBody(req)
@@ -161,7 +182,7 @@ export function startFakeApi(port: number): Promise<() => Promise<void>> {
         publicGames = await readBody(req)
         return send(res, 200, {})
       case "__mergePreview":
-        mergePreview = { ...NO_GAMES, ...(await readBody(req)) }
+        mergeGames = { ...NO_GAMES, ...(await readBody(req)) }
         return send(res, 200, {})
     }
 
@@ -199,7 +220,7 @@ export function startFakeApi(port: number): Promise<() => Promise<void>> {
       case "playAgain":
         return send(res, 200, { code: NEXT_GAME_CODE })
       case "previewMerge":
-        return send(res, 200, mergePreview)
+        return send(res, 200, { ...mergeGames, outcome: outcomeOf(mergeGames) })
       case "mergeAccounts": {
         const refusal: { status: number; code: string } | undefined = await mergeAccounts(
           uidOf(req) ?? "",
