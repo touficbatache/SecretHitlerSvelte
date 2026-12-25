@@ -221,3 +221,38 @@ test("once a player was executed, nobody can be picked any more", async () => {
   await expect(pickingWindow("eve was executed")).toBeVisible()
   await expect(pickable()).toHaveCount(0)
 })
+
+test("on an iPhone in Safari, a President of 8 players can reach every player and the button", async ({
+  browser,
+}) => {
+  const code: string = "700129"
+  const { players, ...game } = gameInProgress() as { players: object[] }
+  const others: object[] = ["frank", "grace", "heidi"].map((name) => ({
+    id: name,
+    name,
+    role: "liberal",
+    assetReference: "liberal_4",
+  }))
+  await db("PUT", `ongoingGames/${code}`, {
+    ...game,
+    players: [...players, ...others],
+    gameType: "sevenEight",
+    currentSession: { presidentId: ALICE.uid },
+  })
+  const page: Page = await (
+    await browser.newContext({ viewport: { width: 390, height: 661 } })
+  ).newPage()
+  await signIn(page, ALICE)
+  await enterGame(page, code, "/waitingRoom")
+
+  // Scrolled with the wheel: a click would also scroll places that players can't
+  const confirm: Locator = page.getByRole("button", { name: "Nominate" })
+  await confirm.waitFor()
+  await page.mouse.move(195, 330)
+  await page.mouse.wheel(0, 5000)
+  await expect(confirm).toBeInViewport({ ratio: 1 })
+  await page.mouse.wheel(0, -5000)
+  await expect(page.getByText("Choose your Chancellor")).toBeInViewport({ ratio: 1 })
+  await expect(page.getByRole("button", { name: "bob" })).toBeInViewport({ ratio: 1 })
+  await page.context().close()
+})
