@@ -38,5 +38,6 @@ export function candidates(
       character: knownCharacter(player, players),
       obstacle: obstacleOf(player),
       isReconnecting: !player.isConnected,
+      isSelf: player.self,
     }))
 }

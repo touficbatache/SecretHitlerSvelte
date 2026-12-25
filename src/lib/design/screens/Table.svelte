@@ -97,10 +97,17 @@
   // Who has to play stands out: "The President" is choosing..., "Your turn:" cast your vote
   $: parts = /^(The President|The Chancellor|The Government|Your turn:)( .*)$/.exec(said ?? "")
 
-  function plateOf(player: Player): "President" | "Chancellor" | "Last term" | undefined {
+  $: eligibleIds = players.eligibleForChancellor().map((player) => player.id)
+
+  function plateOf(
+    player: Player,
+    eligibleIds: readonly string[],
+  ): "President" | "Chancellor" | "Last term" | undefined {
     if (player.isPresident) return "President"
     if (player.isChancellor) return "Chancellor"
-    if (player.isPreviousPresident === true || player.isPreviousChancellor) return "Last term"
+    // The same players as in the bar to pick a Chancellor: with 5 players alive or less, the last
+    // President isn't one of them
+    if (!player.isExecuted && !eligibleIds.includes(player.id)) return "Last term"
     return undefined
   }
 
@@ -131,7 +138,7 @@
                 isReconnecting={!player.isConnected}
                 isSelf={player.self}
                 name={player.name}
-                plate={plateOf(player)}
+                plate={plateOf(player, eligibleIds)}
                 size={seatSize}
               />
             </li>
