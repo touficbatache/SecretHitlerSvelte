@@ -1,8 +1,8 @@
 /**
  * What this browser remembers between visits: who the player is, the game they are in, their
  * settings as last read from their account, whether they are verifying their email, the nickname to
- * give back to them, and whether they dismissed the hint about installing the app. All of the
- * browser's tabs share it.
+ * give back to them, the email they asked a new password for, and whether they dismissed the hint
+ * about installing the app. All of the browser's tabs share it.
  * Stored in localStorage, which can be unavailable (a private window, blocked site data): reads
  * then find nothing and writes do nothing, so the app still works, it just doesn't remember.
  */
@@ -13,6 +13,7 @@ const SETTINGS_KEY: string = "userSettings"
 const VERIFYING_EMAIL_KEY: string = "verifyingEmail"
 const LINK_SENT_TO_KEY: string = "linkSentTo"
 const KEPT_NICKNAME_KEY: string = "keptNickname"
+const PASSWORD_RESET_EMAIL_KEY: string = "passwordResetEmail"
 const INSTALL_HINT_DISMISSED_KEY: string = "installHintDismissed"
 
 function read(key: string): string | undefined {
@@ -93,6 +94,19 @@ export function forgetKeptNickname(): void {
   write(KEPT_NICKNAME_KEY, undefined)
 }
 
+/**
+ * The email that this device last asked a new password for, until the player has said whether the
+ * account's phone number is theirs (see hasPhoneToConfirm). Nobody may be signed in when they ask,
+ * so it survives signing in and out.
+ */
+export function readPasswordResetEmail(): string | undefined {
+  return read(PASSWORD_RESET_EMAIL_KEY)
+}
+
+export function rememberPasswordReset(email: string | undefined): void {
+  write(PASSWORD_RESET_EMAIL_KEY, email)
+}
+
 /** Whether the player closed the hint about installing the app (see install.ts). */
 export function isInstallHintDismissed(): boolean {
   return read(INSTALL_HINT_DISMISSED_KEY) !== undefined
@@ -115,7 +129,8 @@ export function startLocalSession(playerId: string): void {
 
 /**
  * Forgets the player, when they sign out or change account: the next one on this device starts
- * fresh. The dismissed hint stays dismissed: it is about the device.
+ * fresh. The dismissed hint stays dismissed: it is about the device. The email of a password reset
+ * stays too: it is about the next sign-in.
  */
 export function clearLocalSession(): void {
   write(PLAYER_ID_KEY, undefined)

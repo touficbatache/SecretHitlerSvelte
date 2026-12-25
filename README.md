@@ -46,7 +46,7 @@ to call it from any command line on your local computer.
 
 **II - Then, you'll have to create a Firebase project with the following features turned on:**
 
-- Authentication, with the "Phone" and "Email/Password" sign-in methods
+- Authentication, with the "Phone", "Email/Password" and "Google" sign-in methods
 - AppCheck
 - Realtime Database
 - Hosting
@@ -112,7 +112,8 @@ rules change.
 `tests/full-game` plays three whole games through the screens, with one browser per player, against
 the real game API and the real database rules. After every move, it compares every screen with the
 others and with the server's copy of the game, and checks that no player was sent something they may
-not know: a role, the draw pile, someone else's cards or an open vote.
+not know: a role, the draw pile, someone else's cards or an open vote. It also merges the two accounts
+of one player, which only the real API can do.
 
 It needs what the end-to-end tests need, plus the API's repository
 ([SecretHitlerFirebase](https://github.com/touficbatache/SecretHitlerFirebase)) next to this one, with

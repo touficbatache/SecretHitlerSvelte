@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from "@playwright/test"
+import { expect, type Locator, type Page, type Route, test } from "@playwright/test"
 
 /** The emulators' project. The full games run in another one (see playwright.full.config.ts). */
 export const PROJECT_ID: string = process.env.E2E_PROJECT_ID ?? "demo-shtest"
@@ -16,9 +16,12 @@ export interface TestUser {
   uid: string
   /** Their nickname, if they have chosen one. */
   name?: string
+  /** Or "" without one. */
   phoneNumber: string
   /** Every test player also has a verified email and a password, unless this is set. */
   phoneOnly?: boolean
+  /** Signs in with Google instead of a password, and has the same name there. */
+  usesGoogle?: boolean
 }
 
 /** The email of a test player who isn't phone-only. */
@@ -129,6 +132,13 @@ export function recordValues(path: string): { values: unknown[]; stop: () => voi
   return { values, stop: () => controller.abort() }
 }
 
+const googleAccountOf: (user: TestUser) => Record<string, string | undefined> = (user) => ({
+  providerId: "google.com",
+  rawId: `google-${user.uid}`,
+  email: emailOf(user),
+  displayName: user.name,
+})
+
 export async function createUsers(users: TestUser[]): Promise<void> {
   const res: Response = await fetch(
     `${AUTH_EMULATOR}/identitytoolkit.googleapis.com/v1/projects/${PROJECT_ID}/accounts:batchCreate`,
@@ -138,9 +148,11 @@ export async function createUsers(users: TestUser[]): Promise<void> {
       body: JSON.stringify({
         users: users.map((u) => ({
           localId: u.uid,
-          phoneNumber: u.phoneNumber,
+          phoneNumber: u.phoneNumber || undefined,
           displayName: u.name,
-          ...(u.phoneOnly ? {} : { email: emailOf(u), emailVerified: true, rawPassword: PASSWORD }),
+          ...(u.phoneOnly ? {} : { email: emailOf(u), emailVerified: true }),
+          ...(u.phoneOnly || u.usesGoogle ? {} : { rawPassword: PASSWORD }),
+          ...(u.usesGoogle ? { providerUserInfo: [googleAccountOf(u)] } : {}),
         })),
       }),
     },
@@ -148,13 +160,73 @@ export async function createUsers(users: TestUser[]): Promise<void> {
   if (!res.ok) throw new Error(`Creating users: ${res.status} ${await res.text()}`)
 }
 
+let newUserCount: number = 0
+
+/** The number of a new player, and their id with it. */
+function newUserIds(kind: string): { uid: string; phoneNumber: string } {
+  // After a failed test, Playwright goes on in another worker, which counts from 1 again
+  const worker: number = test.info().workerIndex + 1
+  const id: number = ++newUserCount
+  return {
+    uid: `${kind}-${worker}-${id}-uid`,
+    phoneNumber: `+1555${String(worker).padStart(4, "0")}${String(id).padStart(3, "0")}`,
+  }
+}
+
+/** A new player who only has a phone number. */
+export async function createPhoneUser(name?: string): Promise<TestUser> {
+  const user: TestUser = { ...newUserIds("phone-only"), name, phoneOnly: true }
+  await createUsers([user])
+  return user
+}
+
+/** A new player with a verified email, and a phone number only if `hasPhone`. */
+export async function createEmailUser(
+  name: string,
+  { hasPhone, usesGoogle }: { hasPhone?: boolean; usesGoogle?: boolean } = {},
+): Promise<TestUser> {
+  const { uid, phoneNumber } = newUserIds("email")
+  const user: TestUser = { uid, name, phoneNumber: hasPhone ? phoneNumber : "", usesGoogle }
+  await createUsers([user])
+  return user
+}
+
+/** An account as Firebase has it, for what the tests look at. */
+export interface Account {
+  localId: string
+  email?: string
+  emailVerified?: boolean
+  displayName?: string
+  phoneNumber?: string
+  providerUserInfo?: { providerId: string }[]
+}
+
+async function adminAuth(method: string, body: Record<string, unknown>): Promise<any> {
+  const res: Response = await fetch(
+    `${AUTH_EMULATOR}/identitytoolkit.googleapis.com/v1/projects/${PROJECT_ID}/accounts:${method}`,
+    { method: "POST", headers: ADMIN, body: JSON.stringify(body) },
+  )
+  if (!res.ok) throw new Error(`Auth emulator, ${method}: ${res.status}`)
+  return res.json()
+}
+
+/** The account with this id, or undefined if there is none (any more). */
+export async function accountOf(uid: string): Promise<Account | undefined> {
+  return (await adminAuth("lookup", { localId: [uid] })).users?.[0]
+}
+
+/** The account with this email, or undefined if there is none. */
+export async function accountWithEmail(email: string): Promise<Account | undefined> {
+  return (await adminAuth("lookup", { email: [email] })).users?.[0]
+}
+
+export async function deleteAccount(uid: string): Promise<void> {
+  await adminAuth("delete", { localId: uid })
+}
+
 /** Changes a player's account behind the app's back. The app sees it when it's next opened. */
 export async function updateUser(user: TestUser, changes: Record<string, unknown>): Promise<void> {
-  const res: Response = await fetch(
-    `${AUTH_EMULATOR}/identitytoolkit.googleapis.com/v1/projects/${PROJECT_ID}/accounts:update`,
-    { method: "POST", headers: ADMIN, body: JSON.stringify({ localId: user.uid, ...changes }) },
-  )
-  if (!res.ok) throw new Error(`Updating a user: ${res.status} ${await res.text()}`)
+  await adminAuth("update", { localId: user.uid, ...changes })
 }
 
 async function latestVerificationCode(phoneNumber: string): Promise<string | undefined> {
@@ -229,6 +301,26 @@ export async function requestSmsCode(
   await page.locator('input[type="tel"]').fill(user.phoneNumber)
   await expect(sendButton).toBeEnabled()
   return sendSmsCode(page, user)
+}
+
+/** The title of an account screen. */
+export const screen: (page: Page, title: string) => Locator = (page, title) =>
+  page.getByRole("heading", { level: 1, name: title, exact: true })
+
+/** Fills in "Add your email", and continues. */
+export async function typeEmail(
+  page: Page,
+  email: string,
+  password: string = PASSWORD,
+): Promise<void> {
+  await page.getByLabel("Email", { exact: true }).fill(email)
+  await page.getByLabel("Password", { exact: true }).fill(password)
+  await playfulButton(page, "Continue").click()
+}
+
+/** Firebase's answer when it refuses, in its own shape. */
+export function authError(message: string): Parameters<Route["fulfill"]>[0] {
+  return { status: 400, json: { error: { code: 400, message } } }
 }
 
 /** Signs in through the login page, reading the SMS code from the auth emulator. */
@@ -306,6 +398,11 @@ export async function actionCalls(): Promise<{ body: any; uid: string | undefine
 
 export async function setGamesForSelf(games: unknown[]): Promise<void> {
   await fetch(`${FAKE_API}/__games`, { method: "POST", body: JSON.stringify(games) })
+}
+
+/** What /previewMerge answers. */
+export async function setMergePreview(preview: Record<string, unknown>): Promise<void> {
+  await fetch(`${FAKE_API}/__mergePreview`, { method: "POST", body: JSON.stringify(preview) })
 }
 
 /** The board in words (see boardText), which the page only has for screen readers. */

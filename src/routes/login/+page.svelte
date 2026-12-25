@@ -8,6 +8,9 @@
   import PhoneSignIn from "$lib/components/PhoneSignIn.svelte"
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
   import TextButton from "$lib/components/TextButton.svelte"
+  import { takeSignOutReason } from "$lib/sign_out_reason"
+
+  const signOutReason: string = takeSignOutReason()
 
   // All on the same address, which can hold the join link to go on to
   let method: "none" | "email" | "phone" = "none"
@@ -30,12 +33,16 @@
 {:else}
   <!-- Here too, because the installed app has a sign-in of its own: installing it later takes a
     second one. But not to someone who opened a join link: the installed app would open without
-    their game. -->
-  {#if !$page.url.searchParams.has("next")}
+    their game. Nor over a text that explains something. -->
+  {#if !$page.url.searchParams.has("next") && signOutReason === ""}
     <InstallHint />
   {/if}
 
-  <AccountScreen logoOnPhones={true} title="Sign in">
+  <AccountScreen logoOnPhones={signOutReason === ""} title="Sign in">
+    {#if signOutReason !== ""}
+      <p class="text-center" role="status">{signOutReason}</p>
+    {/if}
+
     <svelte:fragment slot="buttons">
       <PlayfulButton
         extraClasses="w-full"

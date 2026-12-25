@@ -11,6 +11,27 @@ export function isReadyToPlay(user: User | undefined): boolean {
   return hasVerifiedEmail(user) && user?.name !== undefined
 }
 
+/**
+ * Whether to ask the player if the account's phone number is theirs. Someone may have added this
+ * email to their own account by mistake. Its real owner then gets into that account by asking for
+ * a new password, and would share it with them.
+ *
+ * @param resetEmail the email this device last asked a new password for, if any
+ */
+export function hasPhoneToConfirm(user: User | undefined, resetEmail: string | undefined): boolean {
+  return (
+    user !== undefined &&
+    user.phoneNumber !== "" &&
+    resetEmail !== undefined &&
+    isSameEmail(user.email, resetEmail)
+  )
+}
+
+/** Firebase keeps emails in lowercase, whatever the player types. */
+export function isSameEmail(email: string | undefined, other: string): boolean {
+  return email?.trim().toLowerCase() === other.trim().toLowerCase()
+}
+
 /** A game that started longer ago than this was probably abandoned: it can't be left. */
 export const RECENT_GAME_MS: number = 12 * 60 * 60 * 1000
 

@@ -1,9 +1,11 @@
 import http, { type IncomingMessage, type Server, type ServerResponse } from "node:http"
 
+import { type Account, accountOf, deleteAccount, updateUser } from "./helpers"
+
 /**
  * Stands in for the game API (SecretHitlerFirebase) during the end-to-end tests: the tests write
  * game states straight into the database emulator, so the API only has to answer. Its endpoints
- * are under /api/, like the deployed function's.
+ * are under /api/, like the deployed function's. Merging two accounts really deletes one of them.
  *
  * Its errors have the real API's shape, `{ error: { code, message } }`, so pass the status that
  * goes with a code (see "Error responses" in the API's README).
@@ -16,6 +18,7 @@ import http, { type IncomingMessage, type Server, type ServerResponse } from "no
  *                  calls, answering after `delayMs`
  *   POST /__games  body [...]: the games getGamesForSelf returns
  *   POST /__publicGames  body [...]: the games getActivePublicGames returns
+ *   POST /__mergePreview  body {...}: what previewMerge returns
  */
 
 interface Call {
@@ -36,9 +39,11 @@ export const NEW_GAME_CODE: string = "700050"
 /** The code of the lobby that playAgain answers with. That game too is up to the test. */
 export const NEXT_GAME_CODE: string = "700060"
 
-function uidOf(req: IncomingMessage): string | undefined {
+const uidOf: (req: IncomingMessage) => string | undefined = (req) =>
+  uidOfToken((req.headers.authorization ?? "").replace("Bearer ", ""))
+
+function uidOfToken(token: string): string | undefined {
   try {
-    const token: string = (req.headers.authorization ?? "").replace("Bearer ", "")
     return JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString()).user_id
   } catch {
     return undefined
@@ -64,6 +69,21 @@ function send(res: ServerResponse, status: number, body: unknown): void {
   res.end(JSON.stringify(body))
 }
 
+/** An account merged into another one, by the id of the latter. */
+interface MergeRecord {
+  from: string
+  keep: unknown
+  email?: string
+  emailVerified?: boolean
+}
+
+const NO_GAMES: Record<string, unknown> = {
+  outcome: "merge",
+  sharedGames: 0,
+  thisAccount: { games: 0, unfinishedGames: 0 },
+  otherAccount: { games: 0, unfinishedGames: 0 },
+}
+
 interface Failure {
   status: number
   code?: string
@@ -78,6 +98,39 @@ export function startFakeApi(port: number): Promise<() => Promise<void>> {
   let failures: Record<string, Failure> = {}
   let games: unknown[] = []
   let publicGames: unknown[] = []
+  let mergePreview: Record<string, unknown> = NO_GAMES
+  const mergeRecords: Map<string, MergeRecord> = new Map()
+
+  /** The same choices as the real API's (account-merge.ts), without the games. */
+  async function mergeAccounts(uid: string, otherToken: string, keep: unknown) {
+    const otherUid: string = uidOfToken(otherToken) ?? ""
+    if ((await accountOf(uid)) === undefined) return { status: 401, code: "UNAUTHENTICATED" }
+    const other: Account | undefined = await accountOf(otherUid)
+    if (other === undefined) {
+      const record: MergeRecord | undefined = mergeRecords.get(uid)
+      return record?.from === otherUid && record.keep === keep
+        ? undefined
+        : { status: 403, code: "OTHER_ACCOUNT_UNPROVEN" }
+    }
+    if (keep !== "other") {
+      const { email, emailVerified } = other
+      mergeRecords.set(uid, { from: otherUid, keep, email, emailVerified })
+    }
+    await deleteAccount(keep === "other" ? uid : otherUid)
+    return undefined
+  }
+
+  /** Whether the account's email is verified, which a merge can have done. */
+  async function finishMerge(uid: string): Promise<boolean> {
+    const record: MergeRecord | undefined = mergeRecords.get(uid)
+    const account: Account | undefined = await accountOf(uid)
+    if (record?.emailVerified && record.email === account?.email) {
+      mergeRecords.delete(uid)
+      await updateUser({ uid, phoneNumber: "" }, { emailVerified: true })
+      return true
+    }
+    return account?.emailVerified === true
+  }
 
   const server: Server = http.createServer(async (req: IncomingMessage, res: ServerResponse) => {
     const path: string = new URL(req.url ?? "/", "http://localhost").pathname.replace(
@@ -94,6 +147,7 @@ export function startFakeApi(port: number): Promise<() => Promise<void>> {
         failures = {}
         games = []
         publicGames = []
+        mergePreview = NO_GAMES
         return send(res, 200, {})
       case "__fail": {
         const { endpoint: failing, ...failure } = await readBody(req)
@@ -105,6 +159,9 @@ export function startFakeApi(port: number): Promise<() => Promise<void>> {
         return send(res, 200, {})
       case "__publicGames":
         publicGames = await readBody(req)
+        return send(res, 200, {})
+      case "__mergePreview":
+        mergePreview = { ...NO_GAMES, ...(await readBody(req)) }
         return send(res, 200, {})
     }
 
@@ -141,9 +198,19 @@ export function startFakeApi(port: number): Promise<() => Promise<void>> {
         return send(res, 200, { code: NEW_GAME_CODE })
       case "playAgain":
         return send(res, 200, { code: NEXT_GAME_CODE })
+      case "previewMerge":
+        return send(res, 200, mergePreview)
+      case "mergeAccounts": {
+        const refusal: { status: number; code: string } | undefined = await mergeAccounts(
+          uidOf(req) ?? "",
+          body.otherToken as string,
+          body.keep,
+        )
+        if (refusal === undefined) return send(res, 200, {})
+        return send(res, refusal.status, { error: { code: refusal.code, message: "Refused" } })
+      }
       case "finishMerge":
-        // No merge to finish: the email is verified with a link
-        return send(res, 200, { emailVerified: false })
+        return send(res, 200, { emailVerified: await finishMerge(uidOf(req) ?? "") })
       case "action": {
         const action: { type?: string; targetId?: string } = (body.action ?? {}) as {
           type?: string

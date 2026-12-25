@@ -1,15 +1,11 @@
 <script lang="ts">
-  import {
-    type Auth,
-    getAuth,
-    sendPasswordResetEmail,
-    signInWithEmailAndPassword,
-  } from "firebase/auth"
+  import { type Auth, getAuth, signInWithEmailAndPassword } from "firebase/auth"
   import { createEventDispatcher, type EventDispatcher } from "svelte"
 
-  import { authErrorCode, signInErrorText } from "$lib/auth_errors"
+  import { signInErrorText } from "$lib/auth_errors"
   import { DARK_BUTTON } from "$lib/buttons"
   import AccountScreen from "$lib/components/AccountScreen.svelte"
+  import ForgotPassword from "$lib/components/ForgotPassword.svelte"
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
   import PlayfulTextField from "$lib/components/PlayfulTextField.svelte"
   import TextButton from "$lib/components/TextButton.svelte"
@@ -19,14 +15,12 @@
 
   const auth: Auth = getAuth(app)
 
-  let step: "signIn" | "forgotPassword" | "resetSent" = "signIn"
+  let step: "signIn" | "forgotPassword" = "signIn"
   let error: string = ""
   let isBusy: boolean = false
 
   let email: string = ""
   let password: string = ""
-
-  $: hasEmail = email.trim().length > 0
 
   function goTo(newStep: typeof step) {
     error = ""
@@ -44,24 +38,6 @@
       console.error(e)
       isBusy = false
     }
-  }
-
-  async function sendResetLink() {
-    error = ""
-    isBusy = true
-    try {
-      await sendPasswordResetEmail(auth, email.trim())
-      goTo("resetSent")
-    } catch (e) {
-      // Nobody has to know who has an account here
-      if (authErrorCode(e) === "auth/user-not-found") {
-        goTo("resetSent")
-      } else {
-        error = signInErrorText(e)
-        console.error(e)
-      }
-    }
-    isBusy = false
   }
 </script>
 
@@ -86,7 +62,7 @@
 
     <svelte:fragment slot="buttons">
       <PlayfulButton
-        enabled={hasEmail && password.length > 0 && !isBusy}
+        enabled={email.trim().length > 0 && password.length > 0 && !isBusy}
         extraClasses="w-full"
         on:click={signIn}
         type="submit"
@@ -105,40 +81,5 @@
     </svelte:fragment>
   </AccountScreen>
 {:else}
-  <AccountScreen {error} title="Forgot password">
-    {#if step === "forgotPassword"}
-      <PlayfulTextField
-        autocomplete="email"
-        bind:value={email}
-        label="Email"
-        on:input={() => (error = "")}
-        type="email"
-      />
-    {:else}
-      <p class="text-center" role="status">
-        If this email has an account, a link is on its way. Check your spam folder too.
-      </p>
-    {/if}
-
-    <svelte:fragment slot="buttons">
-      {#if step === "forgotPassword"}
-        <PlayfulButton
-          enabled={hasEmail && !isBusy}
-          extraClasses="w-full"
-          on:click={sendResetLink}
-          type="submit"
-        >
-          Send reset link
-        </PlayfulButton>
-      {/if}
-      <PlayfulButton
-        colors={DARK_BUTTON}
-        extraClasses="w-full"
-        on:click={() => goTo("signIn")}
-        type="button"
-      >
-        Back
-      </PlayfulButton>
-    </svelte:fragment>
-  </AccountScreen>
+  <ForgotPassword bind:email on:back={() => goTo("signIn")} />
 {/if}

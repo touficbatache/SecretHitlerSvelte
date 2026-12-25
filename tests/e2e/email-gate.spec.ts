@@ -4,6 +4,8 @@ import { NEW_GAME_CODE, NEXT_GAME_CODE } from "./fake-api"
 import {
   ALICE,
   apiCalls,
+  authError,
+  createPhoneUser,
   createUsers,
   db,
   emailOf,
@@ -17,11 +19,13 @@ import {
   pinBoxes,
   playfulButton,
   resetApi,
+  screen,
   sendSmsCode,
   setGamesForSelf,
   signIn,
   sleep,
   type TestUser,
+  typeEmail,
   until,
   updateUser,
 } from "./helpers"
@@ -33,37 +37,11 @@ import {
 
 const HOUR_MS: number = 60 * 60 * 1000
 
-let userCount: number = 0
-
-/** A new player who only has a phone number. */
-async function createPhoneUser(name?: string): Promise<TestUser> {
-  // After a failed test, Playwright goes on in another worker, which counts from 1 again
-  const worker: number = test.info().workerIndex + 1
-  const id: number = ++userCount
-  const user: TestUser = {
-    uid: `phone-only-${worker}-${id}-uid`,
-    name,
-    phoneNumber: `+1555${String(worker).padStart(4, "0")}${String(id).padStart(3, "0")}`,
-    phoneOnly: true,
-  }
-  await createUsers([user])
-  return user
-}
-
 async function newPage(browser: Browser): Promise<Page> {
   return (await browser.newContext()).newPage()
 }
 
-const screen: (page: Page, title: string) => Locator = (page, title) =>
-  page.getByRole("heading", { level: 1, name: title, exact: true })
-
 const nickname: (page: Page) => Locator = (page) => page.locator("#nickname")
-
-async function typeEmail(page: Page, email: string): Promise<void> {
-  await page.getByLabel("Email", { exact: true }).fill(email)
-  await page.getByLabel("Password", { exact: true }).fill(PASSWORD)
-  await playfulButton(page, "Continue").click()
-}
 
 /** From "Add your email" to the page underneath. */
 async function addVerifiedEmail(page: Page, email: string): Promise<void> {
@@ -282,10 +260,10 @@ test("a taken or mistyped email can be replaced, and the link sent again", async
   const user: TestUser = await createPhoneUser("mina")
   const page: Page = await newPage(browser)
   await signIn(page, user)
+  // With the password it has, by chance: see merge.spec.ts for what comes next
   await typeEmail(page, emailOf(ALICE))
-  await expect(page.getByRole("alert")).toHaveText(
-    "Error: This email already has an account. Use another one.",
-  )
+  await screen(page, "Is this your number?").waitFor()
+  await page.getByRole("button", { name: "Use another email" }).click()
 
   const mistyped: string = `typo-${emailOf(user)}`
   await typeEmail(page, mistyped)
@@ -409,11 +387,6 @@ test("an email added in another tab is noticed, and so is a nickname changed els
   await expect(other.getByText(`From now on, sign in with ${emailOf(user)}.`)).toBeVisible()
   await page.context().close()
 })
-
-/** Firebase's answer when it refuses, in its own shape. */
-function authError(message: string): Parameters<Route["fulfill"]>[0] {
-  return { status: 400, json: { error: { code: 400, message } } }
-}
 
 test("a player in a game on another device is warned first, and can go back to it", async ({
   browser,

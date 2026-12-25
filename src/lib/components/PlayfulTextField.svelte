@@ -19,7 +19,7 @@
 </script>
 
 <div class="w-full flex flex-col gap-0.5">
-  <label for="shtf-{uuid}" class="px-4">{label}</label>
+  <label for="shtf-{uuid}" class="px-4 [overflow-wrap:anywhere]">{label}</label>
   <input
     id="shtf-{uuid}"
     bind:value

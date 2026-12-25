@@ -9,7 +9,7 @@
   import { browser } from "$app/environment"
   import { goto } from "$app/navigation"
   import { page } from "$app/stores"
-  import { hasVerifiedEmail } from "$lib/account"
+  import { hasPhoneToConfirm, hasVerifiedEmail } from "$lib/account"
   import * as ApiClient from "$lib/api_client"
   import { serverNow, trackServerClock } from "$lib/clock"
   import EmailGate from "$lib/components/EmailGate.svelte"
@@ -18,7 +18,7 @@
   import PlayfulTextField from "$lib/components/PlayfulTextField.svelte"
   import { listenForAuthChanges, rtdb, setUserName } from "$lib/firebase"
   import { type GameData, gameDataStore } from "$lib/game_data"
-  import { isVerifyingEmail } from "$lib/local_session"
+  import { isVerifyingEmail, readPasswordResetEmail } from "$lib/local_session"
   import { cleanNickname, isComposing, nicknameLength } from "$lib/nickname"
   import { trackPresence } from "$lib/presence"
   import { canAskForNickname, isGameRoute, needsVerifiedEmail, routeForPhase } from "$lib/routing"
@@ -46,6 +46,10 @@
       error = "At least 2 characters"
       return
     }
+    if (nickname === data.user?.googleName) {
+      error = "Choose something other than your Google name."
+      return
+    }
     error = ""
     isSavingNickname = true
     // Once it is saved, the window closes because the player has a name
@@ -62,11 +66,23 @@
 
   // Where a game starts, a player without a verified email sees EmailGate in place of the page,
   // which hasn't started yet. It stays until its last step: the email is verified before that.
+  // Another account starts from the beginning.
   let isEmailGateOpen: boolean = false
-  $: if (data.user === undefined || !needsVerifiedEmail($page.route.id)) {
-    isEmailGateOpen = false
-  } else if (!hasVerifiedEmail(data.user) || isVerifyingEmail()) {
-    isEmailGateOpen = true
+  let emailGateUserId: string | undefined
+  $: {
+    if (data.user?.uid !== emailGateUserId || !needsVerifiedEmail($page.route.id)) {
+      isEmailGateOpen = false
+      emailGateUserId = data.user?.uid
+    }
+    if (
+      data.user !== undefined &&
+      needsVerifiedEmail($page.route.id) &&
+      (!hasVerifiedEmail(data.user) ||
+        isVerifyingEmail() ||
+        hasPhoneToConfirm(data.user, readPasswordResetEmail()))
+    ) {
+      isEmailGateOpen = true
+    }
   }
 
   // Firebase was started by the layout's load (see +layout.ts)

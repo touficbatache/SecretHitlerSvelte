@@ -7,6 +7,8 @@ export interface User {
   uid: string // abcdefghijklmnopqrstuvwxyz
   /** The nickname the player chose, if they have chosen one. */
   name: string | undefined // "John Doe"
+  /** The name of their Google account, if they use one. The server refuses it as a nickname. */
+  googleName: string | undefined
   phoneNumber: string // "+xx xx xx xx xx", or "" without one
   email: string | undefined // "john@example.com"
   emailVerified: boolean
@@ -20,15 +22,16 @@ export function userFromAccount(
     "uid" | "displayName" | "phoneNumber" | "email" | "emailVerified" | "providerData"
   >,
 ): User {
-  const googleName: string | null | undefined = account.providerData.find(
-    ({ providerId }) => providerId === "google.com",
-  )?.displayName
+  const googleName: string | undefined =
+    account.providerData.find(({ providerId }) => providerId === "google.com")?.displayName ??
+    undefined
   // Google gives new accounts the player's real name. They haven't chosen to show it in games.
   const hasNickname: boolean = account.displayName !== googleName
 
   return {
     uid: account.uid,
     name: hasNickname ? account.displayName ?? undefined : undefined,
+    googleName,
     phoneNumber: account.phoneNumber ?? "",
     email: account.email ?? undefined,
     emailVerified: account.emailVerified,
