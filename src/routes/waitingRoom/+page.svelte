@@ -14,6 +14,7 @@
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
   import PlayfulIconButton from "$lib/components/PlayfulIconButton.svelte"
   import PlayfulSpinner from "$lib/components/PlayfulSpinner.svelte"
+  import Rules from "$lib/components/Rules.svelte"
   import Settings from "$lib/components/Settings.svelte"
   import SimpleButton from "$lib/components/SimpleButton.svelte"
   import { Compact } from "$lib/enums"
@@ -27,6 +28,7 @@
   const gameCode: string = $page.data.gameCode
   const gameData: Readable<GameData> = getContext("gameData") as Readable<GameData>
 
+  let isRulesOpen: boolean = false
   let showUnjoinWarning: boolean = false
   let showUnjoiningLoading: boolean = false
 
@@ -198,7 +200,13 @@
     <ElevatedText class="text-xl md:text-2xl" weight="extrabold">Leaving game...</ElevatedText>
   </FloatingWindow>
 
-  <div class="absolute top-7 right-7 z-20">
+  <Rules bind:open={isRulesOpen} />
+
+  <!-- On a large screen both are above the players: the game code is on the left -->
+  <div class="absolute top-7 inset-x-7 md:left-auto z-20 flex justify-between gap-4">
+    <SimpleButton icon="fa:question-circle" on:click={() => (isRulesOpen = true)}>
+      How to play
+    </SimpleButton>
     <SimpleButton
       compact={true}
       disabled={isStarting}

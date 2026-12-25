@@ -9,6 +9,13 @@ security rules and the API, which check the login on every read and request.
 
 Secret Hitler Firebase : https://github.com/touficbatache/SecretHitlerFirebase
 
+## Credits and licence
+
+This is a free, open-source adaptation of [Secret Hitler](https://www.secrethitler.com), a board
+game by Goat, Wolf, & Cabbage, adapted for the screen. This project isn't affiliated with them or
+endorsed by them. Like the original game, it is licensed under
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) (see `LICENSE.md`).
+
 ## Prerequisites
 
 Before getting started, make sure you have the following installed:
