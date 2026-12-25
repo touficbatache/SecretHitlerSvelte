@@ -1,10 +1,9 @@
 <script lang="ts">
   import { T } from "@threlte/core"
-  import { useTexture } from "@threlte/extras"
   import { DEG2RAD } from "three/src/math/MathUtils.js"
 
   import RoundedPlaneGeometry from "$lib/components/three/RoundedPlaneGeometry.svelte"
-  import { attachMaterial } from "$lib/three_helper"
+  import { attachMaterial, usePicture } from "$lib/three_helper"
 
   export let policies: string[] = []
   export let type: "draw" | "discard" | undefined = undefined
@@ -36,7 +35,7 @@
     <RoundedPlaneGeometry args={[4.48, 6.4, 0.05]} />
     {#each [cardMaterial, cardMaterial, "#fff"] as material, i}
       {#if material.startsWith("/")}
-        {#await useTexture(material) then texture}
+        {#await usePicture(material) then texture}
           <T.MeshStandardMaterial
             map={texture}
             attach={(parent, self) => attachMaterial(parent, self, i)}
@@ -57,7 +56,7 @@
       <RoundedPlaneGeometry args={[3.5, 4.9, 0.2]} />
       {#each getPolicyFaceMaterials(policy) as material, i}
         {#if material.startsWith("/")}
-          {#await useTexture(material) then texture}
+          {#await usePicture(material) then texture}
             <T.MeshStandardMaterial
               map={texture}
               attach={(parent, self) => attachMaterial(parent, self, i)}
