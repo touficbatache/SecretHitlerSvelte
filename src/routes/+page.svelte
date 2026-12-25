@@ -5,8 +5,10 @@
   import { goto, invalidateAll } from "$app/navigation"
   import { page } from "$app/stores"
   import { clickOutside } from "$lib/click_outside"
+  import About from "$lib/components/About.svelte"
   import Logo from "$lib/components/Logo.svelte"
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
+  import Rules from "$lib/components/Rules.svelte"
   import SimpleIconButton from "$lib/components/SimpleIconButton.svelte"
   import TwoPaneView from "$lib/components/TwoPaneView.svelte"
   import { rtdb, setUserName, signOut } from "$lib/firebase"
@@ -18,6 +20,8 @@
   let nameError: string = ""
   let isUpdatingUserName: boolean = false
   let isMenuOpen: boolean = false
+  let isRulesOpen: boolean = false
+  let isAboutOpen: boolean = false
   let isModifyingStreamerMode: boolean = false
 
   // The field starts from the saved name, and shows a new one when it's saved, here or in the
@@ -83,6 +87,22 @@
           on:click={toggleStreamerMode}
           size="small"
           >Streamer mode: {!$page.data.streamerModeEnabled ? "off" : "on"}</PlayfulButton
+        >
+        <PlayfulButton
+          icon="fa:question-circle"
+          on:click={() => {
+            isMenuOpen = false
+            isRulesOpen = true
+          }}
+          size="small">How to play</PlayfulButton
+        >
+        <PlayfulButton
+          icon="fa:info-circle"
+          on:click={() => {
+            isMenuOpen = false
+            isAboutOpen = true
+          }}
+          size="small">About</PlayfulButton
         >
         <div class="h-0.25 mt-1 mx-2 bg-neutral-50/30" />
         <PlayfulButton icon="fa:sign-out" on:click={signOut} size="small">Sign out</PlayfulButton>
@@ -159,4 +179,7 @@
       </div>
     </div>
   </TwoPaneView>
+
+  <Rules bind:open={isRulesOpen} />
+  <About bind:open={isAboutOpen} />
 </div>
