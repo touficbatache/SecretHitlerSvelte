@@ -65,7 +65,10 @@
     <Variant name="name hidden (intro)">
       <Seat character="fascist_snake" isNameHidden size={60} />
     </Variant>
-    <Variant name="empty seat"><Seat isEmpty name="..." size={60} /></Variant>
+    <Variant name="empty seat"><Seat isEmpty size={60} /></Variant>
+    <Variant name="empty seat, the next one to be taken"><Seat isEmpty isNext size={60} /></Variant>
+    <Variant name="you, in the waiting room"><Seat name="phishman" plate="You" size={60} /></Variant
+    >
     <Variant name="executed"><Seat isExecuted name="vivi" size={60} /></Variant>
     <Variant name="sizes from list to intro">
       <div class="line">

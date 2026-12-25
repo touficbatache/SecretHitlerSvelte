@@ -11,6 +11,8 @@
     gold: "gold",
     "light blue": "blue",
     "light red": "red",
+    "light green": "green",
+    sand: "sand",
     "dark on cream": "ink",
   }
 
@@ -49,6 +51,15 @@
   .red {
     background: var(--red-in);
     color: var(--red-ink);
+  }
+
+  .green {
+    background: var(--green-in);
+    color: var(--green-face);
+  }
+
+  .sand {
+    color: var(--sand);
   }
 
   .ink {
