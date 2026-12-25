@@ -345,6 +345,8 @@
     <!-- Opens even for a player who minimized an earlier window: the end is a new phase -->
     <GameEnding
       board={$gameData?.policies.board}
+      {gameCode}
+      hasNextGame={$gameData?.nextGameCode !== undefined}
       on:minimize={minimize}
       open={hasGameEnded}
       players={$gameData?.players}

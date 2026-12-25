@@ -274,6 +274,7 @@ function viewOf(game: any, viewerId: string): Record<string, unknown> {
           }
         : {}),
     })),
+    nextGameCode: game.nextGameCode,
     pictures: game.players.map((player: any) => player.assetReference).sort(),
     electionTracker: game.electionTracker,
     lastSuccessfulPresidentId: game.lastSuccessfulPresidentId,

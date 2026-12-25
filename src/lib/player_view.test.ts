@@ -123,3 +123,11 @@ test("what just happened comes through: the revision, the enacted policy and the
   // Never the same as "the next one": a game without a revision shows no news
   expect(gameDataFromView(view(), {}, "ann").rev).toBe(0)
 })
+
+test("the next game's code comes through, and is undefined until someone plays again", () => {
+  const over: Partial<StoredView> = { status: "gameEnded", subStatus: "gameEnded_liberal" }
+  expect(gameDataFromView(view(over), {}, "ann").nextGameCode).toBeUndefined()
+  expect(gameDataFromView(view({ ...over, nextGameCode: "012345" }), {}, "ann").nextGameCode).toBe(
+    "012345",
+  )
+})
