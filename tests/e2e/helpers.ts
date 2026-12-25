@@ -1,9 +1,10 @@
 import { expect, type Locator, type Page } from "@playwright/test"
 
-export const PROJECT_ID: string = "demo-shtest"
+/** The emulators' project. The full games run in another one (see playwright.full.config.ts). */
+export const PROJECT_ID: string = process.env.E2E_PROJECT_ID ?? "demo-shtest"
 const AUTH_EMULATOR: string = "http://127.0.0.1:9099"
 const DATABASE_EMULATOR: string = "http://127.0.0.1:9000"
-const DATABASE_NAMESPACE: string = "ns=demo-shtest-default-rtdb"
+const DATABASE_NAMESPACE: string = `ns=${PROJECT_ID}-default-rtdb`
 export const FAKE_API_PORT: number = 8790
 const FAKE_API: string = `http://127.0.0.1:${FAKE_API_PORT}`
 const ADMIN: Record<string, string> = {
@@ -74,7 +75,8 @@ export async function rawDb(method: string, path: string, body?: unknown): Promi
     body: body === undefined ? undefined : JSON.stringify(body),
   })
   const text: string = await res.text()
-  if (!res.ok) throw new Error(`${method} ${path}: ${res.status} ${text}`)
+  // Without the rest of the path, which has the game's code
+  if (!res.ok) throw new Error(`${method} ${path.split("/")[0]}: ${res.status} ${text}`)
   return JSON.parse(text)
 }
 

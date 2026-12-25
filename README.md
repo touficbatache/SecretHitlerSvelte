@@ -107,13 +107,38 @@ npm run test:e2e
 `tests/e2e/database.rules.json` is a copy of the backend's `database.rules.json`: update it when those
 rules change.
 
-GitHub Actions runs the lint (`npm run lint`), the type check (`npm run check`), the build and both
-test suites on every pull request and on `master` (`.github/workflows/ci.yml`).
+### Full games
+
+`tests/full-game` plays three whole games through the screens, with one browser per player, against
+the real game API and the real database rules. After every move, it compares every screen with the
+others and with the server's copy of the game, and checks that no player was sent something they may
+not know: a role, the draw pile, someone else's cards or an open vote.
+
+It needs what the end-to-end tests need, plus the API's repository
+([SecretHitlerFirebase](https://github.com/touficbatache/SecretHitlerFirebase)) next to this one, with
+its functions installed and built:
+
+```shell
+(cd ../SecretHitlerFirebase/functions && npm install && npm run build)
+npm run test:full
+```
+
+If the API is elsewhere, give its folder: `SERVER_DIR=/path/to/SecretHitlerFirebase npm run test:full`.
+The players really log in, so `DEV=true` can't be in the API's `functions/.env` or `functions/.env.local`.
+
+### On GitHub
+
+GitHub Actions runs the lint (`npm run lint`), the type check (`npm run check`), the build, the unit
+tests and the end-to-end tests on every pull request and on `master` (`.github/workflows/ci.yml`). The
+full games run at the same times in their own workflow (`.github/workflows/full-game.yml`), against
+the API's `master`. It can also be started by hand from the Actions tab with another branch of the
+API. For now it neither stops nor delays a deploy: to change that once it has proved stable, call it
+from a job of `ci.yml` instead, and add that job to the `needs` of the deploy job.
 
 ## Deploy
 
-Every merge to `master` deploys itself: once both CI jobs pass, GitHub Actions builds the static
-app with the production settings and deploys it to Firebase Hosting
+Every merge to `master` deploys itself: once the checks and the end-to-end tests pass, GitHub Actions
+builds the static app with the production settings and deploys it to Firebase Hosting
 (`.github/workflows/ci.yml`). The game API ([SecretHitlerFirebase](https://github.com/touficbatache/SecretHitlerFirebase))
 deploys the same way from its own repository: merge the two halves of a change that needs both
 together.

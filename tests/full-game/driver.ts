@@ -1,0 +1,652 @@
+import { type Browser, expect, type Locator, type Page } from "@playwright/test"
+
+import {
+  createUsers,
+  pinBoxes,
+  PROJECT_ID,
+  rawDb,
+  signIn,
+  type TestUser,
+  until,
+} from "../e2e/helpers"
+
+import { findLeaks, type PlayerSecret, recordTraffic, type Traffic } from "./secrets"
+
+export type Policy = "liberal" | "fascist"
+
+type SubStatus =
+  | "election_presidentChoosingChancellor"
+  | "election_voting"
+  | "election_votingEnded"
+  | "legislativeSession_presidentDiscardingPolicy"
+  | "legislativeSession_chancellorDiscardingPolicy"
+  | "legislativeSession_chancellorSeekingVeto"
+  | "legislativeSession_sessionEndedWithVeto"
+  | "presidentialPower_policyPeek"
+  | "presidentialPower_investigateLoyalty"
+  | "presidentialPower_callSpecialElection"
+  | "presidentialPower_execution"
+
+/** What a screen shows of the game to everyone: the board in words, and what's on each player. */
+interface Shown {
+  phase: string
+  board: string
+  /** President, Chancellor, and the last elected Chancellor, by player name. */
+  placards: Record<string, string>
+  /** "ja", "nein", or "back" while the vote is open, by player name. */
+  ballots: Record<string, string>
+  /** "true" for each executed player, by player name. */
+  executed: Record<string, string>
+}
+
+interface Seat extends TestUser {
+  name: string
+  page: Page
+  traffic: Traffic
+}
+
+const NAMES: string[] = ["ada", "ben", "cleo", "dino", "ezra", "flo", "gus"]
+const DESKTOP: { width: number; height: number } = { width: 1280, height: 720 }
+const PHONE: { width: number; height: number } = { width: 375, height: 667 }
+
+// How long a move, or the pause after it, may take to show. Only reached when something is wrong:
+// it leaves plenty of room for a slow machine and a cold server
+const SLOW_MS: number = 90_000
+
+/**
+ * Plays a game through the screens, with a browser for each player. It reads the server's own copy
+ * of the game, which no player can, to know whose turn it is and to compare every screen with it.
+ */
+export class FullGame {
+  /** The first revision every screen was on the board for. */
+  private firstRev: number = 0
+
+  private constructor(private readonly code: string, private readonly seats: Seat[]) {}
+
+  /**
+   * Signs the players up, creates a game, has them all join it and starts it.
+   *
+   * @param group the players' accounts: two games played at the same time need different ones.
+   */
+  static async start(browser: Browser, playerCount: number, group: number): Promise<FullGame> {
+    const users: (TestUser & { name: string })[] = NAMES.slice(0, playerCount).map((name, i) => ({
+      uid: `group${group}-${name}`,
+      name,
+      phoneNumber: `+1555${1_000_000 + group * 100 + i}`,
+    }))
+    await createUsers(users)
+
+    const seats: Seat[] = await Promise.all(
+      users.map(async (user, i) => {
+        // Both layouts of the app are played at the same table
+        const viewport: typeof PHONE = i % 2 === 0 ? DESKTOP : PHONE
+        const page: Page = await (await browser.newContext({ viewport })).newPage()
+        await page.addInitScript(recordShownRevisions)
+        const traffic: Traffic = recordTraffic(page)
+        await signIn(page, user)
+        return { ...user, page, traffic }
+      }),
+    )
+
+    const [owner, ...others] = seats
+    await owner.page.goto("/createGame")
+    await owner.page.waitForURL("/waitingRoom")
+    let code: string = ""
+    await until(async () => {
+      code = (await pinBoxes(owner.page).evaluateAll((boxes) =>
+        boxes.map((box) => (box as HTMLInputElement).value).join(""),
+      )) as string
+      return /^\d{6}$/.test(code)
+    }, "the game's code")
+
+    await Promise.all(
+      others.map(async ({ page }) => {
+        await page.goto("/joinGame")
+        await pinBoxes(page).first().click()
+        await page.keyboard.type(code)
+        await button(page, "Join").first().click()
+        await page.waitForURL("/waitingRoom")
+      }),
+    )
+
+    // The long intro lasts 30 seconds, and this one goes through the same steps
+    await owner.page.getByText("Skip long intro").locator("visible=true").click()
+    await button(owner.page, "Start game").click()
+
+    const game: FullGame = new FullGame(code, seats)
+    await game.expectRulesApply()
+    await game.waitFor("election_presidentChoosingChancellor")
+    await Promise.all(seats.map(({ page }) => page.waitForURL("/gameplay", { timeout: SLOW_MS })))
+    game.firstRev = (await game.expectSameScreens()).rev
+    return game
+  }
+
+  /** Closes the players' browsers. */
+  async close(): Promise<void> {
+    await Promise.all(this.seats.map(({ page }) => page.context().close()))
+  }
+
+  // ---- What the test may look at ----
+
+  /** The board on the server: also what every screen showed the last time they were compared. */
+  async board(): Promise<{ liberal: number; fascist: number; failedGovernments: number }> {
+    const game: any = await this.read()
+    return { ...boardOf(game), failedGovernments: game.electionTracker ?? 0 }
+  }
+
+  /**
+   * The game is over: every screen says who won and why, and, from the first election to here,
+   * every screen showed every revision of the game, the same way.
+   */
+  async expectEnding(winners: "Liberals" | "Fascists", reason: string): Promise<void> {
+    await this.waitFor(`gameEnded_${winners === "Liberals" ? "liberal" : "fascist"}`)
+    const { rev: lastRev }: any = await this.expectSameScreens()
+
+    for (const { page, name } of this.seats) {
+      const ending: Locator = windowWith(page, "won the game")
+      await expect(ending, `${name}'s end screen`).toContainText(winners)
+      await expect(ending, `${name}'s end screen`).toContainText(reason)
+    }
+    this.expectNoServerError()
+
+    const [first, ...others] = await Promise.all(
+      this.seats.map(async ({ page, name }) => ({ name, shown: await shownRevisions(page) })),
+    )
+    for (let rev: number = this.firstRev; rev <= lastRev; rev++) {
+      expect(first.shown[rev], `${first.name}'s screen skipped revision ${rev}`).toBeDefined()
+      for (const { name, shown } of others) {
+        expect(shown[rev], `${name}'s screen skipped revision ${rev}`).toBeDefined()
+        expect(
+          forEveryone(shown[rev]),
+          `revision ${rev} on ${name}'s screen, compared with ${first.name}'s`,
+        ).toEqual(forEveryone(first.shown[rev]))
+      }
+    }
+  }
+
+  // ---- Elections ----
+
+  /**
+   * An election that only its President votes for.
+   *
+   * @param nextPolicies what to put on top of the draw pile before the last ballot.
+   */
+  async failElection(nextPolicies: Policy[] = []): Promise<void> {
+    const game: any = await this.waitFor("election_presidentChoosingChancellor")
+    const president: string = game.currentSession.presidentId
+    await this.nominate(this.eligible(game)[0])
+    await this.stackDrawPile(nextPolicies)
+    const result: any = await this.vote((playerId) => playerId === president)
+    expect(result.currentSession.hasSucceeded).toBe(false)
+  }
+
+  /**
+   * Elects a government that draws these policies, up to the President's choice. Never with Hitler
+   * as Chancellor: that could end the game. When nobody else may be nominated, that election fails
+   * and the next President tries.
+   *
+   * @param hitlerMayPreside false to keep Hitler eligible: the last elected President isn't, with
+   *   more than 5 players alive.
+   */
+  async electGovernment(policies: Policy[], hitlerMayPreside: boolean = true): Promise<void> {
+    for (;;) {
+      const game: any = await this.waitFor("election_presidentChoosingChancellor")
+      const hitlerId: string = playersOf(game).find((player) => player.role === "hitler").id
+      const chancellor: string | undefined = this.eligible(game).find((id) => id !== hitlerId)
+      const mayPreside: boolean = hitlerMayPreside || game.currentSession.presidentId !== hitlerId
+      if (chancellor !== undefined && mayPreside) {
+        await this.nominate(chancellor)
+        await this.stackDrawPile(policies)
+        // One against, so that the ballots aren't all the same
+        await this.vote((playerId) => playerId !== chancellor)
+        await this.waitFor("legislativeSession_presidentDiscardingPolicy")
+        await this.expectSameScreens()
+        return
+      }
+      await this.failElection()
+    }
+  }
+
+  /** Elects Hitler as Chancellor, which ends the game once 3 fascist policies are enacted. */
+  async electHitler(): Promise<void> {
+    const game: any = await this.waitFor("election_presidentChoosingChancellor")
+    await this.nominate(playersOf(game).find((player) => player.role === "hitler").id)
+    await this.vote(() => true)
+  }
+
+  // ---- Legislative sessions ----
+
+  /** Elects a government, which enacts this policy. */
+  async enact(policy: Policy, hitlerMayPreside?: boolean): Promise<void> {
+    const other: Policy = policy === "liberal" ? "fascist" : "liberal"
+    const drawn: Policy[] =
+      policy === "fascist" ? ["fascist", other, "fascist"] : [other, "liberal", other]
+    await this.electGovernment(drawn, hitlerMayPreside)
+    await this.discardAsPresident(other)
+    await this.discardAsChancellor("fascist")
+  }
+
+  async discardAsPresident(policy: Policy): Promise<void> {
+    const { currentSession }: any = await this.read()
+    await this.discard(currentSession.presidentId, policy)
+    await this.waitFor("legislativeSession_chancellorDiscardingPolicy")
+    await this.expectSameScreens()
+  }
+
+  /** The Chancellor discards one of their two policies, which enacts the other one. */
+  async discardAsChancellor(policy: Policy): Promise<void> {
+    const before: any = await this.read()
+    await this.discard(before.currentSession.chancellorId, policy)
+    await this.waitForChange(before)
+    await this.expectSameScreens()
+  }
+
+  async askForVeto(): Promise<void> {
+    const { currentSession }: any = await this.read()
+    await button(this.pageOf(currentSession.chancellorId), "Ask for Veto").click()
+    await this.waitFor("legislativeSession_chancellorSeekingVeto")
+    await this.expectSameScreens()
+  }
+
+  async refuseVeto(): Promise<void> {
+    await this.answerVeto("Reject", "legislativeSession_chancellorDiscardingPolicy")
+  }
+
+  async acceptVeto(): Promise<void> {
+    await this.answerVeto("Accept veto", "legislativeSession_sessionEndedWithVeto")
+  }
+
+  private async answerVeto(label: string, next: SubStatus): Promise<void> {
+    const { currentSession }: any = await this.read()
+    await button(this.pageOf(currentSession.presidentId), label).click()
+    await this.waitFor(next)
+    await this.expectSameScreens()
+  }
+
+  // ---- Presidential powers ----
+
+  /** The President sees the next 3 policies, which only their screen shows, and closes them. */
+  async peek(): Promise<void> {
+    // The President's app asks for the cards by itself
+    const game: any = await this.waitFor("presidentialPower_policyPeek", "consumed")
+    await this.expectSameScreens()
+    const next: string[] = game.policies.drawPile.split(",").slice(0, 3)
+    for (const { uid, name, page } of this.seats) {
+      await expect
+        .poll(() => peekedCards(page), { message: `the cards on ${name}'s screen` })
+        .toEqual(uid === game.currentSession.presidentId ? next : ["hidden", "hidden", "hidden"])
+    }
+    await this.closePower(game)
+  }
+
+  /** The President investigates a player: only the two of them see the membership card. */
+  async investigate(): Promise<void> {
+    const before: any = await this.waitFor("presidentialPower_investigateLoyalty")
+    const { presidentId } = before.currentSession
+    const target: any = playersOf(before).find((player) => player.id !== presidentId)
+    await this.choosePlayer("Investigate a player's loyalty", target, "Investigate")
+
+    const game: any = await this.waitFor("presidentialPower_investigateLoyalty", "consumed")
+    await this.expectSameScreens()
+    const team: string = target.role === "liberal" ? "liberal" : "fascist"
+    for (const { uid, name, page } of this.seats) {
+      const seen: string = uid === presidentId || uid === target.id ? team : "backcover"
+      await expect(
+        windowWith(page, "membership").locator(`.bg-card-membership-${seen}`),
+        `the membership card on ${name}'s screen`,
+      ).toBeVisible()
+    }
+    await this.closePower(game)
+  }
+
+  /** The President chooses the next one: not Hitler, who couldn't be their own Chancellor. */
+  async callSpecialElection(): Promise<void> {
+    const game: any = await this.waitFor("presidentialPower_callSpecialElection")
+    const target: any = playersOf(game).find(
+      (player) => player.id !== game.currentSession.presidentId && player.role !== "hitler",
+    )
+    await this.choosePlayer("Choose the next President", target, "Designate")
+    await this.waitFor("presidentialPower_callSpecialElection", "done")
+    await this.expectSameScreens()
+
+    const next: any = await this.waitFor("election_presidentChoosingChancellor")
+    const president: any = playersOf(next).find(({ id }) => id === next.currentSession.presidentId)
+    expect(president.name, "the President of the special election").toBe(target.name)
+    await this.expectSameScreens()
+  }
+
+  /** The President executes a liberal: executing Hitler would end the game. */
+  async execute(): Promise<void> {
+    const game: any = await this.waitFor("presidentialPower_execution")
+    const target: any = playersOf(game).find(
+      (player) =>
+        player.id !== game.currentSession.presidentId &&
+        player.role === "liberal" &&
+        player.isExecuted !== true,
+    )
+    await this.choosePlayer("Execute a player", target, "Execute")
+    await this.waitFor("presidentialPower_execution", "done")
+    await this.expectSameScreens()
+  }
+
+  // ---- Moves, through the screens ----
+
+  private async nominate(chancellorId: string): Promise<void> {
+    const chancellor: any = playersOf(await this.read()).find(({ id }) => id === chancellorId)
+    await this.expectSameScreens()
+    await this.choosePlayer("Choose your Chancellor", chancellor, "Nominate")
+    await this.waitFor("election_voting")
+    await this.expectSameScreens()
+  }
+
+  /**
+   * Every living player votes. They all do at the same time, except the last one.
+   *
+   * @returns the game right after the last ballot: the next phase may have started since.
+   */
+  private async vote(isJa: (playerId: string) => boolean): Promise<any> {
+    const alive: Seat[] = this.alive(await this.read())
+    const cast: (seat: Seat) => Promise<void> = async ({ uid, page }) => {
+      await page.locator(`button:has(.bg-card-ballot-${isJa(uid) ? "ja" : "nein"})`).click()
+      await button(page, "Vote").click()
+    }
+    await Promise.all(alive.slice(0, -1).map(cast))
+    // The vote is still open: the others' ballots show their back, and what they say isn't sent
+    await until(
+      async () =>
+        Object.keys((await this.read()).currentSession.votes ?? {}).length === alive.length - 1,
+      "every vote but one",
+      SLOW_MS,
+    )
+    await this.expectSameScreens()
+
+    const before: any = await this.read()
+    await cast(alive[alive.length - 1])
+    await this.waitForChange(before)
+    return this.expectSameScreens()
+  }
+
+  /** Clicks a card, once the cards are dealt, then "Yes". */
+  private async discard(playerId: string, policy: Policy): Promise<void> {
+    const page: Page = this.pageOf(playerId)
+    const cards: Locator = page.getByRole("button", { name: /^Discard the / })
+    // The cards can't be clicked before their captions show
+    await expect(cards.first()).toBeEnabled({ timeout: SLOW_MS })
+    await cards
+      .and(page.getByRole("button", { name: `a ${policy} policy` }))
+      .first()
+      .click()
+    await button(page, "Yes").click()
+  }
+
+  /** The President picks a player in a window, and confirms. */
+  private async choosePlayer(title: string, target: any, confirm: string): Promise<void> {
+    const { currentSession }: any = await this.read()
+    const choice: Locator = windowWith(this.pageOf(currentSession.presidentId), title)
+    await choice.getByRole("button").filter({ hasText: target.name }).click()
+    await button(choice, confirm).click()
+  }
+
+  /** The President closes the result of a power. */
+  private async closePower(game: any): Promise<void> {
+    await button(this.pageOf(game.currentSession.presidentId), "Done").click()
+    await this.waitFor(game.subStatus, "done")
+    await this.expectSameScreens()
+  }
+
+  // ---- The server's side ----
+
+  private read(): Promise<any> {
+    return rawDb("GET", `ongoingGames/${this.code}`)
+  }
+
+  /**
+   * Waits for the game to reach a phase, through a pause if there is one: the players' apps move the
+   * game on by themselves when it ends.
+   *
+   * @param power how far the presidential power is, if the phase is one.
+   */
+  private async waitFor(
+    subStatus: SubStatus | "gameEnded_liberal" | "gameEnded_fascist",
+    power?: "consumed" | "done",
+  ): Promise<any> {
+    let game: any
+    await until(
+      async () => {
+        game = await this.read()
+        return game.subStatus === subStatus && game.presidentialPower === power
+      },
+      `the phase ${subStatus} ${power ?? ""}`,
+      SLOW_MS,
+    )
+    return game
+  }
+
+  /** Waits for the server to take the move that was just made. */
+  private waitForChange(before: any): Promise<void> {
+    return until(
+      async () => (await this.read()).rev > before.rev,
+      `the game to move on from ${before.subStatus}`,
+      SLOW_MS,
+    )
+  }
+
+  /**
+   * Moves these policies to the top of the draw pile. Only while a vote is open: a move of the
+   * vote never touches the pile, so this can't undo or be undone by the server's own writes.
+   */
+  private async stackDrawPile(policies: Policy[]): Promise<void> {
+    if (policies.length === 0) return
+    const path: string = `ongoingGames/${this.code}/policies/drawPile`
+    const pile: string[] = (await rawDb("GET", path)).split(",")
+    for (const policy of policies) {
+      const index: number = pile.indexOf(policy)
+      if (index === -1) throw new Error(`The test needs a ${policy} policy, but none is left`)
+      pile.splice(index, 1)
+    }
+    await rawDb("PUT", path, [...policies, ...pile].join(","))
+  }
+
+  /** Who may be nominated: the same rules as the server's, whose list isn't in the database. */
+  private eligible(game: any): string[] {
+    const alive: Seat[] = this.alive(game)
+    return alive
+      .map(({ uid }) => uid)
+      .filter(
+        (id) =>
+          id !== game.currentSession.presidentId &&
+          id !== game.lastSuccessfulChancellorId &&
+          !(alive.length > 5 && id === game.lastSuccessfulPresidentId),
+      )
+  }
+
+  private alive(game: any): Seat[] {
+    const executed: string[] = playersOf(game)
+      .filter((player) => player.isExecuted === true)
+      .map((player) => player.id)
+    return this.seats.filter(({ uid }) => !executed.includes(uid))
+  }
+
+  private pageOf(playerId: string): Page {
+    return (this.seats.find(({ uid }) => uid === playerId) as Seat).page
+  }
+
+  // ---- The checks ----
+
+  /**
+   * Compares every screen with the server's copy of the game as it is now, and checks that no
+   * player was sent a secret.
+   *
+   * Each page keeps what it showed at every revision, so this doesn't depend on being faster than
+   * the game's pauses: a page that is late has time to catch up, and one that is ahead remembers.
+   */
+  private async expectSameScreens(): Promise<any> {
+    const game: any = await this.read()
+    await Promise.all(
+      this.seats.map(({ uid, name, page }) =>
+        expect
+          .poll(async () => comparable(game, (await shownRevisions(page))[game.rev]), {
+            message: `revision ${game.rev} of the game on ${name}'s screen`,
+            timeout: SLOW_MS,
+          })
+          .toEqual(comparable(game, expectedOnScreen(game, uid))),
+      ),
+    )
+    this.expectNoLeaks(game)
+    return game
+  }
+
+  private expectNoLeaks(game: any): void {
+    const players: PlayerSecret[] = playersOf(game)
+    for (const { uid, name, traffic } of this.seats) {
+      const viewer: PlayerSecret = players.find(({ id }) => id === uid) as PlayerSecret
+      // Or the recording itself is broken, and finding nothing proves nothing
+      const isRecorded: boolean = traffic.database.some((message) => message.includes(`/${uid}`))
+      expect(isRecorded, `whether what ${name} received is recorded`).toBe(true)
+      expect(findLeaks(viewer, players, traffic), `secrets that ${name} received`).toEqual([])
+    }
+  }
+
+  /** The app sends a move again when the server fails, so the game goes on: it's only seen here. */
+  private expectNoServerError(): void {
+    for (const { name, traffic } of this.seats) {
+      const areMovesRecorded: boolean = traffic.api.some(({ move }) => move !== undefined)
+      expect(areMovesRecorded, `whether the answers to ${name}'s moves are recorded`).toBe(true)
+      const errors: string[] = traffic.api
+        .filter(({ status }) => status >= 500)
+        .map(({ endpoint, move, status }) => `${status} to ${move?.type ?? endpoint}`)
+      expect(errors, `the server's errors that ${name}'s app received`).toEqual([])
+    }
+  }
+
+  /** Without an account, nothing can be read: the database applies the server's rules here too. */
+  private async expectRulesApply(): Promise<void> {
+    for (const node of ["ongoingGames", "playerViews"]) {
+      const url: string = `http://127.0.0.1:9000/${node}/${this.code}.json?ns=${PROJECT_ID}-default-rtdb`
+      expect((await fetch(url)).status, `reading ${node} without an account`).toBe(401)
+    }
+  }
+}
+
+// ---- Screens ----
+
+/** Some labels are drawn twice, for their outline: "Yes" is then read "Yes Yes". */
+function button(within: Page | Locator, label: string): Locator {
+  return within.getByRole("button", { name: new RegExp(`^${label}( ${label})?$`) })
+}
+
+/** The open window with this text. One that is closing may still be there for a moment. */
+function windowWith(page: Page, text: string): Locator {
+  return page.locator(".z-max").filter({ hasText: text })
+}
+
+function shownRevisions(page: Page): Promise<Record<number, Shown>> {
+  return page.evaluate(() => (window as any).shownRevisions)
+}
+
+/** The policy peek's cards from top to bottom, as "liberal", "fascist" or "hidden". */
+function peekedCards(page: Page): Promise<string[]> {
+  return page
+    .locator(".z-max .deck .card")
+    .evaluateAll((cards) =>
+      cards.map(
+        (card) =>
+          ["liberal", "fascist"].find((policy) => card.classList.contains(policy)) ?? "hidden",
+      ),
+    )
+}
+
+/**
+ * Runs in the page, before the app: keeps what the page shows at each revision of the game. It
+ * reads the table itself, not the windows (.z-max), which show some players a second time.
+ */
+function recordShownRevisions(): void {
+  const revisions: Record<string, Shown> = ((window as any).shownRevisions = {})
+
+  function onPlayers(attribute: string): Record<string, string> {
+    return Object.fromEntries(
+      [...document.querySelectorAll(`[${attribute}]`)]
+        // The phone's and the large screen's layouts are both in the page, one of them hidden
+        .filter((el) => el.closest(".z-max") === null && el.getClientRects().length > 0)
+        .map((el) => [
+          el.closest('[role="button"]')?.querySelector(":scope > span")?.textContent ?? "?",
+          el.getAttribute(attribute) ?? "",
+        ]),
+    )
+  }
+
+  new MutationObserver(() => {
+    const board: Element | null = document.querySelector("[data-rev]")
+    if (board === null) return
+    revisions[board.getAttribute("data-rev") ?? ""] = {
+      phase: board.getAttribute("data-phase") ?? "",
+      board: board.textContent?.trim() ?? "",
+      placards: onPlayers("data-placard"),
+      ballots: onPlayers("data-ballot"),
+      executed: onPlayers("data-executed"),
+    }
+  }).observe(document, {
+    subtree: true,
+    childList: true,
+    attributeFilter: ["data-rev", "data-phase", "data-placard", "data-ballot", "data-executed"],
+  })
+}
+
+/** What a player's screen has to show, from the server's copy of the game. */
+function expectedOnScreen(game: any, viewerId: string): Shown {
+  const nameOf: (id: string) => string = (id) => playersOf(game).find((p) => p.id === id).name
+  const { presidentId, chancellorId, votes = {} } = game.currentSession ?? {}
+  const { liberal, fascist } = boardOf(game)
+
+  const placards: Record<string, string> = {}
+  const lastChancellorId: string | undefined = game.lastSuccessfulChancellorId
+  if (lastChancellorId !== undefined) placards[nameOf(lastChancellorId)] = "previous-chancellor"
+  if (chancellorId !== undefined) placards[nameOf(chancellorId)] = "chancellor"
+  if (presidentId !== undefined) placards[nameOf(presidentId)] = "president"
+
+  const isVoteOpen: boolean = game.subStatus === "election_voting"
+  const ballots: Record<string, string> = Object.fromEntries(
+    Object.entries(votes).map(([id, ja]) => [
+      nameOf(id),
+      isVoteOpen && id !== viewerId ? "back" : ja ? "ja" : "nein",
+    ]),
+  )
+
+  return {
+    phase: game.subStatus,
+    board: `Liberal policies ${liberal} of 5, fascist policies ${fascist} of 6, failed governments ${
+      game.electionTracker ?? 0
+    } of 3`,
+    placards,
+    ballots,
+    executed: Object.fromEntries(
+      playersOf(game)
+        .filter((player) => player.isExecuted === true)
+        .map((player) => [player.name, "true"]),
+    ),
+  }
+}
+
+/**
+ * The part of a screen to compare with the server's copy of the game. Once the game is over, its
+ * last government is in the past sessions, and whether it still shows is up to the server's version:
+ * the screens are only compared with each other for that (see expectEnding).
+ */
+function comparable(game: any, shown: Shown | undefined): Partial<Shown> | undefined {
+  if (shown === undefined || game.status !== "gameEnded") return shown
+  return { phase: shown.phase, board: shown.board }
+}
+
+/** What is the same on every screen: during a vote, players also see their own ballot. */
+function forEveryone(shown: Shown): unknown {
+  if (shown.phase !== "election_voting") return shown
+  return { ...shown, ballots: Object.keys(shown.ballots).sort() }
+}
+
+function playersOf(game: any): any[] {
+  return Object.values(game.players)
+}
+
+function boardOf(game: any): { liberal: number; fascist: number } {
+  return { liberal: 0, fascist: 0, ...game.policies?.board }
+}
