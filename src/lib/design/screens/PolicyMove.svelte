@@ -39,6 +39,8 @@
   export let error: string | undefined = undefined
 
   const CARD_MS: number = 420
+  /** "Yes" is there at once: until then, it could take the second tap of a double tap on a card. */
+  const DOUBLE_TAP_MS: number = 440
 
   const dispatch: EventDispatcher<{
     choose: number
@@ -56,12 +58,14 @@
   let question: HTMLElement | undefined
   // The cards turn over one by one, from the top of the pile
   let turnedCount: number = 0
+  let isTooSoon: boolean = false
 
   $: isAsking = chosenIndex !== undefined
   $: captions = cardCaptions(cards.length)
   $: isDealt = turnedCount >= cards.length
   // For keyboards and screen readers: the card that was pressed can't be pressed any more
   $: if (isAsking) question?.focus({ preventScroll: true })
+  $: waitForDoubleTap(isAsking)
 
   onMount(async () => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -73,6 +77,12 @@
       turnedCount++
     }
   })
+
+  async function waitForDoubleTap(isAsking: boolean) {
+    isTooSoon = isAsking
+    await timers.sleep(DOUBLE_TAP_MS)
+    isTooSoon = false
+  }
 
   function kindOf(card: string): CardKind {
     return card === "liberal" || card === "fascist" ? `policy-${card}` : "policy-back"
@@ -144,6 +154,7 @@
       <button
         class="btn green"
         class:busy={sending}
+        class:too-soon={isTooSoon}
         disabled={sending}
         on:click={() => dispatch("confirm")}
         type="button"
@@ -160,6 +171,9 @@
   h2,
   p {
     margin: 0;
+  }
+  .too-soon {
+    pointer-events: none;
   }
   .words {
     display: flex;

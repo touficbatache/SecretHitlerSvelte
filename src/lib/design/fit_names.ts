@@ -13,6 +13,12 @@ function widthOf(name: HTMLElement): number {
   return range.getBoundingClientRect().width
 }
 
+/** Beside the text: your own name is on a label, which takes some of the room. */
+function paddingOf(name: HTMLElement): number {
+  const { paddingLeft, paddingRight }: CSSStyleDeclaration = getComputedStyle(name)
+  return parseFloat(paddingLeft) + parseFloat(paddingRight)
+}
+
 /** Makes a name smaller until it fits. False if it still doesn't at the smallest size. */
 function shrink(name: HTMLElement, room: number): boolean {
   let size: number = parseFloat(getComputedStyle(name).fontSize)
@@ -30,7 +36,7 @@ function putOnTwoLines(name: HTMLElement, room: number) {
   name.classList.add("two")
   const lineHeight: number = parseFloat(getComputedStyle(name).lineHeight)
   for (let part: number = 0.5; part < 0.8; part += 0.03) {
-    name.style.maxWidth = `${Math.min(wholeWidth * part + 1, room)}px`
+    name.style.maxWidth = `${Math.min(wholeWidth * part + 1, room) + paddingOf(name)}px`
     if (Math.round(name.offsetHeight / lineHeight) < 3) return
   }
 }
@@ -45,7 +51,7 @@ function fitAll(list: HTMLElement) {
   }
   const place: number = names[0].parentElement?.clientWidth ?? 0
   const own: number = place - GAP_PX
-  const widths: number[] = names.map(widthOf)
+  const widths: number[] = names.map((name) => widthOf(name) + paddingOf(name))
   names.forEach((name, index) => {
     const isBeside: (other: number) => boolean = (other) =>
       widths[other] !== undefined && Math.floor(other / PER_ROW) === Math.floor(index / PER_ROW)
@@ -54,7 +60,8 @@ function fitAll(list: HTMLElement) {
       .filter(isBeside)
       .map((other) => 2 * place - 2 * GAP_PX - Math.min(widths[other], own))
     const room: number = Math.min(place + 8, ...rooms)
-    if (widths[index] > room && !shrink(name, room)) putOnTwoLines(name, own)
+    const padding: number = paddingOf(name)
+    if (widths[index] > room && !shrink(name, room - padding)) putOnTwoLines(name, own - padding)
   })
 }
 
@@ -85,9 +92,7 @@ function fitOne(name: HTMLElement) {
   name.style.maxWidth = ""
   name.classList.remove("two")
   name.style.whiteSpace = "nowrap"
-  const style: CSSStyleDeclaration = getComputedStyle(name)
-  const padding: number = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight)
-  const room: number = name.clientWidth - padding
+  const room: number = name.clientWidth - paddingOf(name)
   const isFitting: boolean = shrink(name, room)
   if (isFitting) return
   name.style.whiteSpace = ""

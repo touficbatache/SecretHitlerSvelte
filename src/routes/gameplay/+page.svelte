@@ -327,7 +327,7 @@
 
           <!-- Over the table: what happened to the player's own move, then in the game -->
           <div
-            class="pointer-events-none absolute inset-x-4 top-32 md:top-6 z-max flex flex-col items-center gap-3"
+            class="messages pointer-events-none absolute inset-x-4 top-32 md:top-6 z-max flex flex-col items-center gap-3"
           >
             {#if failedMove !== undefined}
               <div class="pointer-events-auto">

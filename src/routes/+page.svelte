@@ -96,6 +96,9 @@
       {savedName}
     />
   {/await}
+
+  <Rules bind:open={isRulesOpen} />
+  <About bind:open={isAboutOpen} />
 {:else}
   <div class="relative w-full h-full">
     <InstallHint />
@@ -236,8 +239,8 @@
         </div>
       </div>
     </TwoPaneView>
+
+    <Rules bind:open={isRulesOpen} />
+    <About bind:open={isAboutOpen} />
   </div>
 {/if}
-
-<Rules bind:open={isRulesOpen} />
-<About bind:open={isAboutOpen} />
