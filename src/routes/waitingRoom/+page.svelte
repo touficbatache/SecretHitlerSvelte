@@ -20,6 +20,7 @@
   import { Compact } from "$lib/enums"
   import { rtdb } from "$lib/firebase"
   import type { GameData } from "$lib/game_data"
+  import { joinLink } from "$lib/join_link"
   import { createTimers, type Timers } from "$lib/timers"
   import { saveUserSetting, type UserSettings } from "$lib/user_settings"
 
@@ -53,6 +54,8 @@
 
   let copiedGameCode: string | undefined = undefined
 
+  let copiedLink: "copied" | "failed" | undefined = undefined
+
   let isStarting: boolean = false
   let startingError: string = ""
 
@@ -78,6 +81,33 @@
         copiedGameCode = undefined
       }, 2000)
     })
+  }
+
+  async function shareLink() {
+    const url: string = joinLink(window.location.origin, gameCode)
+    // The browser's share window shows the link, and so the game code: not on a streamer's screen
+    if (navigator.share !== undefined && !$page.data.streamerModeEnabled) {
+      try {
+        await navigator.share({ title: "Secret Hitler", url })
+        return
+      } catch (error) {
+        // The player closed the window without sharing
+        if (error instanceof DOMException && error.name === "AbortError") return
+        console.error("Couldn't share the link:", error)
+      }
+    }
+    copyToClipboard(
+      url,
+      () => showCopiedLink("copied"),
+      () => showCopiedLink("failed"),
+    )
+  }
+
+  function showCopiedLink(result: "copied" | "failed") {
+    copiedLink = result
+    timers.setTimeout(() => {
+      copiedLink = undefined
+    }, 2000)
   }
 
   async function toggleGameVisibility(force: boolean = false) {
@@ -228,8 +258,8 @@
       class:md:justify-evenly={$gameData?.isOwner}
       class:md:justify-center={!$gameData?.isOwner}
     >
-      <div class="flex items-center gap-4">
-        <span class="text-2xl md:text-3xl">Game code</span>
+      <div class="flex flex-wrap justify-center items-center gap-x-4 gap-y-2">
+        <span class="text-2xl whitespace-nowrap">Game code</span>
         <PlayfulIconButton
           colors={{
             background: "#2c2c2c",
@@ -242,6 +272,25 @@
           icon={copiedGameCode === gameCode ? "fa:check" : "ion:copy"}
           on:click={() => copyGameCode(gameCode)}
         />
+        <PlayfulButton
+          colors={{
+            background: "#2c2c2c",
+            backgroundLight: "#2f2f2f",
+            backgroundRaised: "#222222",
+            reflection: "rgba(255, 255, 255, 0.3)",
+            text: "#d1d1d1",
+          }}
+          on:click={shareLink}
+          size="extra-small"
+        >
+          {#if copiedLink === "copied"}
+            Link copied
+          {:else if copiedLink === "failed"}
+            Couldn't copy
+          {:else}
+            Share link
+          {/if}
+        </PlayfulButton>
       </div>
 
       <PinInput
