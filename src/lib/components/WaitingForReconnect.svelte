@@ -5,6 +5,7 @@
   import { fly } from "svelte/transition"
 
   import { browser } from "$app/environment"
+  import { nameInText } from "$lib/nickname"
   import type { Player } from "$lib/player"
 
   /** The players the game is waiting on. Those offline for longer than the grace period are shown. */
@@ -43,7 +44,7 @@
   function waitingText(players: Player[]): string {
     const who: string =
       players.length <= 2
-        ? players.map((player) => player.name).join(" and ")
+        ? players.map((player) => nameInText(player.name)).join(" and ")
         : `${players.length} players`
     return `Waiting for ${who} to reconnect…`
   }

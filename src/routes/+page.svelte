@@ -15,7 +15,7 @@
   import TwoPaneView from "$lib/components/TwoPaneView.svelte"
   import { rtdb, setUserName, signOut } from "$lib/firebase"
   import { canInstall, install } from "$lib/install"
-  import { cleanNickname } from "$lib/nickname"
+  import { cleanNickname, isComposing } from "$lib/nickname"
   import { saveUserSetting } from "$lib/user_settings"
 
   let btnMenu: HTMLButtonElement
@@ -36,7 +36,10 @@
   $: hasModifiedName = inputName !== savedName
 
   async function saveName() {
-    if (inputName === undefined) return
+    if (!hasModifiedName) return
+    // Still being typed, on a phone, until the field loses the focus
+    inputName = cleanNickname(inputName ?? "")
+    if (inputName.length === 0) return
     nameError = ""
     isUpdatingUserName = true
     if (!(await setUserName(inputName))) {
@@ -139,10 +142,13 @@
             class:mr-16={hasModifiedName && inputName?.length === 0}
             class:border-white={(inputName?.length ?? 0) > 0}
             class:border-red-500={inputName?.length === 0}
+            autocapitalize="none"
+            dir="auto"
             disabled={isUpdatingUserName}
-            on:input={() => {
+            on:compositionend={() => (inputName = cleanNickname(inputName ?? ""))}
+            on:input={(event) => {
               nameError = ""
-              inputName = cleanNickname(inputName ?? "")
+              if (!isComposing(event)) inputName = cleanNickname(inputName ?? "")
             }}
           />
           <button
