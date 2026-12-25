@@ -19,6 +19,17 @@
 
     <meta name="viewport" content="width=device-width, initial-scale=1" />
 
+    <!-- The browser can offer to install the app before the app has started, and only says so
+      once: this keeps its event for install.ts. Without preventDefault, Chrome shows a banner of
+      its own, even in the middle of a game. -->
+    <script>
+      addEventListener("beforeinstallprompt", (event) => {
+        event.preventDefault()
+        window.installPrompt = event
+      })
+      addEventListener("appinstalled", () => (window.installPrompt = undefined))
+    </script>
+
     %sveltekit.head%
   </head>
   <body data-sveltekit-preload-data="hover">
