@@ -18,6 +18,7 @@ const PLAYER: User = {
   uid: "uid",
   name: "alice",
   googleName: undefined,
+  googleEmail: undefined,
   phoneNumber: "+15550000001",
   email: "alice@example.com",
   emailVerified: true,

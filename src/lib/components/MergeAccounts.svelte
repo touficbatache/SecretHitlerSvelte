@@ -1,7 +1,10 @@
 <script lang="ts" context="module">
   import type { AccountsToKeep } from "$lib/api_client"
 
-  /** What the app does next: it adds the email, which the other account doesn't have any more. */
+  /**
+   * What the app does next: it adds the email, or the Google account, which the other account
+   * doesn't have any more.
+   */
   export interface EmailToAdd {
     password: string
     /** The password is the one the other account had, not the one typed for this account. */
@@ -22,12 +25,14 @@
   import { createEventDispatcher, type EventDispatcher, onDestroy, onMount } from "svelte"
 
   import { goto } from "$app/navigation"
+  import { isSameEmail } from "$lib/account"
   import * as ApiClient from "$lib/api_client"
   import type { ApiResponse, MergePreview, MergePreviewApiResponse } from "$lib/api_client"
   import { authErrorCode, signInErrorText } from "$lib/auth_errors"
   import { DARK_BUTTON } from "$lib/buttons"
   import AccountScreen from "$lib/components/AccountScreen.svelte"
   import ForgotPassword from "$lib/components/ForgotPassword.svelte"
+  import GoogleButton from "$lib/components/GoogleButton.svelte"
   import PhoneQuestion from "$lib/components/PhoneQuestion.svelte"
   import PhoneSignIn from "$lib/components/PhoneSignIn.svelte"
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
@@ -41,18 +46,23 @@
   import { createTimers, type Timers } from "$lib/timers"
   import type { User } from "$lib/user"
 
-  // The email that the player wants to add already has an account. If they can sign in to it, the
-  // two accounts become one. They stay signed in to their own account all along (see
+  // The email or the Google account that the player wants to add already has an account. If they can
+  // sign in to it, the two accounts become one. They stay signed in to their own account all along (see
   // other_account.ts), and no game or account is touched before they confirm. One thing can't be
   // helped: the first time an account is opened with Google, Firebase gives it the Google name.
   // If its email wasn't verified, it also loses its password and phone number.
 
-  /** The email to add. */
+  /** The email to add, or the one of the Google account to add. */
   export let email: string
+  /**
+   * What the other account already has. With a Google account, only Google can open it: its own
+   * email can be another one.
+   */
+  export let taken: "email" | "google" = "email"
   /** The proof that the player holds the other account was refused: they give it again. */
   export let mustSignInAgain: boolean = false
-  /** The password they want for that email. */
-  export let typedPassword: string
+  /** The password they want for that email, or undefined to add a Google account. */
+  export let typedPassword: string | undefined
   /** The signed-in player. */
   export let user: User
 
@@ -84,17 +94,21 @@
     | "unfinishedGame"
     | "confirm"
 
-  let step: Step = mustSignInAgain ? "signIn" : "checking"
+  const isAddingGoogle: boolean = typedPassword === undefined
+  const cancelText: string = isAddingGoogle ? "Back" : "Use another email"
+
+  let step: Step = mustSignInAgain || isAddingGoogle ? "signIn" : "checking"
   let error: string = mustSignInAgain ? "Please sign in to the other account again." : ""
   let isBusy: boolean = false
   let isGoogleReady: boolean = false
 
   /** The one in the field, and the one to add with the email. */
   let password: string = ""
-  let passwordToAdd: string = typedPassword
+  let passwordToAdd: string = typedPassword ?? ""
   let isOtherPassword: boolean = false
 
   let otherUser: User | undefined
+  $: otherEmail = otherUser?.email ?? email
   let preview: MergePreview | undefined
   /** With a shared game, the account to keep. */
   let keep: "this" | "other" = "this"
@@ -107,7 +121,8 @@
   onMount(() => {
     other.isReady.then(() => (isGoogleReady = true))
     // The player may have typed the password that the account already has
-    if (!mustSignInAgain) run(() => signInWithPassword(typedPassword))
+    const typed: string | undefined = typedPassword
+    if (typed !== undefined && !mustSignInAgain) run(() => signInWithPassword(typed))
   })
 
   /** Runs one request at a time, and says what went wrong. */
@@ -189,7 +204,9 @@
    */
   async function signInWithGoogle() {
     error = ""
-    const signIn: Promise<User | undefined> = other.signInWithGoogle(email)
+    const signIn: Promise<User | undefined> = other.signInWithGoogle(email, (account) =>
+      isSameEmail(taken === "google" ? account.googleEmail : account.email, email),
+    )
     const ownAttempt: number = ++attempt
     const isLatest: () => boolean = () =>
       timers.isAlive() && step === "signIn" && !isBusy && attempt === ownAttempt
@@ -197,11 +214,13 @@
       const account: User | undefined = await signIn
       if (!isLatest()) return
       if (account === undefined) {
-        error = "That Google account uses another email."
+        error = `That Google account uses another email.${
+          isAddingGoogle ? ` Choose ${email}.` : ""
+        }`
         return
       }
       otherUser = account
-      passwordToAdd = typedPassword
+      passwordToAdd = typedPassword ?? ""
       isOtherPassword = false
       await run(() => followSignIn(account))
     } catch (e) {
@@ -217,7 +236,9 @@
   /** The other account isn't theirs: only its email is, and it becomes free. */
   async function freeEmail() {
     if (await other.freeEmail()) return addEmail({ wasSomeoneElses: true })
-    error = "Couldn't take your email off that account. Use another email."
+    error = isAddingGoogle
+      ? "Couldn't take your Google account off that account. Go back, and use another one."
+      : "Couldn't take your email off that account. Use another email."
   }
 
   // ---- The merge ----
@@ -276,7 +297,7 @@
     if (kept !== "other") return addEmail({ merged: kept })
 
     mayBeDeleted = true
-    // The app closes these screens when its account changes (see +layout.svelte)
+    // The page closes these screens when its account changes
     await other.useInApp()
     return stayBusy()
   }
@@ -347,48 +368,59 @@
     </div>
   </AccountScreen>
 {:else if step === "signIn"}
-  <AccountScreen {error} title="This email already has an account">
+  <AccountScreen
+    {error}
+    title={taken === "google"
+      ? "This Google account is already used"
+      : "This email already has an account"}
+  >
     <div class="flex flex-col gap-4">
-      <p class="text-center">
-        If it's yours, sign in to it and we'll put your two accounts together.
-      </p>
-      <PlayfulTextField
-        autocomplete="current-password"
-        bind:value={password}
-        disabled={isBusy}
-        label="Password of {email}"
-        on:input={() => (error = "")}
-        type="password"
-      />
+      {#if taken === "google"}
+        <p class="text-center [overflow-wrap:anywhere]">
+          <b>{email}</b> already has its own Secret Hitler account. If it's yours, sign in to it and
+          we'll put your two accounts together.
+        </p>
+      {:else}
+        <p class="text-center">
+          If it's yours, sign in to it and we'll put your two accounts together.
+        </p>
+        <PlayfulTextField
+          autocomplete="current-password"
+          bind:value={password}
+          disabled={isBusy}
+          label="Password of {email}"
+          on:input={() => (error = "")}
+          type="password"
+        />
+      {/if}
     </div>
 
     <svelte:fragment slot="buttons">
-      <PlayfulButton
-        enabled={password.length > 0 && !isBusy}
-        extraClasses="w-full"
-        on:click={() => run(() => signInWithPassword(password))}
-        size="small"
-        type="submit"
-      >
-        {isBusy ? "Checking..." : "Continue"}
-      </PlayfulButton>
-      <PlayfulButton
-        colors={DARK_BUTTON}
+      {#if taken === "email"}
+        <PlayfulButton
+          enabled={password.length > 0 && !isBusy}
+          extraClasses="w-full"
+          on:click={() => run(() => signInWithPassword(password))}
+          size="small"
+          type="submit"
+        >
+          {isBusy ? "Checking..." : "Continue"}
+        </PlayfulButton>
+      {/if}
+      <GoogleButton
+        colors={taken === "email" ? DARK_BUTTON : undefined}
         enabled={isGoogleReady && !isBusy}
-        extraClasses="w-full"
         on:click={signInWithGoogle}
-        size="small"
-        type="button"
       >
         Continue with Google
-      </PlayfulButton>
+      </GoogleButton>
       <div class="flex flex-col">
-        <TextButton disabled={isBusy} on:click={() => goTo("forgotPassword")}>
-          Forgot password?
-        </TextButton>
-        <TextButton disabled={isBusy} on:click={() => dispatch("cancel")}>
-          Use another email
-        </TextButton>
+        {#if taken === "email"}
+          <TextButton disabled={isBusy} on:click={() => goTo("forgotPassword")}>
+            Forgot password?
+          </TextButton>
+        {/if}
+        <TextButton disabled={isBusy} on:click={() => dispatch("cancel")}>{cancelText}</TextButton>
       </div>
     </svelte:fragment>
   </AccountScreen>
@@ -402,7 +434,7 @@
     on:yes={confirmPhone}
     phoneNumber={otherUser.phoneNumber}
   >
-    <TextButton disabled={isBusy} on:click={() => dispatch("cancel")}>Use another email</TextButton>
+    <TextButton disabled={isBusy} on:click={() => dispatch("cancel")}>{cancelText}</TextButton>
   </PhoneQuestion>
 {:else if step === "confirm"}
   <PhoneSignIn confirming={true} on:confirmed={retryRefused}>
@@ -416,7 +448,7 @@
     </PlayfulButton>
     <div class="flex flex-col text-center">
       <p class="[overflow-wrap:anywhere]">
-        Can't get the code? Sign out, then sign in to the account of <b>{email}</b>. This phone
+        Can't get the code? Sign out, then sign in to the account of <b>{otherEmail}</b>. This phone
         account won't be changed.
       </p>
       <TextButton on:click={signOut}>Sign out</TextButton>
@@ -427,12 +459,21 @@
     <div class="flex flex-col gap-3 text-center">
       <p class="[overflow-wrap:anywhere]">
         Phone account: <b>{countText(preview.thisAccount.games, "game")}</b><br />
-        Account of {email}: <b>{countText(preview.otherAccount.games, "game")}</b>
+        Account of {otherEmail}: <b>{countText(preview.otherAccount.games, "game")}</b>
       </p>
-      <p>
-        You'll have one account with all your games. Your
-        {user.name !== undefined ? "nickname and your phone sign-in stay" : "phone sign-in stays"}.
-      </p>
+      {#if isAddingGoogle}
+        <p class="[overflow-wrap:anywhere]">
+          You'll have one account with all your games. Your nickname stays. You'll sign in with your
+          phone number, {user.email} or Google.
+        </p>
+      {:else}
+        <p>
+          You'll have one account with all your games. Your
+          {user.name !== undefined
+            ? "nickname and your phone sign-in stay"
+            : "phone sign-in stays"}.
+        </p>
+      {/if}
       <p>The other account's name stays in its old games.</p>
     </div>
 
@@ -445,9 +486,7 @@
       >
         {isBusy ? "Merging..." : "Merge"}
       </PlayfulButton>
-      <TextButton disabled={isBusy} on:click={() => dispatch("cancel")}>
-        Use another email
-      </TextButton>
+      <TextButton disabled={isBusy} on:click={() => dispatch("cancel")}>{cancelText}</TextButton>
     </svelte:fragment>
   </AccountScreen>
 {:else if step === "sharedGame" && preview !== undefined}
@@ -460,7 +499,7 @@
       </p>
       <p class="[overflow-wrap:anywhere]">
         Phone account: <b>{countText(preview.thisAccount.games, "game")}</b><br />
-        Account of {email}: <b>{countText(preview.otherAccount.games, "game")}</b>
+        Account of {otherEmail}: <b>{countText(preview.otherAccount.games, "game")}</b>
       </p>
     </div>
 
@@ -485,15 +524,19 @@
         size="small"
         type="button"
       >
-        Keep email account
+        {isAddingGoogle ? "Keep other account" : "Keep email account"}
       </PlayfulButton>
-      <TextButton on:click={() => dispatch("cancel")}>Use another email</TextButton>
+      <TextButton on:click={() => dispatch("cancel")}>{cancelText}</TextButton>
     </svelte:fragment>
   </AccountScreen>
 {:else if step === "delete" && preview !== undefined}
   <AccountScreen
     {error}
-    title={keep === "this" ? "Delete the email account?" : "Delete your phone account?"}
+    title={keep === "other"
+      ? "Delete your phone account?"
+      : isAddingGoogle
+      ? "Delete the other account?"
+      : "Delete the email account?"}
   >
     <div class="flex flex-col gap-3 text-center">
       <p>
@@ -507,12 +550,13 @@
         and its settings. This can't be undone.
       </p>
       {#if keep === "this"}
-        <p class="[overflow-wrap:anywhere]">It's the account of <b>{email}</b>.</p>
+        <p class="[overflow-wrap:anywhere]">It's the account of <b>{otherEmail}</b>.</p>
       {/if}
       <p>The other players keep those games in their history.</p>
       {#if keep === "other"}
         <p class="[overflow-wrap:anywhere]">
-          Your phone number won't open the account you keep. Sign in with <b>{email}</b> from now on.
+          Your phone number{isAddingGoogle ? ` and ${user.email}` : ""} won't open the account you keep.
+          Sign in with <b>{otherEmail}</b> from now on.
         </p>
       {/if}
     </div>
@@ -548,7 +592,7 @@
           <b>{countText(preview.thisAccount.unfinishedGames, "unfinished game")}</b>.<br />
         {/if}
         {#if preview.otherAccount.unfinishedGames > 0}
-          Account of {email}:
+          Account of {otherEmail}:
           <b>{countText(preview.otherAccount.unfinishedGames, "unfinished game")}</b>. Sign in to
           that account to play.
           {#if otherUser?.signInMethods.includes("password") === false}
@@ -582,9 +626,7 @@
       >
         Game history
       </PlayfulButton>
-      <TextButton disabled={isBusy} on:click={() => dispatch("cancel")}>
-        Use another email
-      </TextButton>
+      <TextButton disabled={isBusy} on:click={() => dispatch("cancel")}>{cancelText}</TextButton>
     </svelte:fragment>
   </AccountScreen>
 {/if}

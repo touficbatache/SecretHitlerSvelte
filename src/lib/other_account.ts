@@ -15,7 +15,6 @@ import {
   type UserCredential,
 } from "firebase/auth"
 
-import { isSameEmail } from "$lib/account"
 import { app, removeEmail } from "$lib/firebase"
 import { type User, userFromAccount } from "$lib/user"
 
@@ -28,10 +27,12 @@ export interface OtherAccount {
   /**
    * Opens the Google window. To call directly in a click.
    *
-   * @returns undefined if the player chose a Google account that uses another email
+   * @param email the one to choose there
+   * @param isRight whether this is the account that the player has to sign in to
+   * @returns undefined if they chose a Google account that opens another one, or none
    * @throws Firebase's error, see auth_errors.ts
    */
-  signInWithGoogle(email: string): Promise<User | undefined>
+  signInWithGoogle(email: string, isRight: (user: User) => boolean): Promise<User | undefined>
   /** Proves to the API that the player holds this account. */
   idToken(): Promise<string>
   /** Takes the email off this account, so another one can have it (see removeEmail). */
@@ -75,12 +76,13 @@ export function openOtherAccount(): OtherAccount {
       return userFromAccount(account)
     },
 
-    async signInWithGoogle(email) {
+    async signInWithGoogle(email, isRight) {
       const provider: GoogleAuthProvider = new GoogleAuthProvider()
       provider.setCustomParameters({ login_hint: email })
       // Nothing may be awaited before this
       const result: UserCredential = await signInWithPopup(auth, provider)
-      if (!isSameEmail(email, result.user.email ?? "")) {
+      const user: User = userFromAccount(result.user)
+      if (!isRight(user)) {
         // Firebase has just made an account for it, which nobody asked for
         if (getAdditionalUserInfo(result)?.isNewUser) {
           await result.user.delete().catch(console.error)
@@ -88,7 +90,7 @@ export function openOtherAccount(): OtherAccount {
         return undefined
       }
       account = result.user
-      return userFromAccount(account)
+      return user
     },
 
     idToken: async () => signedInAccount().getIdToken(),

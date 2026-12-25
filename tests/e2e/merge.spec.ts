@@ -5,6 +5,7 @@ import {
   accountOf,
   accountWithEmail,
   apiCalls,
+  chooseGoogleAccount,
   createEmailUser,
   createPhoneUser,
   emailOf,
@@ -12,6 +13,7 @@ import {
   expectFitsSmallPhones,
   failApi,
   latestEmailLink,
+  openGoogle,
   openVerificationLink,
   PASSWORD,
   pinBoxes,
@@ -26,6 +28,7 @@ import {
   typeEmail,
   until,
   updateUser,
+  useNewGoogleAccount,
 } from "./helpers"
 
 /*
@@ -71,24 +74,6 @@ async function typeOtherPassword(page: Page, email: string, password: string): P
 async function resetPassword(email: string): Promise<void> {
   const resetLink: string | undefined = await latestEmailLink(email, "PASSWORD_RESET")
   expect((await fetch(`${resetLink}&newPassword=${NEW_PASSWORD}`)).ok).toBe(true)
-}
-
-/** The auth emulator's stand-in for the Google window, once the button was tapped. */
-async function openGoogle(page: Page): Promise<Page> {
-  const button: Locator = playfulButton(page, "Continue with Google")
-  await expect(button).toBeEnabled()
-  const popup: Promise<Page> = page.waitForEvent("popup")
-  await button.click()
-  return popup
-}
-
-async function chooseGoogleAccount(googleWindow: Page, email: string): Promise<void> {
-  const account: Locator = googleWindow.locator("li", { hasText: email })
-  await expect(async () => {
-    // Does nothing before the window has loaded its scripts
-    if (!googleWindow.isClosed()) await account.click({ timeout: 1000 })
-    expect(googleWindow.isClosed()).toBe(true)
-  }).toPass()
 }
 
 /** What was asked of /mergeAccounts, and with which account signed in. */
@@ -667,15 +652,7 @@ test("an account opened with Google is merged too, but not another Google accoun
 
   const strangersEmail: string = `not-${email}`
   const wrongWindow: Page = await openGoogle(page)
-  const emailField: Locator = wrongWindow.locator("#email-input")
-  await expect(async () => {
-    // Does nothing before the window has loaded its scripts
-    await wrongWindow.getByText("Add new account").click({ timeout: 1000 })
-    await expect(emailField).toBeVisible({ timeout: 1000 })
-  }).toPass()
-  await emailField.fill(strangersEmail)
-  await wrongWindow.locator("#display-name-input").fill("Someone Else")
-  await wrongWindow.locator("#sign-in").click()
+  await useNewGoogleAccount(wrongWindow, strangersEmail)
   await expect(page.getByRole("alert")).toHaveText("Error: That Google account uses another email.")
   // Signing in with it made an account, which nobody needs
   expect(await accountWithEmail(strangersEmail)).toBeUndefined()
