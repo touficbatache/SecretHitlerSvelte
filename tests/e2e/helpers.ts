@@ -140,9 +140,16 @@ async function latestVerificationCode(phoneNumber: string): Promise<string | und
 export const pinBoxes: (page: Page, within?: string) => Locator = (page, within = "body") =>
   page.locator(`${within} input[inputmode="numeric"]`)
 
-/** Asks for a sign-in code on the login page, and returns the one the auth emulator "sent". */
-export async function requestSmsCode(page: Page, user: TestUser): Promise<string> {
-  await page.goto("/login")
+/**
+ * Asks for a sign-in code on the login page, and returns the one the auth emulator "sent".
+ * `path` is a page that sends signed-out visitors to the login page.
+ */
+export async function requestSmsCode(
+  page: Page,
+  user: TestUser,
+  path: string = "/login",
+): Promise<string> {
+  await page.goto(path)
   const sendButton: Locator = page.getByRole("button", { name: "Send OTP" })
   // Typing before the page hydrates is lost, so retype until the app has taken the number
   await until(async () => {
@@ -161,8 +168,8 @@ export async function requestSmsCode(page: Page, user: TestUser): Promise<string
 }
 
 /** Signs in through the login page, reading the SMS code from the auth emulator. */
-export async function signIn(page: Page, user: TestUser): Promise<void> {
-  const code: string = await requestSmsCode(page, user)
+export async function signIn(page: Page, user: TestUser, path?: string): Promise<void> {
+  const code: string = await requestSmsCode(page, user, path)
   await pinBoxes(page).first().click()
   await page.keyboard.type(code)
   await page.getByRole("button", { name: "Sign in" }).click()
