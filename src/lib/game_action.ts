@@ -61,10 +61,12 @@ export async function readApiError(res: Response): Promise<ApiError> {
   } catch {
     // Not one of the API's errors, like a proxy's error page
   }
+  // Players are shown the message, so a page of HTML only goes to the console
+  console.error(`Unexpected answer, ${res.status}: ${text}`)
   return {
     code: res.status >= 500 ? "INTERNAL" : "INVALID_REQUEST",
     status: res.status,
-    message: text,
+    message: "Something went wrong. Try again later.",
   }
 }
 

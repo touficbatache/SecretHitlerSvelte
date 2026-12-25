@@ -198,11 +198,11 @@ test("each move gets a new id", async () => {
   expect(api.bodies[0].actionId).toMatch(/^[0-9a-f-]{36}$/)
 })
 
-test("an error that isn't the API's still gets a code", async () => {
+test("an error that isn't the API's still gets a code, and a message fit for players", async () => {
   expect(await readApiError(new Response("<html>Bad gateway</html>", { status: 502 }))).toEqual({
     code: "INTERNAL",
     status: 502,
-    message: "<html>Bad gateway</html>",
+    message: "Something went wrong. Try again later.",
   })
   expect(await readApiError(new Response("nope", { status: 400 }))).toMatchObject({
     code: "INVALID_REQUEST",

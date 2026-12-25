@@ -21,6 +21,11 @@ export interface GameData {
   /** Undefined until the game starts, like the settings and the sub-status. */
   readonly gameType: GameType | undefined
   readonly isOwner: boolean
+  /**
+   * The lobby that follows this finished game, once a player has asked for one. It may have been
+   * closed since: only use it to say that there is one (see playAgain in api_client.ts).
+   */
+  readonly nextGameCode: string | undefined
   /** The pause the game is in, and when (server time) it moves on. See clock.ts. */
   readonly pendingTransition: PendingTransition | undefined
   /** The pictures dealt in this game, in an order that says nothing about who has which. */

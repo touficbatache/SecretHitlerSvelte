@@ -139,6 +139,20 @@ export async function joinGame(code: string): Promise<GameplayApiResponse> {
   return logged(response)
 }
 
+/**
+ * Joins the lobby that follows a finished game. The first player to ask creates it, and the others
+ * get the same one. The game's nextGameCode isn't joined directly: that lobby may have been closed,
+ * and only the server can tell and make another.
+ */
+export async function playAgain(finishedCode: string): Promise<GameplayApiResponse> {
+  const response: GameplayApiResponse = logged(
+    await request("playAgain", JSON.stringify({ code: finishedCode })),
+  )
+  if (response.success === undefined) return response
+  // The player who created the lobby is already in it: joinGame takes that as a success
+  return joinGame(response.success.code)
+}
+
 export async function unJoinGame(code: string): Promise<GameplayApiResponse> {
   const response: GameplayApiResponse = logged(
     await request("unJoinGame", JSON.stringify({ code })),
