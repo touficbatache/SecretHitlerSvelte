@@ -436,6 +436,43 @@ test("a policy without a power, and an accepted veto, each say so during the pau
   await expect(moment(alice)).toBeVisible()
 })
 
+test("the policy pictures load with the board, and one that fails doesn't stop the game when its card comes", async () => {
+  const code: string = "700062"
+  const requested: Set<string> = new Set()
+  await alice.route("**/policy_*.png", (route) => {
+    requested.add(new URL(route.request().url()).pathname)
+    return route.abort()
+  })
+  await bothEnter(
+    code,
+    gameInProgress({
+      subStatus: "election_votingEnded",
+      electionTracker: 3,
+      pendingTransition: { at: inAMinute(), kind: "frustratedPopulace" },
+      currentSession: { presidentId: "carol", chancellorId: "dave", hasSucceeded: false },
+    }),
+  )
+  // Nothing shows a policy yet
+  await expect
+    .poll(() => [...requested], { timeout: 15_000 })
+    .toEqual(expect.arrayContaining(["/policy_fascist.png", "/policy_liberal.png"]))
+
+  await alice.unroute("**/policy_*.png")
+  await db("PATCH", `ongoingGames/${code}`, {
+    subStatus: "election_presidentChoosingChancellor",
+    electionTracker: 0,
+    pendingTransition: null,
+    currentSession: { presidentId: ALICE.uid },
+    policies: { drawPile: "liberal,liberal,liberal", board: { liberal: 0, fascist: 1 } },
+  })
+  // The page still works after the update that brought the card
+  await choice("bob").click()
+  await expect(alice.getByRole("button", { name: /^Nominate( Nominate)?$/ })).toBeEnabled()
+  await expect(board(alice)).toHaveText(
+    "Liberal policies 0 of 5, fascist policies 1 of 6, failed governments 0 of 3",
+  )
+})
+
 test("an ending without a new policy opens the end screen at once", async () => {
   const code: string = "700052"
   await db(
