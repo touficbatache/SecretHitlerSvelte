@@ -1,22 +1,29 @@
 import { initializeApp, type FirebaseApp } from "firebase/app"
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check"
 import {
+  type AuthError,
   connectAuthEmulator,
   EmailAuthProvider,
   getAuth,
   GoogleAuthProvider,
   linkWithCredential,
+  linkWithPopup,
+  type OAuthCredential,
   onIdTokenChanged,
   sendEmailVerification,
+  sendPasswordResetEmail,
   signOut as _signOut,
   unlink,
   updateProfile,
   type User as FirebaseUser,
+  verifyBeforeUpdateEmail,
 } from "firebase/auth"
 import { connectDatabaseEmulator, getDatabase, type Database } from "firebase/database"
 
 import { browser } from "$app/environment"
 import { invalidateAll } from "$app/navigation"
+import { isSameEmail } from "$lib/account"
+import { authErrorCode } from "$lib/auth_errors"
 import type { AppConfig } from "$lib/config"
 import {
   clearLocalSession,
@@ -192,6 +199,105 @@ export async function removeEmail(user: FirebaseUser = signedInAccount()): Promi
   // Without this, the account still shows its old email
   await user.reload()
   return user.email === null
+}
+
+/**
+ * Lets the player sign in with a Google account too, which they choose in a window. Their id and
+ * their nickname stay. To call directly in a click, or the browser blocks the window.
+ *
+ * @throws Firebase's error, see auth_errors.ts. It can never come if the browser doesn't say that
+ * the window was closed.
+ */
+export async function addGoogle(): Promise<void> {
+  const provider: GoogleAuthProvider = new GoogleAuthProvider()
+  // Without this, Google doesn't ask when the browser only knows one account
+  provider.setCustomParameters({ prompt: "select_account" })
+  // Nothing may be awaited before this
+  await linkWithPopup(signedInAccount(), provider)
+  await invalidateAll()
+}
+
+/** The Google account that addGoogle couldn't add, because another account has it. */
+export interface TakenGoogleAccount {
+  email: string | undefined
+  /** Adds it without another window, once the other account doesn't have it any more. */
+  credential: OAuthCredential | undefined
+}
+
+/** @param error what addGoogle threw */
+export function takenGoogleAccount(error: unknown): TakenGoogleAccount {
+  const authError: AuthError = error as AuthError
+  return {
+    email: authError.customData?.email,
+    credential: GoogleAuthProvider.credentialFromError(authError) ?? undefined,
+  }
+}
+
+/**
+ * Adds a Google account that addGoogle couldn't add at first.
+ *
+ * @throws Firebase's error, see auth_errors.ts
+ */
+export async function addFreedGoogle(credential: OAuthCredential): Promise<void> {
+  try {
+    await linkWithCredential(signedInAccount(), credential)
+  } catch (e) {
+    // By another tab, or by a first try whose answer was lost
+    if (authErrorCode(e) !== "auth/provider-already-linked") throw e
+  }
+  await invalidateAll()
+}
+
+/**
+ * Verifies the account's email without a link: Google knows that the player has it. To call
+ * directly in a click, or the browser blocks the window. The account also opens with Google then.
+ * If its email still isn't verified, it doesn't.
+ *
+ * @returns whether the email is verified, or uses another address than the Google account
+ * @throws Firebase's error, see auth_errors.ts. It can never come if the browser doesn't say that
+ * the window was closed.
+ */
+export async function verifyEmailWithGoogle(): Promise<"verified" | "notVerified" | "otherEmail"> {
+  const user: FirebaseUser = signedInAccount()
+  const provider: GoogleAuthProvider = new GoogleAuthProvider()
+  provider.setCustomParameters({ login_hint: user.email ?? "" })
+  // Nothing may be awaited before this
+  await linkWithPopup(user, provider)
+  await user.reload()
+  if (user.emailVerified) return "verified"
+
+  const { email, googleEmail } = userFromAccount(user)
+  await removeGoogle(user)
+  return isSameEmail(email, googleEmail ?? "") ? "notVerified" : "otherEmail"
+}
+
+/** Takes the Google account off an account, if it has one. */
+export async function removeGoogle(user: FirebaseUser = signedInAccount()): Promise<void> {
+  if (user.providerData.some(({ providerId }) => providerId === GoogleAuthProvider.PROVIDER_ID)) {
+    await unlink(user, GoogleAuthProvider.PROVIDER_ID)
+  }
+}
+
+/**
+ * Sends a link to a new email. The account keeps the current one until the player opens it, which
+ * can sign them out. Firebase doesn't say if another account has the new one: no link comes then.
+ *
+ * @throws Firebase's error, see auth_errors.ts
+ */
+export async function sendEmailChangeLink(newEmail: string): Promise<void> {
+  await verifyBeforeUpdateEmail(signedInAccount(), newEmail)
+}
+
+/**
+ * Sends a link to the account's own email, to choose a new password. Opening it can sign the player
+ * out.
+ *
+ * @throws Firebase's error, see auth_errors.ts
+ */
+export async function sendPasswordResetLink(): Promise<void> {
+  const { email } = signedInAccount()
+  if (email === null) throw new Error("The account has no email")
+  await sendPasswordResetEmail(getAuth(app), email)
 }
 
 /** @throws Firebase's error, see auth_errors.ts */

@@ -40,6 +40,10 @@
     // Still being typed, on a phone, until the field loses the focus
     inputName = cleanNickname(inputName ?? "")
     if (inputName.length === 0) return
+    if (inputName === $page.data.user?.googleName) {
+      nameError = "Choose something other than your Google name."
+      return
+    }
     nameError = ""
     isUpdatingUserName = true
     if (!(await setUserName(inputName))) {
@@ -65,10 +69,12 @@
 <div class="relative w-full h-full">
   <InstallHint />
 
-  <div class="absolute right-0 flex items-start">
+  <!-- On narrow phones, the menu is too wide to open beside its button: it opens below -->
+  <div class="absolute right-0 flex items-start max-[389px]:flex-col-reverse max-[389px]:items-end">
     {#if isMenuOpen}
+      <!-- As high as the page at most, less its margins: it scrolls on small phones -->
       <div
-        class="relative z-50 flex flex-col gap-4 mt-3.5 py-4 px-3 bg-neutral-800 shadow-frame rounded-lg"
+        class="relative z-50 max-h-[calc(100dvh-1.75rem)] max-[389px]:max-h-[calc(100dvh-5.5rem)] md:max-h-[calc(100dvh-9.75rem)] overflow-y-auto flex flex-col gap-4 mt-3.5 max-[389px]:mt-0 max-[389px]:mr-4 py-4 px-3 bg-neutral-800 shadow-frame rounded-lg"
         transition:scale={{ duration: 200, easing: backInOut, start: 0.9 }}
         use:clickOutside={{ callback: () => (isMenuOpen = false), excluded: [btnMenu] }}
       >
@@ -83,6 +89,7 @@
           size="small"
           >Streamer mode: {!$page.data.streamerModeEnabled ? "off" : "on"}</PlayfulButton
         >
+        <div class="shrink-0 h-0.25 mt-1 mx-2 bg-neutral-50/30" />
         <PlayfulButton
           icon="fa:question-circle"
           on:click={() => {
@@ -109,7 +116,10 @@
             size="small">Install app</PlayfulButton
           >
         {/if}
-        <div class="h-0.25 mt-1 mx-2 bg-neutral-50/30" />
+        <div class="shrink-0 h-0.25 mt-1 mx-2 bg-neutral-50/30" />
+        <PlayfulButton icon="fa:user" on:click={() => goto("/account")} size="small"
+          >My account</PlayfulButton
+        >
         <PlayfulButton icon="fa:sign-out" on:click={signOut} size="small">Sign out</PlayfulButton>
       </div>
     {/if}

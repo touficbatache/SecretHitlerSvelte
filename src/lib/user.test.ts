@@ -32,6 +32,7 @@ test("a phone account has a nickname, a number and no email", () => {
     uid: "uid",
     name: "alice",
     googleName: undefined,
+    googleEmail: undefined,
     phoneNumber: "+15550000001",
     email: undefined,
     emailVerified: false,
@@ -46,6 +47,14 @@ test("an account with an email says whether it is verified, and every way to sig
   expect(user.email).toBe("alice@example.com")
   expect(user.emailVerified).toBe(true)
   expect(user.signInMethods).toEqual(["phone", "password"])
+})
+
+test("the email of a Google account can be another one than the account's", () => {
+  const withGoogle: Account = account({ email: "alice@example.com" }, { "google.com": null })
+  withGoogle.providerData[0] = { ...withGoogle.providerData[0], email: "alice@gmail.com" }
+  const user: ReturnType<typeof userFromAccount> = userFromAccount(withGoogle)
+  expect(user.email).toBe("alice@example.com")
+  expect(user.googleEmail).toBe("alice@gmail.com")
 })
 
 test("the name of a Google account isn't a nickname", () => {

@@ -2,13 +2,14 @@
   import { createEventDispatcher, type EventDispatcher, onMount } from "svelte"
 
   import { goto, invalidateAll } from "$app/navigation"
-  import { gameBeingPlayed, hasPhoneToConfirm, hasVerifiedEmail, isSameEmail } from "$lib/account"
+  import { hasPhoneToConfirm, hasVerifiedEmail, isSameEmail } from "$lib/account"
   import * as ApiClient from "$lib/api_client"
-  import type { GameInfo, GameInfoApiResponse, GameplayApiResponse } from "$lib/api_client"
+  import type { GameInfo } from "$lib/api_client"
   import { authErrorCode, signInErrorText } from "$lib/auth_errors"
   import { DARK_BUTTON } from "$lib/buttons"
-  import { serverNow } from "$lib/clock"
   import AccountScreen from "$lib/components/AccountScreen.svelte"
+  import GameWarning from "$lib/components/GameWarning.svelte"
+  import GoogleButton from "$lib/components/GoogleButton.svelte"
   import MergeAccounts, { type EmailToAdd } from "$lib/components/MergeAccounts.svelte"
   import PhoneQuestion from "$lib/components/PhoneQuestion.svelte"
   import PhoneSignIn from "$lib/components/PhoneSignIn.svelte"
@@ -20,10 +21,13 @@
     currentUser,
     refreshAccount,
     removeEmail,
+    removeGoogle,
     sendVerificationLink,
     signedInUserId,
     signOut,
+    verifyEmailWithGoogle,
   } from "$lib/firebase"
+  import { createGameCheck, type GameCheck } from "$lib/game_check"
   import {
     isVerifyingEmail,
     readLinkSentTo,
@@ -83,7 +87,7 @@
   let pending: { change: () => Promise<void>; from: Step } | undefined
   /** The game that a change of the email could interrupt. */
   let currentGame: GameInfo | undefined
-  let gameCheck: "needed" | "failed" | "skipped" = "needed"
+  const gameCheck: GameCheck = createGameCheck()
 
   /** How many times the merge screens were opened: each time starts afresh. */
   let mergeCount: number = 0
@@ -155,20 +159,11 @@
   }
 
   async function canChangeNow(): Promise<boolean> {
-    if (gameCheck === "skipped") return true
-
-    const response: GameInfoApiResponse = await ApiClient.getGamesForSelf()
-    if (response.success === undefined) {
-      // Only the player knows, then. They mustn't be blocked by a server that can't tell.
-      if (gameCheck === "failed") return true
-      gameCheck = "failed"
-      error = "Couldn't check whether you're in a game. If you aren't, tap again to go on."
-      return false
-    }
-    currentGame = gameBeingPlayed(response.success, serverNow())
-    if (currentGame === undefined) return true
-    step = "inGame"
-    return false
+    const found: Awaited<ReturnType<GameCheck["run"]>> = await gameCheck.run()
+    currentGame = found.game
+    if (currentGame !== undefined) step = "inGame"
+    error = found.error ?? ""
+    return currentGame === undefined && found.error === undefined
   }
 
   async function handleFailure(e: unknown) {
@@ -242,7 +237,7 @@
     merged = detail.isUnsure ? undefined : detail.merged
     wasSomeoneElses = detail.wasSomeoneElses === true
     // They were asked before the merge
-    gameCheck = "skipped"
+    gameCheck.skip()
     changeEmail(() => addTypedEmail(detail.merged), merged !== undefined ? "lastStep" : "addEmail")
   }
 
@@ -278,6 +273,8 @@
   }
 
   async function takeOffEmail() {
+    // Left by a try to verify the email with it, whose end was lost. It would keep the email.
+    await removeGoogle()
     if (!(await removeEmail())) throw new Error("The account still has its email")
     wasSomeoneElses = false
     rememberVerifyingEmail(false)
@@ -285,6 +282,46 @@
     typedEmail = accountEmail
     step = "addEmail"
   }
+
+  /** The last Google window that was opened, until it is known how it ended. */
+  let googleWindow: ReturnType<typeof verifyEmailWithGoogle> | undefined
+
+  async function verifyWithGoogle() {
+    error = ""
+    // Nothing may be awaited before this
+    const ownWindow: ReturnType<typeof verifyEmailWithGoogle> = verifyEmailWithGoogle()
+    googleWindow = ownWindow
+    let text: string = ""
+    try {
+      const result: Awaited<typeof ownWindow> = await ownWindow
+      if (result === "verified") {
+        const account: User = await refreshAccount()
+        // Whatever the player did meanwhile, the account now has a verified email
+        if (!isBusy && (step === "verifyEmail" || step === "addEmail")) followAccount(account)
+        return
+      }
+      text =
+        result === "otherEmail"
+          ? otherGoogleText
+          : "Google couldn't verify this email. Open the link we sent instead."
+    } catch (e) {
+      const code: string | undefined = authErrorCode(e)
+      // Not the whole error, which can hold what Google says of the player
+      console.error(`Verifying with Google failed: ${code ?? e}`)
+      if (code === "auth/credential-already-in-use") {
+        text =
+          "This Google account already has its own Secret Hitler account. Open the link we sent instead."
+      } else {
+        // The email of the Google account is the one of another account, so it isn't this one
+        text = code === "auth/email-already-in-use" ? otherGoogleText : signInErrorText(e)
+      }
+    } finally {
+      if (googleWindow === ownWindow) googleWindow = undefined
+    }
+    if (step === "verifyEmail" && !isBusy && googleWindow === undefined) error = text
+  }
+
+  $: otherGoogleText = `That Google account uses another email. Choose ${accountEmail}, or open the link we sent.`
 
   async function sendLink() {
     error = ""
@@ -334,23 +371,12 @@
   async function handleReturn() {
     if (document.visibilityState !== "visible") return
     if (step !== "addEmail" && step !== "verifyEmail") return
-    if (isBusy || isCheckingReturn) return
+    // Closing the Google window comes back here too, but verifyWithGoogle goes on by itself
+    if (isBusy || isCheckingReturn || googleWindow !== undefined) return
     isCheckingReturn = true
     // The button is there to try again, and says what went wrong
     await checkEmail().catch(console.error)
     isCheckingReturn = false
-  }
-
-  async function backToCurrentGame(code: string) {
-    error = ""
-    isBusy = true
-    const response: GameplayApiResponse = await ApiClient.joinGame(code)
-    if (response.error !== undefined) {
-      error = response.error.message
-      isBusy = false
-    } else if (timers.isAlive()) {
-      await openGame()
-    }
   }
 
   /** From the waiting room, the layout moves the player on to the game's current page. */
@@ -364,6 +390,13 @@
     // The page underneath starts with the account as it is now
     await invalidateAll()
     dispatch("done")
+  }
+
+  /** This stays open until the other page is there: the one underneath could join a game. */
+  async function changeWrongAddress() {
+    isBusy = true
+    await goto("/account")
+    await finish()
   }
 </script>
 
@@ -450,6 +483,9 @@
         >
           I've verified my email
         </PlayfulButton>
+        <GoogleButton colors={DARK_BUTTON} enabled={!isBusy} on:click={verifyWithGoogle}>
+          Verify with Google
+        </GoogleButton>
         <PlayfulButton
           colors={DARK_BUTTON}
           enabled={canSendLink && !isBusy}
@@ -539,33 +575,14 @@
       </TextButton>
     </svelte:fragment>
   </AccountScreen>
-{:else if step === "inGame"}
-  <AccountScreen {error} title="You're in a game">
-    <p class="text-center">
-      Finish it first: changing your email now can sign out the device you play on.
-    </p>
-
-    <svelte:fragment slot="buttons">
-      <PlayfulButton
-        enabled={!isBusy}
-        extraClasses="w-full"
-        on:click={() => currentGame !== undefined && backToCurrentGame(currentGame.code)}
-        size="small"
-        type="submit"
-      >
-        Back to your game
-      </PlayfulButton>
-      <TextButton
-        disabled={isBusy}
-        on:click={() => {
-          gameCheck = "skipped"
-          retryChange()
-        }}
-      >
-        I'm not playing it any more
-      </TextButton>
-    </svelte:fragment>
-  </AccountScreen>
+{:else if step === "inGame" && currentGame !== undefined}
+  <GameWarning
+    game={currentGame}
+    on:skip={() => {
+      gameCheck.skip()
+      retryChange()
+    }}
+  />
 {:else if step === "confirm"}
   <PhoneSignIn confirming={true} on:confirmed={retryChange}>
     <PlayfulButton colors={DARK_BUTTON} extraClasses="w-full" on:click={cancelChange} type="button">
@@ -589,6 +606,11 @@
       <PlayfulButton enabled={!isBusy} extraClasses="w-full" on:click={finish} type="submit">
         Continue
       </PlayfulButton>
+      {#if step === "verified"}
+        <TextButton disabled={isBusy} on:click={changeWrongAddress}>
+          Not your address? Change it in My account.
+        </TextButton>
+      {/if}
     </svelte:fragment>
   </AccountScreen>
 {/if}

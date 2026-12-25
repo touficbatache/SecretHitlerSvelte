@@ -1,0 +1,631 @@
+import { type Browser, expect, type Locator, type Page, type Route, test } from "@playwright/test"
+
+import {
+  accountOf,
+  apiCalls,
+  authError,
+  chooseGoogleAccount,
+  createEmailUser,
+  createPhoneUser,
+  db,
+  emailOf,
+  enterGame,
+  expectFitsSmallPhones,
+  failApi,
+  latestEmailLink,
+  openGoogle,
+  openVerificationLink,
+  PASSWORD,
+  pinBoxes,
+  playfulButton,
+  resetApi,
+  screen,
+  sendSmsCode,
+  setGamesForSelf,
+  setMergePreview,
+  signIn,
+  sleep,
+  type TestUser,
+  typeEmail,
+  updateUser,
+  useNewGoogleAccount,
+} from "./helpers"
+
+/*
+ * The page where players see their email and phone number, add Google, and change their email or
+ * password. The app loads a script from apis.google.com for the Google window, also with the
+ * emulator.
+ */
+
+const TITLE: string = "My account"
+const PATH: string = "/account"
+
+const nickname: (page: Page) => Locator = (page) => page.locator("#nickname")
+const link: (page: Page, name: string) => Locator = (page, name) =>
+  page.getByRole("button", { name, exact: true })
+const googleOf: (user: TestUser) => string = (user) => `${user.uid}@gmail.com`
+
+/** Signs in with an email, which the page doesn't ask about. */
+async function signInWithEmail(page: Page, user: TestUser): Promise<void> {
+  await page.goto("/login")
+  await playfulButton(page, "Continue with email").click()
+  await page.getByLabel("Email", { exact: true }).fill(emailOf(user))
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD)
+  await playfulButton(page, "Sign in").click()
+  await nickname(page).waitFor()
+}
+
+/** A player with a phone number and a verified email, unless `hasPhone` is false. */
+async function start(
+  browser: Browser,
+  name: string,
+  { hasPhone = true }: { hasPhone?: boolean } = {},
+): Promise<{ page: Page; user: TestUser }> {
+  const user: TestUser = await createEmailUser(name, { hasPhone })
+  const page: Page = await (await browser.newContext()).newPage()
+  await signInWithEmail(page, user)
+  await page.goto(PATH)
+  await screen(page, TITLE).waitFor()
+  return { page, user }
+}
+
+async function providersOf(user: TestUser): Promise<string[] | undefined> {
+  return (await accountOf(user.uid))?.providerUserInfo?.map(({ providerId }) => providerId).sort()
+}
+
+/** A game that has just started, as the server lists it. */
+const recentGame: () => Record<string, unknown> = () => ({
+  code: "700303",
+  createdAt: Date.now(),
+  startedAt: Date.now(),
+  playerCount: 5,
+  visibility: "private",
+  status: "election",
+})
+
+async function comeBack(page: Page): Promise<void> {
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")))
+}
+
+test.beforeEach(async () => {
+  await resetApi()
+})
+
+test("the menu opens the page, and adding Google keeps the account as it is", async ({
+  browser,
+}) => {
+  const user: TestUser = await createEmailUser("gina", { hasPhone: true })
+  await db("PUT", `users/${user.uid}/settings`, { streamerMode: true })
+  const page: Page = await (await browser.newContext()).newPage()
+  await signInWithEmail(page, user)
+  await page.getByRole("button", { name: "Menu" }).click()
+  await playfulButton(page, TITLE).click()
+  await page.waitForURL("**/account")
+  await expect(screen(page, TITLE)).toBeFocused()
+  await expect(page.getByText(`Phone: ${user.phoneNumber}`)).toBeVisible()
+  await expect(page.getByText(`Email: ${emailOf(user)}`)).toBeVisible()
+  await expect(page.getByText("Google:")).toHaveCount(0)
+
+  await useNewGoogleAccount(await openGoogle(page, "Add Google"), googleOf(user), "Gina Real")
+  await expect(page.getByRole("status")).toHaveText("Google added.")
+  await expect(page.getByText(`Google: ${googleOf(user)}`)).toBeVisible()
+  await expect(playfulButton(page, "Add Google")).toHaveCount(0)
+  expect(await providersOf(user)).toEqual(["google.com", "password", "phone"])
+  expect(await accountOf(user.uid)).toMatchObject({
+    email: emailOf(user),
+    emailVerified: true,
+    displayName: "gina",
+    phoneNumber: user.phoneNumber,
+  })
+
+  await playfulButton(page, "Back").click()
+  await expect(nickname(page)).toHaveValue("gina")
+  await page.getByRole("button", { name: "Menu" }).click()
+  await expect(page.getByRole("button", { name: "Streamer mode: on" })).toBeVisible()
+  await page.context().close()
+})
+
+test("the name of the added Google account is refused as a nickname", async ({ browser }) => {
+  const { page, user } = await start(browser, "hugo")
+  await useNewGoogleAccount(await openGoogle(page, "Add Google"), googleOf(user), "hugoreal")
+  await page.getByText("Google added.").waitFor()
+  await playfulButton(page, "Back").click()
+  await nickname(page).fill("hugoreal")
+  await page.getByRole("button", { name: "Save nickname" }).click()
+  await expect(page.getByRole("alert")).toHaveText(
+    "Error: Choose something other than your Google name.",
+  )
+  expect((await accountOf(user.uid))?.displayName).toBe("hugo")
+  await page.context().close()
+})
+
+test("a closed or blocked Google window says so, and can be opened again", async ({ browser }) => {
+  const { page, user } = await start(browser, "iris")
+  await (await openGoogle(page, "Add Google")).close()
+  await expect(playfulButton(page, "Add Google")).toBeEnabled()
+  await expect(page.getByRole("alert")).toHaveText(
+    "Error: The Google window was closed before the end. Try again.",
+    { timeout: 20_000 },
+  )
+  await page.evaluate(() => {
+    const open: typeof window.open = window.open
+    window.open = () => {
+      window.open = open
+      return null
+    }
+  })
+  await playfulButton(page, "Add Google").click()
+  await expect(page.getByRole("alert")).toHaveText(
+    "Error: Your browser blocked the Google window. Try again.",
+  )
+
+  // A window left open doesn't block the page: the next one is followed
+  await openGoogle(page, "Add Google")
+  await useNewGoogleAccount(await openGoogle(page, "Add Google"), googleOf(user))
+  await page.getByText("Google added.").waitFor()
+  await expect(page.getByRole("alert")).toHaveCount(0)
+  await page.context().close()
+})
+
+test("when Firebase wants a recent sign-in, a code by SMS is enough to add Google", async ({
+  browser,
+}) => {
+  const { page, user } = await start(browser, "jack")
+  await page.route(
+    "**/accounts:signInWithIdp*",
+    (route: Route) => route.fulfill(authError("CREDENTIAL_TOO_OLD_LOGIN_AGAIN")),
+    { times: 1 },
+  )
+  await useNewGoogleAccount(await openGoogle(page, "Add Google"), googleOf(user))
+  await expect(screen(page, "Confirm it's you")).toBeFocused()
+  await expectFitsSmallPhones(page, playfulButton(page, "Back"))
+  const code: string = await sendSmsCode(page, user)
+  await pinBoxes(page).first().click()
+  await page.keyboard.type(code)
+  await playfulButton(page, "Confirm").click()
+  await page.getByText('Now tap "Add Google" again.').waitFor()
+  await useNewGoogleAccount(await openGoogle(page, "Add Google"), googleOf(user))
+  await page.getByText("Google added.").waitFor()
+  await page.context().close()
+})
+
+// ---- A Google account that another account has ----
+
+const GAMES: Record<string, unknown> = {
+  thisAccount: { games: 3, unfinishedGames: 0 },
+  otherAccount: { games: 1, unfinishedGames: 0 },
+}
+const USED: string = "This Google account is already used"
+
+test("a Google account with its own account is merged, then added without another window", async ({
+  browser,
+}) => {
+  const { page, user } = await start(browser, "kira")
+  const other: TestUser = await createEmailUser("otto", { usesGoogle: true })
+  await setMergePreview(GAMES)
+  await chooseGoogleAccount(await openGoogle(page, "Add Google"), emailOf(other))
+  await expect(screen(page, USED)).toBeFocused()
+  await expect(page.getByLabel("Password")).toHaveCount(0)
+  await expectFitsSmallPhones(page, link(page, "Back"))
+
+  // Another Google account isn't the one to add
+  await useNewGoogleAccount(await openGoogle(page), `not-${emailOf(other)}`)
+  await expect(page.getByRole("alert")).toHaveText(
+    `Error: That Google account uses another email. Choose ${emailOf(other)}.`,
+  )
+  // Going back changes nothing
+  await link(page, "Back").click()
+  await screen(page, TITLE).waitFor()
+  expect(await accountOf(other.uid)).toBeDefined()
+
+  await chooseGoogleAccount(await openGoogle(page, "Add Google"), emailOf(other))
+  await screen(page, USED).waitFor()
+  await chooseGoogleAccount(await openGoogle(page), emailOf(other))
+  await screen(page, "Put your two accounts together?").waitFor()
+  await expect(page.getByText(`Account of ${emailOf(other)}: 1 game`)).toBeVisible()
+  await expect(page.getByText(`your phone number, ${emailOf(user)} or Google.`)).toBeVisible()
+  await expectFitsSmallPhones(page, link(page, "Back"))
+  await playfulButton(page, "Merge").click()
+
+  await page.getByText("Your accounts are merged, and Google is added.").waitFor()
+  await expect(page.getByText(`Google: ${emailOf(other)}`)).toBeVisible()
+  expect(await accountOf(other.uid)).toBeUndefined()
+  expect(await providersOf(user)).toEqual(["google.com", "password", "phone"])
+  expect(await accountOf(user.uid)).toMatchObject({ email: emailOf(user), displayName: "kira" })
+  const calls: any[] = (await apiCalls()).filter(({ endpoint }) => endpoint === "mergeAccounts")
+  expect(calls.map(({ uid, body }) => ({ uid, keep: body.keep }))).toEqual([
+    { uid: user.uid, keep: "both" },
+  ])
+  await page.context().close()
+})
+
+test("Google is added by hand when the connection drops after the merge", async ({ browser }) => {
+  const { page, user } = await start(browser, "liam")
+  const other: TestUser = await createEmailUser("otto", { usesGoogle: true })
+  await chooseGoogleAccount(await openGoogle(page, "Add Google"), emailOf(other))
+  await chooseGoogleAccount(await openGoogle(page), emailOf(other))
+  await screen(page, "Put your two accounts together?").waitFor()
+  await page.route("**/accounts:signInWithIdp*", (route: Route) => route.abort(), { times: 1 })
+  await playfulButton(page, "Merge").click()
+  await expect(page.getByRole("status")).toHaveText("Your games are together.")
+  await expect(page.getByRole("alert")).toHaveText(
+    'Error: Google isn\'t added yet. Tap "Add Google" again.',
+  )
+  await useNewGoogleAccount(await openGoogle(page, "Add Google"), emailOf(other))
+  await page.getByText("Google added.").waitFor()
+  expect(await providersOf(user)).toEqual(["google.com", "password", "phone"])
+  await page.context().close()
+})
+
+test("the email of a Google account can belong to an account with a password", async ({
+  browser,
+}) => {
+  const { page, user } = await start(browser, "maya")
+  const other: TestUser = await createEmailUser("otto", { hasPhone: true })
+  await useNewGoogleAccount(await openGoogle(page, "Add Google"), emailOf(other))
+  await expect(screen(page, "This email already has an account")).toBeFocused()
+  await expectFitsSmallPhones(page, link(page, "Back"))
+  await page.getByLabel(`Password of ${emailOf(other)}`).fill(PASSWORD)
+  await playfulButton(page, "Continue").click()
+  await playfulButton(page, "Yes, it's mine").click()
+  await playfulButton(page, "Merge").click()
+  await page.getByText("Your accounts are merged, and Google is added.").waitFor()
+  expect(await accountOf(other.uid)).toBeUndefined()
+  expect(await providersOf(user)).toEqual(["google.com", "password", "phone"])
+  await page.context().close()
+})
+
+for (const keep of ["phone", "other"]) {
+  test(`after a shared game, the ${keep} account can be kept`, async ({ browser }) => {
+    const { page, user } = await start(browser, "nina")
+    const other: TestUser = await createEmailUser("otto", { usesGoogle: true })
+    // Another nickname than the Google name, or the app asks for one
+    await updateUser(other, { displayName: "ottokar" })
+    await enterGame(page, "700300", PATH)
+    await setMergePreview({ ...GAMES, outcome: "sharedGame", sharedGames: 1 })
+    await chooseGoogleAccount(await openGoogle(page, "Add Google"), emailOf(other))
+    await chooseGoogleAccount(await openGoogle(page), emailOf(other))
+    await playfulButton(page, `Keep ${keep} account`).click()
+    if (keep === "phone") {
+      await screen(page, "Delete the other account?").waitFor()
+    } else {
+      await screen(page, "Delete your phone account?").waitFor()
+      await expect(page.getByText(`Your phone number and ${emailOf(user)} won't`)).toBeVisible()
+    }
+    await expectFitsSmallPhones(page, playfulButton(page, "Go back"))
+    await playfulButton(page, "Delete and continue").click()
+
+    await screen(page, TITLE).waitFor()
+    await expect(page.getByText(`Google: ${emailOf(other)}`)).toBeVisible()
+    if (keep === "phone") {
+      await expect(page.getByRole("status")).toHaveText("Google added.")
+      expect(await accountOf(other.uid)).toBeUndefined()
+      expect(await providersOf(user)).toEqual(["google.com", "password", "phone"])
+    } else {
+      await expect(page.getByText("Phone:")).toHaveCount(0)
+      // It has no password, which another email would need
+      await expect(page.getByText(`Email: ${emailOf(other)}`)).toBeVisible()
+      await expect(playfulButton(page, "Change email")).toHaveCount(0)
+      await expect(playfulButton(page, "Reset password")).toHaveCount(0)
+      expect(await accountOf(user.uid)).toBeUndefined()
+      expect(await page.evaluate(() => localStorage.getItem("gameCode"))).toBeNull()
+      await playfulButton(page, "Back").click()
+      await expect(nickname(page)).toHaveValue("ottokar")
+    }
+    await page.context().close()
+  })
+}
+
+test("without a phone number, a used Google account comes with an explanation", async ({
+  browser,
+}) => {
+  const { page, user } = await start(browser, "olga", { hasPhone: false })
+  const other: TestUser = await createEmailUser("otto", { usesGoogle: true })
+  await expect(page.getByText("Phone:")).toHaveCount(0)
+  await chooseGoogleAccount(await openGoogle(page, "Add Google"), emailOf(other))
+  await expect(page.getByRole("alert")).toHaveText(
+    "Error: That Google account already has its own Secret Hitler account. If you used your phone number before, sign in with it, then add Google here.",
+  )
+  await expectFitsSmallPhones(page, playfulButton(page, "Back"))
+  expect(await providersOf(user)).toEqual(["password"])
+  expect(await accountOf(other.uid)).toBeDefined()
+  await page.context().close()
+})
+
+test("Google added in another tab isn't taken for someone else's", async ({ browser }) => {
+  const { page, user } = await start(browser, "paul")
+  const tab: Page = await page.context().newPage()
+  await tab.goto(PATH)
+  await useNewGoogleAccount(await openGoogle(tab, "Add Google"), googleOf(user))
+  await tab.getByText("Google added.").waitFor()
+  await chooseGoogleAccount(await openGoogle(page, "Add Google"), googleOf(user))
+  await page.getByText("Google added.").waitFor()
+  await expect(page.getByText(`Google: ${googleOf(user)}`)).toBeVisible()
+  await page.context().close()
+})
+
+// ---- Verifying the email with Google ----
+
+test("Google verifies the same email, and a join link goes on", async ({ browser }) => {
+  const user: TestUser = await createPhoneUser("rita")
+  const page: Page = await (await browser.newContext()).newPage()
+  await signIn(page, user, "/join/700301")
+  await typeEmail(page, emailOf(user))
+  await screen(page, "Verify your email").waitFor()
+  await useNewGoogleAccount(await openGoogle(page, "Verify with Google"), emailOf(user))
+  await expect(screen(page, "Email verified")).toBeFocused()
+  expect(await providersOf(user)).toEqual(["google.com", "password", "phone"])
+  expect(await accountOf(user.uid)).toMatchObject({
+    email: emailOf(user),
+    emailVerified: true,
+    displayName: "rita",
+    phoneNumber: user.phoneNumber,
+  })
+  await playfulButton(page, "Continue").click()
+  await expect
+    .poll(async () => (await apiCalls()).find(({ endpoint }) => endpoint === "joinGame")?.body.code)
+    .toBe("700301")
+  await page.context().close()
+})
+
+test("another Google account doesn't verify the email, and isn't added", async ({ browser }) => {
+  const user: TestUser = await createPhoneUser("sven")
+  const other: TestUser = await createEmailUser("otto", { usesGoogle: true })
+  const page: Page = await (await browser.newContext()).newPage()
+  await signIn(page, user)
+  await typeEmail(page, emailOf(user))
+  await screen(page, "Verify your email").waitFor()
+
+  await useNewGoogleAccount(await openGoogle(page, "Verify with Google"), googleOf(user))
+  const otherEmail: string = `Error: That Google account uses another email. Choose ${emailOf(
+    user,
+  )}, or open the link we sent.`
+  await expect(page.getByRole("alert")).toHaveText(otherEmail)
+  await expect.poll(() => providersOf(user)).toEqual(["password", "phone"])
+  await expectFitsSmallPhones(page, link(page, "Sign out"))
+
+  await chooseGoogleAccount(await openGoogle(page, "Verify with Google"), emailOf(other))
+  await expect(page.getByRole("alert")).toHaveText(
+    "Error: This Google account already has its own Secret Hitler account. Open the link we sent instead.",
+  )
+
+  // The link still works, and so does another email
+  await playfulButton(page, "Use another email").click()
+  await screen(page, "Add your email").waitFor()
+  await typeEmail(page, googleOf(user))
+  await openVerificationLink(googleOf(user))
+  await playfulButton(page, "I've verified my email").click()
+  await screen(page, "Email verified").waitFor()
+  await page.context().close()
+})
+
+test("a wrong address noticed after its verification can be changed at once", async ({
+  browser,
+}) => {
+  const user: TestUser = await createPhoneUser("tess")
+  const page: Page = await (await browser.newContext()).newPage()
+  await signIn(page, user, "/join/700302")
+  await typeEmail(page, emailOf(user))
+  await screen(page, "Verify your email").waitFor()
+  await openVerificationLink(emailOf(user))
+  await playfulButton(page, "I've verified my email").click()
+  await screen(page, "Email verified").waitFor()
+  const change: Locator = link(page, "Not your address? Change it in My account.")
+  await expectFitsSmallPhones(page, change)
+  await change.click()
+  await screen(page, TITLE).waitFor()
+  await playfulButton(page, "Change email").waitFor()
+  expect((await apiCalls()).filter(({ endpoint }) => endpoint === "joinGame")).toEqual([])
+  await page.context().close()
+})
+
+// ---- Changing the email ----
+
+test("the email changes once the link sent to the new one is opened", async ({ browser }) => {
+  const { page, user } = await start(browser, "umma")
+  const newEmail: string = `new-${emailOf(user)}`
+  await playfulButton(page, "Change email").click()
+  await expect(screen(page, "Change email")).toBeFocused()
+  await expectFitsSmallPhones(page, playfulButton(page, "Back"))
+  const field: Locator = page.getByLabel("New email")
+  await field.fill("not an email")
+  await playfulButton(page, "Send the link").click()
+  await expect(page.getByRole("alert")).toHaveText("Error: Enter a valid email.")
+  await field.fill(emailOf(user).toUpperCase())
+  await playfulButton(page, "Send the link").click()
+  await expect(page.getByRole("alert")).toHaveText("Error: That's already your email.")
+
+  await field.fill(` ${newEmail}`)
+  await playfulButton(page, "Send the link").click()
+  await expect(
+    page.getByText(`We sent a link to ${newEmail}. ${emailOf(user)} stays`),
+  ).toBeVisible()
+  await expectFitsSmallPhones(page, playfulButton(page, "Back"))
+  expect((await accountOf(user.uid))?.email).toBe(emailOf(user))
+
+  await openVerificationLink(emailOf(user), "VERIFY_AND_CHANGE_EMAIL")
+  await comeBack(page)
+  await expect(screen(page, TITLE)).toBeFocused()
+  await expect(page.getByRole("status")).toHaveText("Email changed.")
+  await expect(page.getByText(`Email: ${newEmail}`)).toBeVisible()
+  expect(await accountOf(user.uid)).toMatchObject({
+    email: newEmail,
+    emailVerified: true,
+    displayName: "umma",
+    phoneNumber: user.phoneNumber,
+  })
+  await page.context().close()
+})
+
+test("a session that ends with the change says which email to sign in with", async ({
+  browser,
+}) => {
+  const { page, user } = await start(browser, "vito")
+  const newEmail: string = `new-${emailOf(user)}`
+  await playfulButton(page, "Change email").click()
+  await page.getByLabel("New email").fill(newEmail)
+  await playfulButton(page, "Send the link").click()
+  await page.getByText(`We sent a link to ${newEmail}.`).waitFor()
+  await openVerificationLink(emailOf(user), "VERIFY_AND_CHANGE_EMAIL")
+  // Unlike Firebase, the emulator doesn't end the sessions by itself. It counts in whole seconds.
+  await sleep(1100)
+  await updateUser(user, { validSince: String(Math.floor(Date.now() / 1000)) })
+  await comeBack(page)
+  await page.waitForURL("**/login")
+  await expect(page.getByText(`sign in with ${newEmail}.`)).toBeVisible()
+  await playfulButton(page, "Continue with email").click()
+  await page.getByLabel("Email", { exact: true }).fill(newEmail)
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD)
+  await playfulButton(page, "Sign in").click()
+  await expect(nickname(page)).toHaveValue("vito")
+  await page.context().close()
+})
+
+test("a player in a game is warned before their email changes, and a code by SMS can be asked", async ({
+  browser,
+}) => {
+  const { page, user } = await start(browser, "walt")
+  await setGamesForSelf([recentGame()])
+  await playfulButton(page, "Change email").click()
+  await page.getByLabel("New email").fill(`new-${emailOf(user)}`)
+  await playfulButton(page, "Send the link").click()
+  await expect(screen(page, "You're in a game")).toBeFocused()
+  expect(await latestEmailLink(emailOf(user), "VERIFY_AND_CHANGE_EMAIL")).toBeUndefined()
+
+  await page.route(
+    "**/accounts:sendOobCode*",
+    (route: Route) => route.fulfill(authError("CREDENTIAL_TOO_OLD_LOGIN_AGAIN")),
+    { times: 1 },
+  )
+  await link(page, "I'm not playing it any more").click()
+  await screen(page, "Confirm it's you").waitFor()
+  const code: string = await sendSmsCode(page, user)
+  await pinBoxes(page).first().click()
+  await page.keyboard.type(code)
+  await playfulButton(page, "Confirm").click()
+  await page.getByText("We sent a link to").waitFor()
+  await page.context().close()
+})
+
+// ---- Changing the password ----
+
+const NEW_PASSWORD: string = "another-password"
+
+test("a link to the account's own email changes the password", async ({ browser }) => {
+  const { page, user } = await start(browser, "wren")
+  await page.clock.install()
+  await playfulButton(page, "Reset password").click()
+  await expect(screen(page, "Reset password")).toBeFocused()
+  await expect(page.getByText(`We sent a link to ${emailOf(user)}.`)).toBeVisible()
+  await expect(page.getByRole("status")).toHaveText("Sent. You can send another in 30 seconds.")
+  await expectFitsSmallPhones(page, playfulButton(page, "Back"))
+  const firstLink: string | undefined = await latestEmailLink(emailOf(user), "PASSWORD_RESET")
+  expect(firstLink).toBeDefined()
+
+  // Going back doesn't get around the wait
+  await expect(playfulButton(page, "Send again")).toBeDisabled()
+  await playfulButton(page, "Back").click()
+  await playfulButton(page, "Reset password").click()
+  await expect(playfulButton(page, "Send again")).toBeDisabled()
+  expect(await latestEmailLink(emailOf(user), "PASSWORD_RESET")).toBe(firstLink)
+  await page.clock.fastForward(30_000)
+  await playfulButton(page, "Send again").click()
+  await expect(playfulButton(page, "Send again")).toBeDisabled()
+  const link: string | undefined = await latestEmailLink(emailOf(user), "PASSWORD_RESET")
+  expect(link).not.toBe(firstLink)
+
+  // The emulator ends the sessions that started before the second in which a password changes
+  await sleep(1100)
+  expect((await fetch(`${link}&newPassword=${NEW_PASSWORD}`)).ok).toBe(true)
+  await comeBack(page)
+  await page.waitForURL("**/login")
+  await expect(page.getByText("sign in with your new password.")).toBeVisible()
+  await playfulButton(page, "Continue with email").click()
+  await page.getByLabel("Email", { exact: true }).fill(emailOf(user))
+  await page.getByLabel("Password", { exact: true }).fill(NEW_PASSWORD)
+  await playfulButton(page, "Sign in").click()
+  // Straight home: they asked from inside the account, so its phone number is theirs
+  await expect(nickname(page)).toHaveValue("wren")
+  expect(await providersOf(user)).toEqual(["password", "phone"])
+  await page.context().close()
+})
+
+test("a player in a game is warned before a link for a new password is sent", async ({
+  browser,
+}) => {
+  const { page, user } = await start(browser, "wade")
+  const sentLink: () => Promise<string | undefined> = () =>
+    latestEmailLink(emailOf(user), "PASSWORD_RESET")
+  await failApi("getGamesForSelf", 500, undefined, { times: 1 })
+  await playfulButton(page, "Reset password").click()
+  await expect(page.getByRole("alert")).toHaveText(
+    "Error: Couldn't check whether you're in a game. If you aren't, tap again to go on.",
+  )
+  expect(await sentLink()).toBeUndefined()
+
+  await setGamesForSelf([recentGame()])
+  await playfulButton(page, "Reset password").click()
+  await expect(screen(page, "You're in a game")).toBeFocused()
+  await expect(page.getByText("changing your password now can sign out")).toBeVisible()
+  expect(await sentLink()).toBeUndefined()
+  await link(page, "I'm not playing it any more").click()
+  await expect(screen(page, "Reset password")).toBeFocused()
+  expect(await sentLink()).toBeDefined()
+  await page.context().close()
+})
+
+// ---- Who sees the page ----
+
+test("without a verified email, the page starts with it, and signed out with the login", async ({
+  browser,
+}) => {
+  const page: Page = await (await browser.newContext()).newPage()
+  await page.goto(PATH)
+  await page.waitForURL("**/login")
+  await signIn(page, await createPhoneUser("xeno"))
+  await page.goto(PATH)
+  await screen(page, "Add your email").waitFor()
+  await page.context().close()
+})
+
+test("the home menu keeps the account and the way out together, at the end", async ({
+  browser,
+}) => {
+  const { page } = await start(browser, "zoe")
+  await playfulButton(page, "Back").click()
+  await page.getByRole("button", { name: "Menu" }).click()
+  const menu: Locator = playfulButton(page, "Sign out").locator("..")
+  const entries: Locator = menu.locator("> *")
+  // A playful button has its text twice, and a divider none
+  await expect(entries).toHaveText([
+    /Game history/,
+    /Streamer mode: off/,
+    /^$/,
+    /How to play/,
+    /About/,
+    /^$/,
+    /My account/,
+    /Sign out/,
+  ])
+  await page.context().close()
+})
+
+test("on small phones, the page and the home menu show their last button", async ({ browser }) => {
+  const { page } = await start(browser, "yann")
+  await expectFitsSmallPhones(page, playfulButton(page, "Back"))
+  await playfulButton(page, "Back").click()
+  await page.getByRole("button", { name: "Menu" }).click()
+  for (const [width, height] of [
+    [320, 454],
+    [360, 640],
+    [375, 553],
+  ]) {
+    await page.setViewportSize({ width, height })
+    await playfulButton(page, "How to play").hover()
+    await page.mouse.wheel(0, -5000)
+    await expect(playfulButton(page, "Streamer mode: off")).toBeInViewport({ ratio: 1 })
+    await page.mouse.wheel(0, 5000)
+    await expect(playfulButton(page, "Sign out")).toBeInViewport({ ratio: 1 })
+  }
+  await page.context().close()
+})

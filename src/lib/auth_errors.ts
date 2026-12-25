@@ -15,7 +15,7 @@ const TEXTS: Record<string, string> = {
 
   // Google
   "auth/account-exists-with-different-credential":
-    "This email already has an account. Sign in the way you did before, then add Google in Sign-in methods.",
+    "This email already has an account. Sign in the way you did before, then add Google in My account.",
   "auth/credential-already-in-use":
     "This Google account already has its own Secret Hitler account.",
   "auth/popup-blocked": "Your browser blocked the Google window. Try again.",

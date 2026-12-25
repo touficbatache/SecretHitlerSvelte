@@ -245,7 +245,7 @@ async function latestVerificationCode(phoneNumber: string): Promise<string | und
  */
 export async function latestEmailLink(
   email: string,
-  type: "VERIFY_EMAIL" | "PASSWORD_RESET",
+  type: "VERIFY_EMAIL" | "PASSWORD_RESET" | "VERIFY_AND_CHANGE_EMAIL",
 ): Promise<string | undefined> {
   const res: Response = await fetch(`${AUTH_EMULATOR}/emulator/v1/projects/${PROJECT_ID}/oobCodes`)
   const { oobCodes } = (await res.json()) as {
@@ -254,11 +254,17 @@ export async function latestEmailLink(
   return oobCodes.filter((c) => c.email === email && c.requestType === type).at(-1)?.oobLink
 }
 
-/** Opens the last verification link sent to this address, once it is there. */
-export async function openVerificationLink(email: string): Promise<void> {
+/**
+ * Opens the last verification link sent to this address, once it is there. To change an email, the
+ * auth emulator lists the link under the current one.
+ */
+export async function openVerificationLink(
+  email: string,
+  type: "VERIFY_EMAIL" | "VERIFY_AND_CHANGE_EMAIL" = "VERIFY_EMAIL",
+): Promise<void> {
   let link: string | undefined
   await until(async () => {
-    link = await latestEmailLink(email, "VERIFY_EMAIL")
+    link = await latestEmailLink(email, type)
     return link !== undefined
   }, "the verification email")
   const res: Response = await fetch(link as string)
@@ -301,6 +307,45 @@ export async function requestSmsCode(
   await page.locator('input[type="tel"]').fill(user.phoneNumber)
   await expect(sendButton).toBeEnabled()
   return sendSmsCode(page, user)
+}
+
+/** Taps a button that opens a Google window: the auth emulator has a stand-in for it. */
+export async function openGoogle(
+  page: Page,
+  label: string = "Continue with Google",
+): Promise<Page> {
+  const button: Locator = playfulButton(page, label)
+  await expect(button).toBeEnabled()
+  const popup: Promise<Page> = page.waitForEvent("popup")
+  await button.click()
+  return popup
+}
+
+/** Chooses a Google account that a test player already uses. */
+export async function chooseGoogleAccount(googleWindow: Page, email: string): Promise<void> {
+  const account: Locator = googleWindow.locator("li", { hasText: email })
+  await expect(async () => {
+    // Does nothing before the window has loaded its scripts
+    if (!googleWindow.isClosed()) await account.click({ timeout: 1000 })
+    expect(googleWindow.isClosed()).toBe(true)
+  }).toPass()
+}
+
+/** Chooses a Google account that nobody has used yet. */
+export async function useNewGoogleAccount(
+  googleWindow: Page,
+  email: string,
+  name: string = "Someone Else",
+): Promise<void> {
+  const emailField: Locator = googleWindow.locator("#email-input")
+  await expect(async () => {
+    // Does nothing before the window has loaded its scripts
+    await googleWindow.getByText("Add new account").click({ timeout: 1000 })
+    await expect(emailField).toBeVisible({ timeout: 1000 })
+  }).toPass()
+  await emailField.fill(email)
+  await googleWindow.locator("#display-name-input").fill(name)
+  await googleWindow.locator("#sign-in").click()
 }
 
 /** The title of an account screen. */
