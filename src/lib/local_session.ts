@@ -1,10 +1,12 @@
 /**
- * What this browser remembers between visits: the game the player is in, their settings as last
- * read from their account, and whether they dismissed the hint about installing the app.
+ * What this browser remembers between visits: who the player is, the game they are in, their
+ * settings as last read from their account, and whether they dismissed the hint about installing
+ * the app. All of the browser's tabs share it.
  * Stored in localStorage, which can be unavailable (a private window, blocked site data): reads
  * then find nothing and writes do nothing, so the app still works, it just doesn't remember.
  */
 
+const PLAYER_ID_KEY: string = "playerId"
 const GAME_CODE_KEY: string = "gameCode"
 const SETTINGS_KEY: string = "userSettings"
 const INSTALL_HINT_DISMISSED_KEY: string = "installHintDismissed"
@@ -57,10 +59,21 @@ export function rememberInstallHintDismissed(): void {
 }
 
 /**
- * Forgets the player, on sign-out: the next one on this device starts fresh. The dismissed hint
- * stays dismissed: it is about the device.
+ * Says who is signed in now. If another player was, forgets them first. A tab that was asleep can
+ * notice the change late: what is remembered by then is the new player's, and it stays.
+ */
+export function startLocalSession(playerId: string): void {
+  const previousId: string | undefined = read(PLAYER_ID_KEY)
+  if (previousId !== undefined && previousId !== playerId) clearLocalSession()
+  write(PLAYER_ID_KEY, playerId)
+}
+
+/**
+ * Forgets the player, when they sign out or change account: the next one on this device starts
+ * fresh. The dismissed hint stays dismissed: it is about the device.
  */
 export function clearLocalSession(): void {
+  write(PLAYER_ID_KEY, undefined)
   writeGameCode(undefined)
   writeRememberedSettings(undefined)
 }

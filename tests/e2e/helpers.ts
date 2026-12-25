@@ -17,7 +17,14 @@ export interface TestUser {
   /** Their nickname, if they have chosen one. */
   name?: string
   phoneNumber: string
+  /** Every test player also has a verified email and a password, unless this is set. */
+  phoneOnly?: boolean
 }
+
+/** The email of a test player who isn't phone-only. */
+export const emailOf: (user: TestUser) => string = (user) => `${user.uid}@example.com`
+/** Every test player's password. */
+export const PASSWORD: string = "test-password"
 
 export const ALICE: TestUser = { uid: "alice-uid", name: "alice", phoneNumber: "+15550000001" }
 export const BOB: TestUser = { uid: "bob-uid", name: "bob", phoneNumber: "+15550000002" }
@@ -133,11 +140,21 @@ export async function createUsers(users: TestUser[]): Promise<void> {
           localId: u.uid,
           phoneNumber: u.phoneNumber,
           displayName: u.name,
+          ...(u.phoneOnly ? {} : { email: emailOf(u), emailVerified: true, rawPassword: PASSWORD }),
         })),
       }),
     },
   )
   if (!res.ok) throw new Error(`Creating users: ${res.status} ${await res.text()}`)
+}
+
+/** Changes a player's account behind the app's back. The app sees it when it's next opened. */
+export async function updateUser(user: TestUser, changes: Record<string, unknown>): Promise<void> {
+  const res: Response = await fetch(
+    `${AUTH_EMULATOR}/identitytoolkit.googleapis.com/v1/projects/${PROJECT_ID}/accounts:update`,
+    { method: "POST", headers: ADMIN, body: JSON.stringify({ localId: user.uid, ...changes }) },
+  )
+  if (!res.ok) throw new Error(`Updating a user: ${res.status} ${await res.text()}`)
 }
 
 async function latestVerificationCode(phoneNumber: string): Promise<string | undefined> {
@@ -150,9 +167,26 @@ async function latestVerificationCode(phoneNumber: string): Promise<string | und
   return verificationCodes.filter((c) => c.phoneNumber === phoneNumber).at(-1)?.code
 }
 
+/** A playful button: its label is drawn twice, so its name reads "Label Label". */
+export const playfulButton: (within: Locator | Page, label: string) => Locator = (within, label) =>
+  within.getByRole("button", { name: new RegExp(`^${label}( ${label})?$`) })
+
 /** The boxes of the page's code field (PinInput.svelte), or those inside `within`. */
 export const pinBoxes: (page: Page, within?: string) => Locator = (page, within = "body") =>
   page.locator(`${within} input[inputmode="numeric"]`)
+
+/** Presses "Send OTP", and returns the code the auth emulator "sent" to the player. */
+export async function sendSmsCode(within: Locator | Page, user: TestUser): Promise<string> {
+  const previousCode: string | undefined = await latestVerificationCode(user.phoneNumber)
+  await playfulButton(within, "Send OTP").click()
+  let code: string | undefined
+  await until(async () => {
+    code = await latestVerificationCode(user.phoneNumber)
+    return code !== undefined && code !== previousCode
+  }, `SMS code for ${user.name ?? user.uid}`)
+  await within.locator('input[inputmode="numeric"]').first().waitFor()
+  return code as string
+}
 
 /**
  * Asks for a sign-in code on the login page, and returns the one the auth emulator "sent".
@@ -164,21 +198,13 @@ export async function requestSmsCode(
   path: string = "/login",
 ): Promise<string> {
   await page.goto(path)
-  const sendButton: Locator = page.getByRole("button", { name: "Send OTP" })
+  const sendButton: Locator = playfulButton(page, "Send OTP")
   // Typing before the page hydrates is lost, so retype until the app has taken the number
   await until(async () => {
     await page.locator('input[type="tel"]').fill(user.phoneNumber)
     return sendButton.isEnabled()
   }, "the login form")
-  const previousCode: string | undefined = await latestVerificationCode(user.phoneNumber)
-  await sendButton.click()
-  let code: string | undefined
-  await until(async () => {
-    code = await latestVerificationCode(user.phoneNumber)
-    return code !== undefined && code !== previousCode
-  }, `SMS code for ${user.name ?? user.uid}`)
-  await pinBoxes(page).first().waitFor()
-  return code as string
+  return sendSmsCode(page, user)
 }
 
 /** Signs in through the login page, reading the SMS code from the auth emulator. */
@@ -186,8 +212,34 @@ export async function signIn(page: Page, user: TestUser, path?: string): Promise
   const code: string = await requestSmsCode(page, user, path)
   await pinBoxes(page).first().click()
   await page.keyboard.type(code)
-  await page.getByRole("button", { name: "Sign in" }).click()
+  await playfulButton(page, "Sign in").click()
   await page.waitForURL((url) => url.pathname !== "/login")
+}
+
+/** Small phones, with the browser's own bars: an iPhone SE and an iPhone 14. */
+const SMALL_SCREENS: { width: number; height: number }[] = [
+  { width: 375, height: 553 },
+  { width: 390, height: 664 },
+]
+
+/**
+ * Checks that an account screen can be used on small phones: scrolled like a player does, it shows
+ * all of its title at the top and all of its last button at the bottom, with nothing over them.
+ */
+export async function expectFitsSmallPhones(page: Page, lastButton: Locator): Promise<void> {
+  const initialSize: { width: number; height: number } | null = page.viewportSize()
+  const title: Locator = page.getByRole("heading", { level: 1 })
+  for (const size of SMALL_SCREENS) {
+    await page.setViewportSize(size)
+    await page.mouse.move(size.width / 2, size.height / 2)
+    // Scrolled with the wheel: a click would also scroll places that players can't
+    await page.mouse.wheel(0, -5000)
+    await expect(title).toBeInViewport({ ratio: 1 })
+    await page.mouse.wheel(0, 5000)
+    await expect(lastButton).toBeInViewport({ ratio: 1 })
+    await lastButton.click({ trial: true })
+  }
+  if (initialSize !== null) await page.setViewportSize(initialSize)
 }
 
 /** Makes `code` the player's current game, like joining or rejoining it, and opens `path`. */

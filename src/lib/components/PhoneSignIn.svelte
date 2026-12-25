@@ -1,0 +1,158 @@
+<script lang="ts">
+  import {
+    type Auth,
+    type ConfirmationResult,
+    getAuth,
+    reauthenticateWithPhoneNumber,
+    RecaptchaVerifier,
+    signInWithPhoneNumber,
+    type User as FirebaseUser,
+  } from "firebase/auth"
+  import { createEventDispatcher, type EventDispatcher, onMount } from "svelte"
+
+  import { signInErrorText } from "$lib/auth_errors"
+  import AccountScreen from "$lib/components/AccountScreen.svelte"
+  import PinInput from "$lib/components/PinInput.svelte"
+  import PlayfulButton from "$lib/components/PlayfulButton.svelte"
+  import PlayfulTextField from "$lib/components/PlayfulTextField.svelte"
+  import { app } from "$lib/firebase"
+
+  /**
+   * Confirms that it's still the signed-in player, with a code sent to their own number, instead of
+   * signing someone in. Firebase asks for it before it changes an account. The screen then says
+   * so with a "confirmed" event.
+   */
+  export let confirming: boolean = false
+  export let logoOnPhones: boolean = false
+
+  const dispatch: EventDispatcher<{ confirmed: null }> = createEventDispatcher<{
+    confirmed: null
+  }>()
+
+  const auth: Auth = getAuth(app)
+  const userToConfirm: FirebaseUser | null = confirming ? auth.currentUser : null
+
+  let error: string = ""
+
+  let isSendingOTP: boolean = false
+  let isOTPSent: boolean = false
+  let isSigningIn: boolean = false
+
+  let phoneNumber: string = userToConfirm?.phoneNumber ?? ""
+  let otp: string = ""
+
+  let button: HTMLButtonElement
+  // Invisible, see https://firebase.google.com/docs/auth/web/phone-auth
+  let recaptchaVerifier: RecaptchaVerifier
+  let confirmationResult: ConfirmationResult
+
+  $: isButtonEnabled =
+    !isSendingOTP &&
+    !isSigningIn &&
+    (!isOTPSent ? phoneNumber.trim().length > 0 : otp.trim().length === 6)
+
+  $: firstTitle = confirming ? "Confirm it's you" : "Sign in"
+
+  onMount(() => {
+    recaptchaVerifier = new RecaptchaVerifier(auth, button, { size: "invisible" })
+    return () => recaptchaVerifier.clear()
+  })
+
+  async function sendOTP() {
+    if (phoneNumber.length === 0) {
+      error = "Please enter a phone number"
+      return
+    }
+
+    if (!/^\+[0-9]+$/.test(phoneNumber)) {
+      error = "You must specify the country code (+xx)"
+      return
+    }
+
+    error = ""
+    isSendingOTP = true
+    try {
+      // Sends the SMS. The player then types its code, for confirmationResult.confirm(code).
+      confirmationResult =
+        userToConfirm !== null
+          ? await reauthenticateWithPhoneNumber(userToConfirm, phoneNumber, recaptchaVerifier)
+          : await signInWithPhoneNumber(auth, phoneNumber, recaptchaVerifier)
+      isOTPSent = true
+    } catch (e) {
+      error = signInErrorText(e)
+      console.error(e)
+    }
+    isSendingOTP = false
+  }
+
+  async function confirmOTP() {
+    error = ""
+    isSigningIn = true
+    try {
+      // The auth change listener does the rest of a sign-in (see firebase.ts)
+      await confirmationResult.confirm(otp)
+      if (confirming) dispatch("confirmed")
+    } catch (e) {
+      // Often a wrong code
+      error = signInErrorText(e)
+      console.error(e)
+      isSigningIn = false
+    }
+  }
+</script>
+
+<AccountScreen
+  {error}
+  {logoOnPhones}
+  title={!isOTPSent ? firstTitle : `Enter OTP for ${phoneNumber}`}
+>
+  {#if isOTPSent}
+    <PinInput
+      inactiveClass="bg-button-500 text-white text-opacity-80"
+      activeClass="bg-white bg-opacity-70 text-white text-opacity-80 border-2 border-white border-opacity-70"
+      bind:pin={otp}
+    />
+  {:else if confirming}
+    <p class="text-center">We'll text a code to {phoneNumber}.</p>
+  {:else}
+    <PlayfulTextField
+      bind:value={phoneNumber}
+      label="Phone number"
+      on:input={() => (error = "")}
+      placeholder="+1 23 456 789"
+      type="tel"
+      validator={(value) => value.trim().replaceAll(/[^+\d]|(?!^)\+/g, "")}
+    />
+  {/if}
+
+  <svelte:fragment slot="buttons">
+    <PlayfulButton
+      bind:btn={button}
+      extraClasses="w-full"
+      enabled={isButtonEnabled}
+      on:click={() => {
+        if (!isOTPSent) {
+          sendOTP()
+        } else {
+          confirmOTP()
+        }
+      }}
+      type="submit"
+    >
+      {#if !isOTPSent && !isSendingOTP}
+        Send OTP
+      {:else if isSendingOTP}
+        Sending OTP...
+      {:else if confirming}
+        {isSigningIn ? "Confirming..." : "Confirm"}
+      {:else if !isSigningIn}
+        Sign in
+      {:else}
+        Signing in...
+      {/if}
+    </PlayfulButton>
+
+    <!-- Other buttons, such as the one to go back -->
+    <slot />
+  </svelte:fragment>
+</AccountScreen>

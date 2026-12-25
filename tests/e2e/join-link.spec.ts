@@ -9,6 +9,7 @@ import {
   enterGame,
   failApi,
   gameInProgress,
+  playfulButton,
   resetApi,
   signIn,
   sleep,
@@ -37,10 +38,6 @@ test.beforeEach(async () => {
 async function newPage(browser: Browser): Promise<Page> {
   return (await browser.newContext()).newPage()
 }
-
-/** A playful button: its label is drawn twice, so its name reads "Label Label". */
-const playfulButton: (within: Locator | Page, label: string) => Locator = (within, label) =>
-  within.getByRole("button", { name: new RegExp(`^${label}( ${label})?$`) })
 
 /** A lobby with this player already in it: the fake API accepts a join, but writes nothing. */
 async function putLobby(code: string, user: TestUser): Promise<void> {

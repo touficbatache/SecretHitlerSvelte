@@ -7,6 +7,7 @@ import {
   db,
   enterGame,
   gameInProgress,
+  playfulButton,
   resetApi,
   signIn,
   type TestUser,
@@ -33,10 +34,6 @@ test.beforeAll(async ({ browser }) => {
 test.beforeEach(async () => {
   await resetApi()
 })
-
-/** A playful button: its label is drawn twice, so its name reads "Label Label". */
-const playfulButton: (within: Locator | Page, label: string) => Locator = (within, label) =>
-  within.getByRole("button", { name: new RegExp(`^${label}( ${label})?$`) })
 
 /** The window with this title. */
 const windowTitled: (page: Page, title: string) => Locator = (page, title) =>

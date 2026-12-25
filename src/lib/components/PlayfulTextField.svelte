@@ -1,6 +1,8 @@
 <script lang="ts">
   import { v4 as uuidV4 } from "uuid"
 
+  /** What a password manager may fill in: "email", "current-password" or "new-password". */
+  export let autocomplete: string | undefined = undefined
   export let disabled: boolean = false
   export let error: boolean = false
   export let label: string
@@ -25,6 +27,7 @@
     class:border-white={!error}
     class:border-red-500={error}
     autocapitalize="none"
+    {autocomplete}
     dir="auto"
     {disabled}
     on:compositionend

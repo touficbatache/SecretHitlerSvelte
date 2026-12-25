@@ -18,7 +18,7 @@
   import { type GameData, gameDataStore } from "$lib/game_data"
   import { cleanNickname, isComposing, nicknameLength } from "$lib/nickname"
   import { trackPresence } from "$lib/presence"
-  import { isGameRoute, routeForPhase } from "$lib/routing"
+  import { canAskForNickname, isGameRoute, routeForPhase } from "$lib/routing"
   import { createTransitionDriver, type TransitionDriver } from "$lib/transition_driver"
 
   export let data: LayoutData
@@ -141,7 +141,9 @@
   <FloatingWindow
     allowDismiss={false}
     classes="w-full md:w-auto px-10 md:px-0"
-    open={data.user !== undefined && data.user.name === undefined}
+    open={data.user !== undefined &&
+      data.user.name === undefined &&
+      canAskForNickname($page.route.id)}
   >
     <div class="py-6 flex flex-col shadow-frame-glowing bg-neutral-900 rounded-lg">
       <div class="flex flex-col gap-6 px-6">

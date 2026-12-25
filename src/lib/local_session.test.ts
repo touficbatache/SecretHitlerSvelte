@@ -6,6 +6,7 @@ import {
   readGameCode,
   readRememberedSettings,
   rememberInstallHintDismissed,
+  startLocalSession,
   writeGameCode,
   writeRememberedSettings,
 } from "$lib/local_session"
@@ -50,6 +51,23 @@ test("signing out forgets the game and the remembered settings", () => {
   expect(readRememberedSettings()).toBeUndefined()
 })
 
+test("another player starts fresh, and a tab that notices it late changes nothing", () => {
+  globalThis.localStorage = fakeStorage()
+  // Saved by a version of the app that didn't say whose game it was
+  writeGameCode("123456")
+  startLocalSession("alice")
+  expect(readGameCode()).toBe("123456")
+
+  writeRememberedSettings("{}")
+  startLocalSession("bob")
+  expect(readGameCode()).toBeUndefined()
+  expect(readRememberedSettings()).toBeUndefined()
+
+  writeGameCode("654321")
+  startLocalSession("bob")
+  expect(readGameCode()).toBe("654321")
+})
+
 test("the install hint stays dismissed, also after signing out", () => {
   globalThis.localStorage = fakeStorage()
   expect(isInstallHintDismissed()).toBe(false)
@@ -64,6 +82,7 @@ test("blocked storage doesn't break the app: nothing is remembered", () => {
   expect(readGameCode()).toBeUndefined()
   expect(() => writeRememberedSettings("{}")).not.toThrow()
   expect(readRememberedSettings()).toBeUndefined()
+  expect(() => startLocalSession("alice")).not.toThrow()
   expect(() => rememberInstallHintDismissed()).not.toThrow()
   expect(isInstallHintDismissed()).toBe(false)
 })

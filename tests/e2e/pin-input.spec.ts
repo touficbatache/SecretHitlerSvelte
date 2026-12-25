@@ -5,6 +5,7 @@ import {
   apiCalls,
   failApi,
   pinBoxes,
+  playfulButton,
   requestSmsCode,
   resetApi,
   signIn,
@@ -106,7 +107,7 @@ test("a sign-in code filled into one box, like a phone does from the text messag
   await boxes.first().fill(code)
   expect(await shown(boxes)).toBe(code)
 
-  await page.getByRole("button", { name: "Sign in" }).click()
+  await playfulButton(page, "Sign in").click()
   await page.waitForURL((url) => url.pathname !== "/login")
 })
 

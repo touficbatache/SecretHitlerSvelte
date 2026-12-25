@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 
-import { isGameRoute, routeForPhase } from "$lib/routing"
+import { canAskForNickname, isGameRoute, routeForPhase } from "$lib/routing"
 
 test.describe("routeForPhase", () => {
   test("sends players without a game home", () => {
@@ -29,5 +29,19 @@ test.describe("isGameRoute", () => {
     expect(isGameRoute("gameplay")).toBe(false)
     expect(isGameRoute("/history")).toBe(false)
     expect(isGameRoute(null)).toBe(false)
+  })
+})
+
+test.describe("canAskForNickname", () => {
+  test("never over a game, played or watched", () => {
+    for (const routeId of ["/waitingRoom", "/intro", "/gameplay", "/watch/[code]"]) {
+      expect(canAskForNickname(routeId)).toBe(false)
+    }
+  })
+
+  test("everywhere else, before a game is created or joined", () => {
+    for (const routeId of ["/", "/createGame", "/joinGame", "/join/[code]", "/history", null]) {
+      expect(canAskForNickname(routeId)).toBe(true)
+    }
   })
 })
