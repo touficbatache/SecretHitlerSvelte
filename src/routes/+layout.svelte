@@ -152,8 +152,10 @@
   })
 </script>
 
+<!-- h-dvh: on iPhone, h-screen goes on behind Safari's bottom bar. It stays for older browsers,
+  and needs "supports" on the other one: Tailwind writes it last, so it would win -->
 <div
-  class="w-screen h-screen bg-checkerboard bg-center bg-cover md:bg-136 md:px-56 md:py-16 transition-all duration-500 ease-out"
+  class="w-screen h-screen supports-[height:100dvh]:h-dvh bg-checkerboard bg-center bg-cover md:bg-136 md:px-56 md:py-16 transition-all duration-500 ease-out"
   class:md:px-56={!$contentShiftRight}
   class:md:pl-96={$contentShiftRight}
   class:md:pr-16={$contentShiftRight}
