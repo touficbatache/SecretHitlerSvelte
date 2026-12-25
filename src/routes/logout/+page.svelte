@@ -5,6 +5,7 @@
   import ElevatedText from "$lib/components/ElevatedText.svelte"
   import PlayfulSpinner from "$lib/components/PlayfulSpinner.svelte"
   import { signOut } from "$lib/firebase"
+  import { usesNewLook } from "$lib/new_look"
 
   // The Firebase client only exists in the browser, so this can't run while rendering on the server
   onMount(async () => {
@@ -16,8 +17,14 @@
   })
 </script>
 
-<div class="w-full h-full flex flex-col justify-center items-center gap-5 px-6">
-  <PlayfulSpinner color="#fff" />
+{#if usesNewLook()}
+  {#await import("$lib/design/screens/SigningOut.svelte") then { default: SigningOut }}
+    <SigningOut />
+  {/await}
+{:else}
+  <div class="w-full h-full flex flex-col justify-center items-center gap-5 px-6">
+    <PlayfulSpinner color="#fff" />
 
-  <ElevatedText class="text-xl md:text-2xl" weight="extrabold">Signing out...</ElevatedText>
-</div>
+    <ElevatedText class="text-xl md:text-2xl" weight="extrabold">Signing out...</ElevatedText>
+  </div>
+{/if}

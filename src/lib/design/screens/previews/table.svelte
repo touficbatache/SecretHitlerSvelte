@@ -1,0 +1,45 @@
+<script lang="ts">
+  import { page } from "$app/stores"
+  import { candidates } from "$lib/design/candidates"
+  import PickBar from "$lib/design/PickBar.svelte"
+  import type { PickReason } from "$lib/design/picking"
+  import { previewGame } from "$lib/design/screens/previews/table_game"
+  import Table from "$lib/design/screens/Table.svelte"
+  import type { GameData } from "$lib/game_data"
+  import type { GameSubStatus } from "$lib/phase"
+  import { statusText } from "$lib/status_text"
+  import { ownTurnText } from "$lib/turn"
+
+  const PHASES: Record<string, GameSubStatus> = {
+    idle: "legislativeSession_presidentDiscardingPolicy",
+    vote: "election_voting",
+    ended: "election_votingEnded",
+    nomination: "election_presidentChoosingChancellor",
+    execution: "presidentialPower_execution",
+    investigation: "presidentialPower_investigateLoyalty",
+    specialElection: "presidentialPower_callSpecialElection",
+  }
+
+  const query: URLSearchParams = $page.url.searchParams
+  const phase: string = query.get("phase") ?? "idle"
+  const isPicking: boolean = !["idle", "vote", "ended"].includes(phase)
+  const reason: PickReason = phase as PickReason
+
+  const gameData: GameData = previewGame(PHASES[phase], query)
+</script>
+
+<Table
+  {gameData}
+  {isPicking}
+  title={ownTurnText(gameData) ?? statusText(gameData.subStatus)}
+  watching={query.has("watching")}
+>
+  <svelte:fragment slot="bar">
+    {#if isPicking}<PickBar
+        players={candidates(gameData.players, reason)}
+        president={query.get("me") === "president" ? undefined : "phishman"}
+        {reason}
+        team={gameData.players.self?.membership}
+      />{/if}
+  </svelte:fragment>
+</Table>

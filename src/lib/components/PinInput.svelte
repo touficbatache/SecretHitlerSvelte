@@ -1,5 +1,6 @@
 <script lang="ts">
   import { clickOutside } from "$lib/click_outside"
+  import { isInNewAccountScreen } from "$lib/design/account_look"
   import { addDigits, afterBackspace, afterInput, boxToFocus, toBoxes, toPin } from "$lib/pin_input"
 
   export let activeClass: string
@@ -10,6 +11,8 @@
   export let isEnabled: boolean = true
   export let pin: string
   export let size: number = 6
+
+  const isNewLook: boolean = isInNewAccountScreen()
 
   // This instance's own boxes: nothing is looked up in the page, where another PinInput may be
   let inputs: HTMLInputElement[] = []
@@ -112,10 +115,11 @@
       bind:this={inputs[index]}
       aria-label="Digit {index + 1} of {size}"
       autocomplete={isEnabled ? autocomplete : "off"}
-      class="outline-none appearance-none inline w-10 h-12 rounded-lg text-2xl text-center transition-colors duration-300 ease-out {activeIndex ===
-      index
-        ? activeClass
-        : inactiveClass}"
+      class={isNewLook
+        ? `field code digit-box ${activeIndex === index ? "now" : ""}`
+        : `outline-none appearance-none inline w-10 h-12 rounded-lg text-2xl text-center transition-colors duration-300 ease-out ${
+            activeIndex === index ? activeClass : inactiveClass
+          }`}
       inputmode="numeric"
       on:beforeinput={(e) => handleBeforeInput(e, index)}
       on:blur={handleBlur}
@@ -131,3 +135,12 @@
     />
   {/each}
 </div>
+
+<style>
+  .digit-box {
+    width: 0;
+    padding: 0;
+    border: 0;
+    text-align: center;
+  }
+</style>

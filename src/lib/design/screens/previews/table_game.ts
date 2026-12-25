@@ -1,0 +1,117 @@
+import type { GameData } from "$lib/game_data"
+import type { GameSubStatus } from "$lib/phase"
+import type { Player, Vote } from "$lib/player"
+
+const NAMES: readonly string[] = [
+  "rim",
+  "phishman",
+  "sambankman",
+  "seif",
+  "loyloiloy",
+  "olivier",
+  "vivi",
+  "saba",
+  "dali",
+  "georges",
+]
+
+const PICTURES: readonly string[] = [
+  "liberal_6",
+  "fascist_frog",
+  "liberal_1",
+  "hitler",
+  "liberal_2",
+  "liberal_3",
+  "fascist_lizard",
+  "liberal_4",
+  "fascist_snake",
+  "liberal_5",
+]
+
+/** A made-up game for the previews, set from the address: ?players=7&team=fascist&phase=vote */
+export function previewGame(subStatus: GameSubStatus, query: URLSearchParams): GameData {
+  const count: number = Number(query.get("players") ?? 6)
+  const isFascist: boolean = query.get("team") === "fascist"
+  const president: number = query.get("me") === "president" ? 0 : 1
+  const isVote: boolean = subStatus.startsWith("election_voting")
+  const pictures: string[] = PICTURES.slice(0, count)
+  if (isFascist) pictures[0] = "fascist_lizard"
+
+  function vote(index: number): Vote | undefined {
+    if (!isVote || (index === 0 && !query.has("voted"))) return undefined
+    if (subStatus === "election_votingEnded" || index === 0) return index % 3 !== 1
+    return index % 2 === 0 ? "secret" : undefined
+  }
+
+  // The policies in this player's hand, for the windows that need them
+  const hand: string[] = ["fascist", "liberal", "fascist"].slice(
+    subStatus.startsWith("legislativeSession_president") ? 0 : 1,
+  )
+
+  const all: Player[] = NAMES.slice(0, count).map(
+    (name, index): Player => ({
+      id: name,
+      name,
+      assetReference: pictures[index],
+      role: undefined,
+      membership: pictures[index].startsWith("liberal") ? "liberal" : "fascist",
+      self: index === 0,
+      isConnected: index !== 5,
+      isExecuted: count > 6 && index === 4,
+      isInvestigated: count > 6 && index === 2,
+      isPresident: index === president,
+      isPreviousPresident: index === 3,
+      isChancellor: isVote && index === 2,
+      isPreviousChancellor: false,
+      vote: () => vote(index),
+    }),
+  )
+  const alive: Player[] = all.filter((player) => !player.isExecuted)
+
+  return {
+    connected: {},
+    currentSession: {
+      president: () => all[president],
+      presidentId: all[president].id,
+      chancellor: () => all.find((player) => player.isChancellor),
+      chancellorId: all.find((player) => player.isChancellor)?.id,
+      hand,
+      votes: undefined,
+      beingInvestigatedPlayerId: query.has("done") ? "seif" : undefined,
+      enactedPolicy: undefined,
+      executedPlayerId: query.has("done") ? "seif" : undefined,
+      isVetoRefused: undefined,
+    },
+    electionTracker: 1,
+    gameType: undefined,
+    isOwner: true,
+    nextGameCode: undefined,
+    pendingTransition: undefined,
+    pictures,
+    players: {
+      self: all[0],
+      all,
+      others: all.slice(1),
+      fascists: [],
+      liberals: [],
+      alive: () => alive,
+      eligibleForChancellor: () =>
+        alive.filter((player) => !player.isPresident && player.isPreviousPresident !== true),
+      visibleRolePlayerIds: () =>
+        isFascist ? all.filter((p) => p.membership === "fascist").map((p) => p.id) : [],
+    },
+    policies: {
+      board: { liberal: 1, fascist: Number(query.get("fascist") ?? 2) },
+      drawPileCount: 8,
+      discardPileCount: 6,
+    },
+    presidentialPower: query.has("done") ? "done" : undefined,
+    rev: 1,
+    settings: undefined,
+    specialElectionPlayer: query.has("done") ? "seif" : undefined,
+    startedAt: undefined,
+    visibility: "private",
+    status: "playing" as GameData["status"],
+    subStatus,
+  }
+}

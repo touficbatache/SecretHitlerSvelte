@@ -92,10 +92,16 @@
     }
   }
 
-  /** The new look has no frame around the page. EmailGate still has today's. */
+  $: isNicknameAsked =
+    data.user !== undefined &&
+    data.user.name === undefined &&
+    !isEmailGateOpen &&
+    canAskForNickname($page.route.id)
+
+  /** The new look has no frame around the page. EmailGate, which takes its place, has it too. */
   $: isNewLookShown =
     $page.route.id === "/design/[screen]" ||
-    (browser && !isEmailGateOpen && usesNewLook() && hasNewLook($page.route.id))
+    (browser && usesNewLook() && (isEmailGateOpen || hasNewLook($page.route.id)))
 
   // Firebase was started by the layout's load (see +layout.ts), except on a page without a server.
   // No link leads to or from such a page, so this can't change later.
@@ -199,45 +205,50 @@
     {/if}
   </main>
 
-  <FloatingWindow
-    allowDismiss={false}
-    classes="w-full md:w-auto px-10 md:px-0"
-    open={data.user !== undefined &&
-      data.user.name === undefined &&
-      !isEmailGateOpen &&
-      canAskForNickname($page.route.id)}
-  >
-    <div class="py-6 flex flex-col shadow-frame-glowing bg-neutral-900 rounded-lg">
-      <div class="flex flex-col gap-6 px-6">
-        <span>Your teammates still can't recognize you!</span>
-        <span>Choose a nickname 😎</span>
-        <div class="flex flex-col">
-          <PlayfulTextField
-            bind:value={nickname}
-            disabled={isSavingNickname}
-            label="Your nickname"
-            on:compositionend={() => (nickname = cleanNickname(nickname))}
-            on:input={(event) => {
-              error = ""
-              if (!isComposing(event)) nickname = cleanNickname(nickname)
-            }}
-            type="text"
-          />
-          {#if error.length > 0}
-            <span class="text-[#B71C1C]" role="alert">Error: {error}</span>
-          {:else}
-            <span class="opacity-80">2 to 10 letters or digits</span>
-          {/if}
+  {#if isNewLookShown}
+    {#if isNicknameAsked}
+      {#await import("$lib/design/screens/Nickname.svelte") then { default: Nickname }}
+        <Nickname bind:error bind:nickname isSaving={isSavingNickname} on:save={saveNickname} />
+      {/await}
+    {/if}
+  {:else}
+    <FloatingWindow
+      allowDismiss={false}
+      classes="w-full md:w-auto px-10 md:px-0"
+      open={isNicknameAsked}
+    >
+      <div class="py-6 flex flex-col shadow-frame-glowing bg-neutral-900 rounded-lg">
+        <div class="flex flex-col gap-6 px-6">
+          <span>Your teammates still can't recognize you!</span>
+          <span>Choose a nickname 😎</span>
+          <div class="flex flex-col">
+            <PlayfulTextField
+              bind:value={nickname}
+              disabled={isSavingNickname}
+              label="Your nickname"
+              on:compositionend={() => (nickname = cleanNickname(nickname))}
+              on:input={(event) => {
+                error = ""
+                if (!isComposing(event)) nickname = cleanNickname(nickname)
+              }}
+              type="text"
+            />
+            {#if error.length > 0}
+              <span class="text-[#B71C1C]" role="alert">Error: {error}</span>
+            {:else}
+              <span class="opacity-80">2 to 10 letters or digits</span>
+            {/if}
+          </div>
+          <PlayfulButton
+            enabled={!isSavingNickname}
+            extraClasses="w-fit self-end"
+            on:click={saveNickname}
+            size="small"
+          >
+            Save
+          </PlayfulButton>
         </div>
-        <PlayfulButton
-          enabled={!isSavingNickname}
-          extraClasses="w-fit self-end"
-          on:click={saveNickname}
-          size="small"
-        >
-          Save
-        </PlayfulButton>
       </div>
-    </div>
-  </FloatingWindow>
+    </FloatingWindow>
+  {/if}
 </div>
