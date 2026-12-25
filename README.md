@@ -163,6 +163,10 @@ together.
      The deploy writes them to `.env.prod`, with `PUBLIC_DEBUG=false` and
      `PUBLIC_USE_EMULATORS=false`, and builds with it, as `npm run deploy:prod` does.
 
+3. For Google sign-in, in the Google Cloud console (Google Auth Platform, Clients, the project's web
+   client), the "Authorized redirect URIs" need `https://[address]/__/auth/handler` for each address
+   in `src/lib/live_site.ts`: the live app signs in with Google on its own address.
+
 A deploy with a missing setting fails with a message naming it.
 
 ### Roll back

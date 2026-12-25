@@ -2,6 +2,7 @@ import type { FirebaseOptions } from "firebase/app"
 
 import { env } from "$env/dynamic/public"
 import { apiBaseURL } from "$lib/api_url"
+import { signInDomain } from "$lib/live_site"
 
 /** The app's settings, from the PUBLIC_ environment variables (see example.env). */
 export interface AppConfig {
@@ -63,5 +64,6 @@ function firebaseOptions(name: PublicName): FirebaseOptions {
       throw new Error(`${name} is missing "${key}".`)
     }
   }
-  return options
+  const authDomain: string = signInDomain(location.origin, options.authDomain as string)
+  return { ...options, authDomain }
 }

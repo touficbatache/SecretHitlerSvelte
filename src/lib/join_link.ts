@@ -1,3 +1,5 @@
+import { FIREBASE_ORIGIN, SHARED_ORIGIN } from "$lib/live_site"
+
 /** A game code. It can start with 0, or contain it anywhere. */
 const GAME_CODE: RegExp = /^\d{6}$/
 
@@ -9,10 +11,6 @@ export function isGameCode(code: string): boolean {
 export function joinPath(code: string): string {
   return `/join/${code}`
 }
-
-/** Firebase's own address of the live app, and the one to share instead: it opens the same app. */
-const FIREBASE_ORIGIN: string = "https://secret-hitler-test-app.web.app"
-const SHARED_ORIGIN: string = "https://secrethitler.batache.com"
 
 /** The link to send to other players. Anywhere else, on a developer's machine, it stays there. */
 export function joinLink(origin: string, code: string): string {
