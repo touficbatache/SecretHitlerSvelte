@@ -258,8 +258,8 @@
       class:md:justify-evenly={$gameData?.isOwner}
       class:md:justify-center={!$gameData?.isOwner}
     >
-      <div class="flex items-center gap-4">
-        <span class="text-2xl md:text-3xl">Game code</span>
+      <div class="flex flex-wrap justify-center items-center gap-x-4 gap-y-2">
+        <span class="text-2xl whitespace-nowrap">Game code</span>
         <PlayfulIconButton
           colors={{
             background: "#2c2c2c",
