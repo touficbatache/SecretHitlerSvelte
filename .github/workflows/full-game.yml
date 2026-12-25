@@ -1,0 +1,97 @@
+name: Full games
+
+# Plays full games with one browser per player, against the real game API. The API lives in its own
+# repository, so both are needed: this workflow can be called from either one. It isn't part of
+# ci.yml, where a slow game would hold back the next deploy: a run on master waits for the one before.
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_call:
+    inputs:
+      server-ref:
+        description: The branch, tag or commit of SecretHitlerFirebase to play against
+        type: string
+        default: master
+  # By hand, from the Actions tab: to try a branch of the API, or to see how stable the games are
+  workflow_dispatch:
+    inputs:
+      server-ref:
+        description: The branch, tag or commit of SecretHitlerFirebase to play against
+        type: string
+        default: master
+
+# A new push to a pull request cancels the games of the previous one. Other runs never wait.
+concurrency:
+  group: full-game-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  full-game:
+    name: One browser per player
+    # Playwright 1.56 can't install Chromium on Ubuntu 26.04, which ubuntu-latest now is
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: SecretHitlerSvelte
+    steps:
+      # Side by side, where `npm run test:full` looks for the API. Without a ref, this is the commit
+      # being tested in this repository's own CI, and master when another repository calls
+      - uses: actions/checkout@v4
+        with:
+          repository: touficbatache/SecretHitlerSvelte
+          path: SecretHitlerSvelte
+
+      - uses: actions/checkout@v4
+        with:
+          repository: touficbatache/SecretHitlerFirebase
+          ref: ${{ inputs.server-ref || 'master' }}
+          path: SecretHitlerFirebase
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            SecretHitlerSvelte/package-lock.json
+            SecretHitlerFirebase/functions/package-lock.json
+
+      # The database emulator runs on Java
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install the Firebase CLI
+        run: npm install --global firebase-tools@13.35.1
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-13.35.1
+
+      - name: Build the API
+        working-directory: SecretHitlerFirebase/functions
+        run: npm ci && npm run build
+
+      - run: npm ci
+
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Full games
+        run: npm run test:full
+
+      # A screenshot of every player's page when a game failed
+      - name: Upload the screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: full-game-results
+          path: SecretHitlerSvelte/test-results/
+          if-no-files-found: ignore
+          retention-days: 7

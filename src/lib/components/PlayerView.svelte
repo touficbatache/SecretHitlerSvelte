@@ -46,6 +46,7 @@
 <div
   class="flex flex-col items-center cursor-default"
   class:opacity-30={player?.isDummy || player?.isExecuted}
+  data-executed={player?.isExecuted || undefined}
   role="button"
   tabindex="0"
   on:click
