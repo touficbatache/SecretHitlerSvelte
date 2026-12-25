@@ -31,6 +31,7 @@ test("a phone account has a nickname, a number and no email", () => {
   expect(userFromAccount(account({ displayName: "alice", phoneNumber: "+15550000001" }))).toEqual({
     uid: "uid",
     name: "alice",
+    googleName: undefined,
     phoneNumber: "+15550000001",
     email: undefined,
     emailVerified: false,
@@ -49,7 +50,11 @@ test("an account with an email says whether it is verified, and every way to sig
 
 test("the name of a Google account isn't a nickname", () => {
   const google: Record<string, string> = { "google.com": "Alice Smith" }
-  expect(userFromAccount(account({ displayName: "Alice Smith" }, google)).name).toBeUndefined()
+  const newcomer: ReturnType<typeof userFromAccount> = userFromAccount(
+    account({ displayName: "Alice Smith" }, google),
+  )
+  expect(newcomer.name).toBeUndefined()
+  expect(newcomer.googleName).toBe("Alice Smith")
   expect(userFromAccount(account({ displayName: "alice" }, google)).name).toBe("alice")
   expect(userFromAccount(account({ displayName: null }, google)).name).toBeUndefined()
 })

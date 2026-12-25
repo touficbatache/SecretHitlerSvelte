@@ -48,6 +48,31 @@ export interface GameInfo {
   archived?: boolean
 }
 
+/** The games of one of two accounts to merge. */
+export interface AccountGames {
+  games: number
+  /** Those that stop the merge. */
+  unfinishedGames: number
+}
+
+/** What merging two accounts would do. "This" account is the signed-in one. */
+export interface MergePreview {
+  /** With a shared game, the player can only choose which account to keep. */
+  outcome: "merge" | "sharedGame" | "unfinishedGame"
+  sharedGames: number
+  thisAccount: AccountGames
+  otherAccount: AccountGames
+  /** With an unfinished game: when it won't stop the merge any more, if nobody plays it. */
+  availableAt?: number
+}
+
+export interface MergePreviewApiResponse extends ApiResponse {
+  success: MergePreview | undefined
+}
+
+/** Both accounts put together, or only one of them: the other one is then deleted. */
+export type AccountsToKeep = "both" | "this" | "other"
+
 /**
  * Where the API is. The player's ID token isn't kept here: every request asks Firebase for the
  * current one (see callApi), so a token that expired during a long game is never sent.
@@ -65,21 +90,31 @@ export function init(url: string) {
  * @param baseURL where the API is, for the page loads that run before init()
  * @throws if no answer arrives: no network, a timeout, or a login that can't be renewed
  */
-async function callApi(endpoint: string, body?: string, baseURL: string | undefined = apiURL) {
+async function callApi(
+  endpoint: string,
+  body?: string,
+  baseURL: string | undefined = apiURL,
+  getToken: typeof idToken = idToken,
+) {
   if (baseURL === undefined) {
     throw new Error(`API call to ${endpoint} before init(): pass the API's URL.`)
   }
 
-  return await authorizedPost(new URL(endpoint, baseURL).toString(), body, { getToken: idToken })
+  return await authorizedPost(new URL(endpoint, baseURL).toString(), body, { getToken })
 }
 
 /**
  * Calls an endpoint and reads its answer. Never throws: no answer is a NETWORK error, so a caller
  * that shows a spinner or disables a button always gets to undo it.
  */
-async function request(endpoint: string, body?: string, baseURL?: string): Promise<ApiResponse> {
+async function request(
+  endpoint: string,
+  body?: string,
+  baseURL?: string,
+  getToken?: typeof idToken,
+): Promise<ApiResponse> {
   try {
-    const res: Response = await callApi(endpoint, body, baseURL)
+    const res: Response = await callApi(endpoint, body, baseURL, getToken)
     if (!res.ok) {
       return { success: undefined, error: await readApiError(res) }
     }
@@ -219,16 +254,40 @@ export async function leaveGame(): Promise<void> {
   await invalidateAll()
 }
 
+/** @param otherToken an ID token of the other account, from a sign-in of the last few minutes */
+export async function previewMerge(otherToken: string): Promise<MergePreviewApiResponse> {
+  return logged(await request("previewMerge", JSON.stringify({ otherToken })))
+}
+
 /**
- * Finishes a merge of two accounts that stopped before this account had the other one's email.
- * Called after every email added, as the app can't know. Changes nothing without such a merge.
+ * Merges the other account into the signed-in one, or deletes one of them. If it fails, sending the
+ * same request again finishes it.
  *
- * @returns whether the account's email is verified. False too when the server didn't answer: the
- * player then verifies it with a link, like any other.
+ * @param mayBeDeleted whether an earlier try may have deleted the signed-in account. Asking
+ * Firebase to renew its login would then sign the player out, so a refusal comes back as it is.
  */
-export async function finishMerge(): Promise<boolean> {
+export async function mergeAccounts(
+  otherToken: string,
+  keep: AccountsToKeep,
+  mayBeDeleted: boolean,
+): Promise<ApiResponse> {
+  const getToken: typeof idToken = async (forceRefresh) =>
+    mayBeDeleted && forceRefresh ? undefined : idToken(forceRefresh)
+  return logged(
+    await request("mergeAccounts", JSON.stringify({ otherToken, keep }), undefined, getToken),
+  )
+}
+
+/**
+ * Finishes a merge of two accounts that stopped before this account had the other one's email, or
+ * before that email was marked as verified. Changes nothing without such a merge, which the app
+ * can't always know about.
+ *
+ * @returns whether the account's email is verified, or undefined if the server couldn't tell.
+ */
+export async function finishMerge(): Promise<boolean | undefined> {
   const response: ApiResponse = logged(await request("finishMerge", "{}"))
-  return response.success?.emailVerified === true
+  return response.success?.emailVerified
 }
 
 /** @param baseURL where the API is: this is called by a page load, which may run before init() */

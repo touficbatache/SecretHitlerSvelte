@@ -132,6 +132,8 @@ test("a forgotten password can be replaced, and nobody learns which emails have 
   expect((await fetch(`${link}&newPassword=another-password`)).ok).toBe(true)
   await field(page, "Password").fill("another-password")
   await playfulButton(page, "Sign in").click()
+  // See merge.spec.ts for the other answer
+  await playfulButton(page, "Yes, it's mine").click()
   await expect(page.locator("#nickname")).toHaveValue("gina")
   await page.context().close()
 })

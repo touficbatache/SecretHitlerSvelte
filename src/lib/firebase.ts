@@ -4,6 +4,7 @@ import {
   connectAuthEmulator,
   EmailAuthProvider,
   getAuth,
+  GoogleAuthProvider,
   linkWithCredential,
   onIdTokenChanged,
   sendEmailVerification,
@@ -173,18 +174,24 @@ export async function addEmail(email: string, password: string): Promise<void> {
 }
 
 /**
- * Takes the email and its password off the account, which must have another way to sign in. Can be
- * called again if it failed halfway.
+ * Takes the email and its password off an account, which must have a phone number to sign in with.
+ * Can be called again if it failed halfway.
  *
+ * @param user the signed-in player's account, unless another one is given
+ * @returns whether the account has no email any more. One that also opens with Google keeps its
+ * email, so nothing is changed then.
  * @throws Firebase's error, see auth_errors.ts
  */
-export async function removeEmail(): Promise<void> {
-  const user: FirebaseUser = signedInAccount()
-  if (user.providerData.some(({ providerId }) => providerId === EmailAuthProvider.PROVIDER_ID)) {
+export async function removeEmail(user: FirebaseUser = signedInAccount()): Promise<boolean> {
+  const hasMethod: (id: string) => boolean = (id) =>
+    user.providerData.some(({ providerId }) => providerId === id)
+  if (hasMethod(GoogleAuthProvider.PROVIDER_ID)) return false
+  if (hasMethod(EmailAuthProvider.PROVIDER_ID)) {
     await unlink(user, EmailAuthProvider.PROVIDER_ID)
   }
   // Without this, the account still shows its old email
   await user.reload()
+  return user.email === null
 }
 
 /** @throws Firebase's error, see auth_errors.ts */

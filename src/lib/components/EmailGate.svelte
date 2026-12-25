@@ -1,14 +1,16 @@
 <script lang="ts">
-  import { createEventDispatcher, type EventDispatcher } from "svelte"
+  import { createEventDispatcher, type EventDispatcher, onMount } from "svelte"
 
   import { goto, invalidateAll } from "$app/navigation"
-  import { gameBeingPlayed, hasVerifiedEmail } from "$lib/account"
+  import { gameBeingPlayed, hasPhoneToConfirm, hasVerifiedEmail, isSameEmail } from "$lib/account"
   import * as ApiClient from "$lib/api_client"
   import type { GameInfo, GameInfoApiResponse, GameplayApiResponse } from "$lib/api_client"
   import { authErrorCode, signInErrorText } from "$lib/auth_errors"
   import { DARK_BUTTON } from "$lib/buttons"
   import { serverNow } from "$lib/clock"
   import AccountScreen from "$lib/components/AccountScreen.svelte"
+  import MergeAccounts, { type EmailToAdd } from "$lib/components/MergeAccounts.svelte"
+  import PhoneQuestion from "$lib/components/PhoneQuestion.svelte"
   import PhoneSignIn from "$lib/components/PhoneSignIn.svelte"
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
   import PlayfulTextField from "$lib/components/PlayfulTextField.svelte"
@@ -22,7 +24,15 @@
     signedInUserId,
     signOut,
   } from "$lib/firebase"
-  import { readLinkSentTo, rememberLinkSentTo, rememberVerifyingEmail } from "$lib/local_session"
+  import {
+    isVerifyingEmail,
+    readLinkSentTo,
+    readPasswordResetEmail,
+    rememberLinkSentTo,
+    rememberPasswordReset,
+    rememberVerifyingEmail,
+  } from "$lib/local_session"
+  import { setSignOutReason } from "$lib/sign_out_reason"
   import { createTimers, type Timers } from "$lib/timers"
   import type { User } from "$lib/user"
 
@@ -42,13 +52,26 @@
   const MIN_PASSWORD_LENGTH: number = 6
   const RESEND_DELAY_S: number = 30
 
-  let step: "addEmail" | "verifyEmail" | "verified" | "inGame" | "confirm"
+  type Step =
+    | "phoneQuestion"
+    | "addEmail"
+    | "merge"
+    | "lastStep"
+    | "verifyEmail"
+    | "verified"
+    | "merged"
+    | "inGame"
+    | "confirm"
+
+  let step: Step
   let error: string = ""
   let isBusy: boolean = false
 
   /** What the player types, kept from one step to the other. */
   let typedEmail: string = ""
   let password: string = ""
+  /** The one that the other account had, if it is the one to add. */
+  let otherPassword: string | undefined
 
   /** The email the account has. */
   let accountEmail: string = ""
@@ -57,23 +80,45 @@
   let canSendLink: boolean = true
 
   /** The change of the email that waits for an answer or a code, and the step that asked for it. */
-  let pending: { change: () => Promise<void>; from: typeof step } | undefined
+  let pending: { change: () => Promise<void>; from: Step } | undefined
   /** The game that a change of the email could interrupt. */
   let currentGame: GameInfo | undefined
   let gameCheck: "needed" | "failed" | "skipped" = "needed"
 
-  followAccount(user)
+  /** How many times the merge screens were opened: each time starts afresh. */
+  let mergeCount: number = 0
+  let mustSignInAgain: boolean = false
+  /** What was kept, once this account was merged with the one that had the email. */
+  let merged: EmailToAdd["merged"]
+  let wasSomeoneElses: boolean = false
+  /** The server hasn't said yet whether a merge already verified the email (see finishMerge). */
+  let mayBeMerged: boolean = false
+
+  if (hasPhoneToConfirm(user, readPasswordResetEmail())) {
+    step = "phoneQuestion"
+  } else {
+    followAccount(user)
+  }
+  // The app may have been closed before the end of a merge, on this device or another one
+  onMount(() => {
+    if (step === "verifyEmail") finishEarlierMerge()
+  })
 
   /** Goes to the step this account is at. */
   function followAccount(account: User) {
     error = ""
     if (account.email === undefined) {
+      rememberVerifyingEmail(false)
       step = "addEmail"
       return
     }
     accountEmail = account.email
     isLinkSent = readLinkSentTo() === accountEmail
-    step = hasVerifiedEmail(account) ? "verified" : "verifyEmail"
+    if (hasVerifiedEmail(account)) {
+      step = merged === "both" ? "merged" : "verified"
+    } else {
+      step = "verifyEmail"
+    }
     if (step === "verifyEmail") rememberVerifyingEmail(true)
   }
 
@@ -81,12 +126,14 @@
    * Adds or takes off the email, which may sign out the player's other devices. If they seem to be
    * in a game, they are asked first. If Firebase wants to be sure it's them, a code is sent to
    * their phone. Either way the change is then run again.
+   *
+   * @param from the step to go back to if it fails
    */
-  async function changeEmail(change: () => Promise<void>) {
+  async function changeEmail(change: () => Promise<void>, from: Step = step) {
     if (isBusy) return
     error = ""
     isBusy = true
-    pending = { change, from: step }
+    pending = { change, from }
     try {
       if (await canChangeNow()) await change()
     } catch (e) {
@@ -125,6 +172,8 @@
   }
 
   async function handleFailure(e: unknown) {
+    const wasMerging: boolean = step === "merge"
+    if (pending !== undefined) step = pending.from
     switch (authErrorCode(e)) {
       case "auth/requires-recent-login":
         if (user.phoneNumber !== "") {
@@ -133,12 +182,19 @@
         }
         break
       case "auth/email-already-in-use":
-        error = "This email already has an account. Use another one."
+        // Maybe this very account, if it was added in another tab
+        if (isSameEmail((await currentUser())?.email, typedEmail)) {
+          await completeEmail().catch((e) => (error = signInErrorText(e)))
+          return
+        }
+        mustSignInAgain = wasMerging
+        merged = undefined
+        mergeCount++
+        step = "merge"
         return
       case "auth/provider-already-linked":
         // Added in another tab, or by a first try whose end was lost
-        await refreshAccount().then(followAccount, (e) => (error = signInErrorText(e)))
-        if (step === "verifyEmail" && !isLinkSent) await sendLink()
+        await completeEmail().catch((e) => (error = signInErrorText(e)))
         return
     }
     error = signInErrorText(e)
@@ -154,20 +210,76 @@
     }
   }
 
-  async function addTypedEmail() {
+  /** @param mergedThen what was kept, if adding the email shows that the accounts were merged */
+  async function addTypedEmail(mergedThen: EmailToAdd["merged"] = merged) {
     await addEmail(typedEmail.trim(), password)
-    if (await ApiClient.finishMerge()) {
-      followAccount(await refreshAccount())
-      return
+    merged = mergedThen
+    await completeEmail()
+  }
+
+  /** The account has the email. It needs a link, unless a merge has already verified it. */
+  async function completeEmail() {
+    // With the email comes this account's phone number, which is theirs
+    rememberPasswordReset(undefined)
+    await finishMerge()
+    followAccount(await refreshAccount())
+    if (step === "verifyEmail" && !isLinkSent) await sendLink()
+  }
+
+  async function finishMerge() {
+    mayBeMerged = (await ApiClient.finishMerge()) === undefined
+  }
+
+  function finishEarlierMerge() {
+    mayBeMerged = true
+    handleReturn()
+  }
+
+  /** The merge screens are done: the other account shouldn't have the email any more. */
+  function addFreedEmail({ detail }: CustomEvent<EmailToAdd>) {
+    password = detail.password
+    if (detail.isOtherPassword) otherPassword = detail.password
+    merged = detail.isUnsure ? undefined : detail.merged
+    wasSomeoneElses = detail.wasSomeoneElses === true
+    // They were asked before the merge
+    gameCheck = "skipped"
+    changeEmail(() => addTypedEmail(detail.merged), merged !== undefined ? "lastStep" : "addEmail")
+  }
+
+  async function confirmPhone() {
+    rememberPasswordReset(undefined)
+    if (hasVerifiedEmail(user) && !isVerifyingEmail()) {
+      await finish()
+    } else {
+      followAccount(user)
+      if (step === "verifyEmail") finishEarlierMerge()
     }
-    const account: User | undefined = await currentUser()
-    if (account === undefined) return
-    followAccount(account)
-    await sendLink()
+  }
+
+  /** The signed-in account is someone else's. It keeps its phone number, and the email is free. */
+  async function leaveAccount() {
+    error = ""
+    isBusy = true
+    try {
+      if (await removeEmail()) {
+        rememberPasswordReset(undefined)
+        setSignOutReason(
+          "Someone added your email to their account by mistake. We took it off. Now sign in with your phone number, then add your email.",
+        )
+        await signOut()
+        return
+      }
+      error = "Couldn't take your email off that account."
+    } catch (e) {
+      console.error(e)
+      error = signInErrorText(e)
+    }
+    isBusy = false
   }
 
   async function takeOffEmail() {
-    await removeEmail()
+    if (!(await removeEmail())) throw new Error("The account still has its email")
+    wasSomeoneElses = false
     rememberVerifyingEmail(false)
     // Often a typo: easier to correct than to type again
     typedEmail = accountEmail
@@ -191,7 +303,8 @@
 
   /** Moves on if the link was opened, or if the email was added or taken off elsewhere. */
   async function checkEmail() {
-    const from: typeof step = step
+    const from: Step = step
+    if (step === "verifyEmail" && mayBeMerged) await finishMerge()
     const account: User = await refreshAccount()
     // The player may have done something else meanwhile
     if (step !== from || (step === "addEmail" && isBusy)) return
@@ -301,6 +414,13 @@
             Open the link sent to <b>{accountEmail}</b>. If you didn't get one, tap "Send again".
           {/if}
         </p>
+        {#if merged === "both"}
+          <p>Your games are together now.</p>
+        {:else if wasSomeoneElses}
+          <p>
+            Someone added your email to their account by mistake. We took it off. It's yours now.
+          </p>
+        {/if}
         <p>Check your spam folder too.</p>
         <p role="status">
           {#if !canSendLink && isLinkSent}
@@ -371,6 +491,54 @@
       </div>
     </svelte:fragment>
   </AccountScreen>
+{:else if step === "phoneQuestion"}
+  <PhoneQuestion
+    {error}
+    {isBusy}
+    on:no={leaveAccount}
+    on:yes={confirmPhone}
+    phoneNumber={user.phoneNumber}
+  >
+    <TextButton disabled={isBusy} on:click={signOut}>Sign out</TextButton>
+  </PhoneQuestion>
+{:else if step === "merge"}
+  {#key mergeCount}
+    <MergeAccounts
+      email={typedEmail.trim()}
+      {mustSignInAgain}
+      on:add={addFreedEmail}
+      on:cancel={() => (step = "addEmail")}
+      typedPassword={password}
+      {user}
+    />
+  {/key}
+{:else if step === "lastStep"}
+  <AccountScreen {error} title="One last step">
+    <p class="text-center [overflow-wrap:anywhere]">
+      {merged === "both" ? "Your games are together." : "The other account is deleted."}
+      Now add <b>{typedEmail.trim()}</b> to this account.
+    </p>
+
+    <svelte:fragment slot="buttons">
+      <PlayfulButton
+        enabled={!isBusy}
+        extraClasses="w-full"
+        on:click={() => changeEmail(addTypedEmail)}
+        type="submit"
+      >
+        {isBusy ? "Adding..." : "Try again"}
+      </PlayfulButton>
+      <TextButton
+        disabled={isBusy}
+        on:click={() => {
+          error = ""
+          step = "addEmail"
+        }}
+      >
+        Use another email
+      </TextButton>
+    </svelte:fragment>
+  </AccountScreen>
 {:else if step === "inGame"}
   <AccountScreen {error} title="You're in a game">
     <p class="text-center">
@@ -405,9 +573,16 @@
     </PlayfulButton>
   </PhoneSignIn>
 {:else}
-  <AccountScreen title="Email verified">
+  <AccountScreen title={step === "merged" ? "Your accounts are merged" : "Email verified"}>
     <p class="text-center [overflow-wrap:anywhere]">
-      From now on, sign in with <b>{accountEmail}</b>.
+      {#if step === "merged"}
+        You can now sign in with <b>{accountEmail}</b> and
+        {password === otherPassword ? "the other account's password" : "the password you chose"}.
+      {:else if merged === "this" && password === otherPassword}
+        From now on, sign in with <b>{accountEmail}</b> and the other account's password.
+      {:else}
+        From now on, sign in with <b>{accountEmail}</b>.
+      {/if}
     </p>
 
     <svelte:fragment slot="buttons">

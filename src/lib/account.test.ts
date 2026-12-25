@@ -1,6 +1,13 @@
 import { expect, test } from "@playwright/test"
 
-import { gameBeingPlayed, hasVerifiedEmail, isReadyToPlay, RECENT_GAME_MS } from "$lib/account"
+import {
+  gameBeingPlayed,
+  hasPhoneToConfirm,
+  hasVerifiedEmail,
+  isReadyToPlay,
+  isSameEmail,
+  RECENT_GAME_MS,
+} from "$lib/account"
 import type { GameInfo } from "$lib/api_client"
 import type { User } from "$lib/user"
 
@@ -10,6 +17,7 @@ const MINUTE_MS: number = 60_000
 const PLAYER: User = {
   uid: "uid",
   name: "alice",
+  googleName: undefined,
   phoneNumber: "+15550000001",
   email: "alice@example.com",
   emailVerified: true,
@@ -40,6 +48,21 @@ test("a player also needs a nickname to play", () => {
   expect(isReadyToPlay({ ...PLAYER, name: undefined })).toBe(false)
   expect(isReadyToPlay({ ...PLAYER, emailVerified: false })).toBe(false)
   expect(isReadyToPlay(undefined)).toBe(false)
+})
+
+test("the phone number is only in doubt after a new password for the account's email", () => {
+  expect(hasPhoneToConfirm(PLAYER, "Alice@Example.com ")).toBe(true)
+  expect(hasPhoneToConfirm(PLAYER, "bob@example.com")).toBe(false)
+  expect(hasPhoneToConfirm(PLAYER, undefined)).toBe(false)
+  expect(hasPhoneToConfirm({ ...PLAYER, phoneNumber: "" }, "alice@example.com")).toBe(false)
+  expect(hasPhoneToConfirm({ ...PLAYER, email: undefined }, "alice@example.com")).toBe(false)
+  expect(hasPhoneToConfirm(undefined, "alice@example.com")).toBe(false)
+})
+
+test("an email is the same whatever its case", () => {
+  expect(isSameEmail("a@example.com", " A@Example.com")).toBe(true)
+  expect(isSameEmail("a@example.com", "b@example.com")).toBe(false)
+  expect(isSameEmail(undefined, "")).toBe(false)
 })
 
 test("the game being played is the last one that started", () => {

@@ -9,9 +9,11 @@ import {
   readGameCode,
   readKeptNickname,
   readLinkSentTo,
+  readPasswordResetEmail,
   readRememberedSettings,
   rememberInstallHintDismissed,
   rememberLinkSentTo,
+  rememberPasswordReset,
   rememberVerifyingEmail,
   startLocalSession,
   writeGameCode,
@@ -118,6 +120,16 @@ test("a kept nickname survives a sign-out, but not another player's sign-in", ()
   keepNickname("bob", "bob")
   forgetKeptNickname()
   expect(readKeptNickname("bob")).toBeUndefined()
+})
+
+test("the email of a password reset outlives the sign-out and the sign-in around it", () => {
+  globalThis.localStorage = fakeStorage()
+  rememberPasswordReset("a@example.com")
+  clearLocalSession()
+  startLocalSession("alice")
+  expect(readPasswordResetEmail()).toBe("a@example.com")
+  rememberPasswordReset(undefined)
+  expect(readPasswordResetEmail()).toBeUndefined()
 })
 
 test("the install hint stays dismissed, also after signing out", () => {

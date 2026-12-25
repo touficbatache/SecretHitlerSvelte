@@ -32,7 +32,7 @@
     <form class="w-full md:flex-1 flex flex-col gap-4 px-10" novalidate on:submit|preventDefault>
       {#key title}
         <h1
-          class="text-xl text-center text-on-background text-opacity-70 outline-none"
+          class="text-xl text-center text-on-background text-opacity-70 outline-none [overflow-wrap:anywhere]"
           tabindex="-1"
           use:takeFocus
         >
