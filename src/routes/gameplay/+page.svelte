@@ -139,6 +139,11 @@
     isMinimized = false
   }
 
+  /** The player is choosing again, so "Try again" would send what they no longer want. */
+  function forgetFailedMove() {
+    failedMove = undefined
+  }
+
   function getGameWinningTeam(hasGameEnded: boolean): PlayerMembership | undefined {
     if (!hasGameEnded || $gameData?.subStatus === undefined) return
 
@@ -216,6 +221,7 @@
     <PresidentPolicyChooseView
       currentSession={$gameData?.currentSession}
       on:click={({ detail }) => play({ type: "discard", policy: detail })}
+      on:turn={forgetFailedMove}
       on:minimize={minimize}
       open={$gameData?.subStatus === "legislativeSession_presidentDiscardingPolicy"}
       players={$gameData?.players}
@@ -226,6 +232,7 @@
       boardFascistPolicyCount={$gameData?.policies.board?.fascist}
       currentSession={$gameData?.currentSession}
       on:click={({ detail }) => play({ type: "discard", policy: detail })}
+      on:turn={forgetFailedMove}
       on:veto={() => play({ type: "proposeVeto" })}
       on:minimize={minimize}
       open={$gameData?.subStatus === "legislativeSession_chancellorDiscardingPolicy"}

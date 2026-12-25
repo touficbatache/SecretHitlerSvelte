@@ -26,7 +26,7 @@
     >
       {#if allowMinimize}
         <SimpleButton
-          classes="absolute left-10 top-4"
+          classes="absolute left-10 top-4 z-10"
           icon="fa:window-restore"
           mobileIconOnly={true}
           on:click={() => dispatch("minimize")}
