@@ -15,13 +15,15 @@
 </script>
 
 {#if open}
+  <!-- On phones, a window higher than the screen scrolls. It is centered by its margins: with
+    items-center, its top would be out of reach. -->
   <div
-    class="absolute inset-0 z-max flex justify-center items-center"
+    class="absolute inset-0 z-max flex justify-center md:items-center max-md:overflow-y-auto"
     transition:fade={{ duration: 300, easing: quartOut }}
   >
-    <div class="-z-10 absolute inset-0 bg-black bg-opacity-60" />
+    <div class="-z-10 absolute max-md:fixed inset-0 bg-black bg-opacity-60" />
     <div
-      class="relative {classes}"
+      class="relative max-md:my-auto {classes}"
       use:clickOutside={allowDismiss ? { callback: () => (open = false) } : undefined}
     >
       {#if allowMinimize}
