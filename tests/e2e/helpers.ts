@@ -214,6 +214,10 @@ export async function setGamesForSelf(games: unknown[]): Promise<void> {
 /** The board in words (see boardText), which the page only has for screen readers. */
 export const board: (page: Page) => Locator = (page) => page.locator("[data-rev]")
 
+export async function setPublicGames(games: unknown[]): Promise<void> {
+  await fetch(`${FAKE_API}/__publicGames`, { method: "POST", body: JSON.stringify(games) })
+}
+
 export const reconnectBanner: (page: Page) => Locator = (page) =>
   page.getByRole("status").filter({ hasText: "to reconnect" })
 

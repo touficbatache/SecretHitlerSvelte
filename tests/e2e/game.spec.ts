@@ -1000,7 +1000,8 @@ test("the waiting room recovers when the server can't be reached", async () => {
 
 test("creating a game that fails says so and offers to try again", async () => {
   await alice.evaluate(() => localStorage.removeItem("gameCode"))
-  await failApi("newGame", 500)
+  // Slow enough to see the page trying again
+  await failApi("newGame", 500, undefined, { delayMs: 1000 })
   await alice.goto("/createGame")
   await expect(alice.getByRole("alert")).toHaveText(/^Couldn't create the game: \S/)
   await expect(alice.getByText("Creating game...")).toHaveCount(0)

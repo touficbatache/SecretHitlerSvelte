@@ -1,9 +1,11 @@
 import { type Browser, expect, type Locator, type Page, test } from "@playwright/test"
 
+import { NEW_GAME_CODE } from "./fake-api"
 import {
   ALICE,
   apiCalls,
   BOB,
+  createUsers,
   db,
   enterGame,
   failApi,
@@ -13,6 +15,7 @@ import {
   pinBoxes,
   resetApi,
   setGamesForSelf,
+  setPublicGames,
   signIn,
   sleep,
   type TestUser,
@@ -71,6 +74,42 @@ const aGame: (code: string) => Record<string, unknown> = (code) => ({
 async function shownCode(page: Page): Promise<string> {
   const digits: string[] = await page.locator("td span.bg-button-500:visible").allInnerTexts()
   return digits.map((digit) => digit.trim()).join("")
+}
+
+/** How many calls an endpoint got since the last reset. */
+async function callsTo(endpoint: string): Promise<number> {
+  return (await apiCalls()).filter((call) => call.endpoint === endpoint).length
+}
+
+/** The request that saves a player's nickname in their Firebase account. */
+const SAVE_PROFILE: RegExp = /accounts:update/
+
+/** Marks the open page: the mark is gone if the page reloads. */
+async function setMarker(page: Page): Promise<void> {
+  await page.evaluate(() => ((window as unknown as { marker: boolean }).marker = true))
+}
+
+async function hasMarker(page: Page): Promise<boolean> {
+  return page.evaluate(() => (window as unknown as { marker?: boolean }).marker === true)
+}
+
+/** Counts the navigations from now on: each one writes to the browser's history. */
+async function countNavigations(page: Page): Promise<() => Promise<number>> {
+  await page.evaluate(() => {
+    const counter: { navigations: number } = window as unknown as { navigations: number }
+    counter.navigations = 0
+    for (const method of ["pushState", "replaceState"] as const) {
+      const write: History["pushState"] = history[method].bind(history)
+      history[method] = (...args) => {
+        counter.navigations++
+        write(...args)
+      }
+    }
+  })
+  return () =>
+    page.evaluate(
+      () => (window as unknown as { navigations: number | undefined }).navigations ?? -1,
+    )
 }
 
 test("the app reaches the API although PUBLIC_API_URL is typed without its final slash", async () => {
@@ -284,9 +323,161 @@ test("a player without a nickname is asked for one on /createGame, and no game i
   const newcomer: Page = await playerPage(browser, NEWCOMER)
   await newcomer.goto("/createGame")
   await newcomer.getByText("Choose a nickname").waitFor()
-  // The page waits a second before it creates the game
-  await sleep(2500)
+  // Long enough for a call to arrive
+  await sleep(1500)
   expect((await apiCalls()).filter((call) => call.endpoint === "newGame")).toEqual([])
   await expect(newcomer.getByText("Creating game...")).toHaveCount(0)
   await newcomer.context().close()
+})
+
+test("a newcomer who saves a nickname on /createGame gets one game, and can retry a failed save", async ({
+  browser,
+}) => {
+  const user: TestUser = { uid: "newcomer-create-uid", phoneNumber: "+15550000011" }
+  await createUsers([user])
+  const game: Record<string, unknown> = gameInProgress({
+    ownerId: user.uid,
+    players: [{ id: user.uid, name: "dana" }],
+    connected: { [user.uid]: false },
+    status: "waiting",
+    subStatus: null,
+    currentSession: null,
+    startedAt: null,
+  })
+  await db("PUT", `ongoingGames/${NEW_GAME_CODE}`, game)
+  const newcomer: Page = await playerPage(browser, user)
+  await newcomer.goto("/createGame")
+  const nickname: Locator = newcomer.getByLabel("Your nickname")
+  await nickname.fill("Dana")
+  await expect(nickname).toHaveValue("dana")
+
+  // No connection: the field comes back with what was typed, and no game is created
+  await newcomer.route(SAVE_PROFILE, (route) => route.abort())
+  await playfulButton(newcomer, "Save").click()
+  await expect(newcomer.getByText("Error: Couldn't save your nickname.")).toBeVisible()
+  await expect(nickname).toBeEnabled()
+  await expect(nickname).toHaveValue("dana")
+  expect(await callsTo("newGame")).toBe(0)
+
+  // Gone if the page reloads
+  await setMarker(newcomer)
+  await newcomer.unroute(SAVE_PROFILE)
+  await playfulButton(newcomer, "Save").click()
+  await newcomer.waitForURL("**/waitingRoom")
+  await expect(newcomer.getByText("Choose a nickname")).toHaveCount(0)
+  // Long enough for a second call to arrive
+  await sleep(1500)
+  expect(await callsTo("newGame")).toBe(1)
+  expect(new URL(newcomer.url()).pathname).toBe("/waitingRoom")
+  expect(await hasMarker(newcomer)).toBe(true)
+  await newcomer.context().close()
+})
+
+test("the home page shows the nickname chosen in the newcomers' window, and unlocks its field when a save fails", async ({
+  browser,
+}) => {
+  const user: TestUser = { uid: "newcomer-home-uid", phoneNumber: "+15550000012" }
+  await createUsers([user])
+  const page: Page = await playerPage(browser, user)
+  const newcomersWindow: Locator = phaseWindow(page, "Choose a nickname")
+  await newcomersWindow.getByLabel("Your nickname").fill("erin")
+  await playfulButton(newcomersWindow, "Save").click()
+  await expect(newcomersWindow).toHaveCount(0)
+  const nickname: Locator = page.getByLabel("Your nickname")
+  await expect(nickname).toHaveValue("erin")
+
+  const save: Locator = page.getByRole("button", { name: "Save nickname" })
+  await nickname.fill("frank")
+  await page.route(SAVE_PROFILE, (route) => route.abort())
+  await save.click()
+  await expect(page.getByRole("alert")).toHaveText(/^Error: Couldn't save your nickname/)
+  await expect(nickname).toBeEnabled()
+  await expect(nickname).toHaveValue("frank")
+
+  await page.unroute(SAVE_PROFILE)
+  await save.click()
+  await expect(page.getByRole("alert")).toHaveCount(0)
+  await expect(nickname).toBeEnabled()
+  await page.reload()
+  await expect(nickname).toHaveValue("frank")
+  await page.context().close()
+})
+
+test("opening /createGame during a game goes back to that game", async () => {
+  const code: string = "700036"
+  await db("PUT", `ongoingGames/${code}`, gameInProgress())
+  await enterGame(alice, code, "/createGame")
+  await alice.waitForURL("**/gameplay")
+  expect(await callsTo("newGame")).toBe(0)
+})
+
+test("Enter in the join form joins once, and doesn't open the page again", async () => {
+  await alice.evaluate(() => localStorage.removeItem("gameCode"))
+  await failApi("joinGame", 404, "GAME_NOT_FOUND")
+  await alice.goto("/joinGame")
+  await pinBoxes(alice).first().click()
+  await alice.keyboard.type("123456")
+  const navigations: () => Promise<number> = await countNavigations(alice)
+  await alice.keyboard.press("Enter")
+  await expect(alice.getByText(/^Error: /)).toBeVisible()
+  expect(await callsTo("joinGame")).toBe(1)
+  expect(await navigations()).toBe(0)
+})
+
+test("Enter in the login form asks for one code, and doesn't open the page again", async ({
+  browser,
+}) => {
+  const visitor: Page = await (await browser.newContext()).newPage()
+  let codesAsked: number = 0
+  visitor.on("request", (request) => {
+    if (request.method() === "POST" && request.url().includes("sendVerificationCode")) codesAsked++
+  })
+  await visitor.goto("/login")
+  const phoneNumber: Locator = visitor.locator('input[type="tel"]')
+  const send: Locator = visitor.getByRole("button", { name: "Send OTP" })
+
+  // A refused number leaves the button enabled, so the browser does submit the form
+  await phoneNumber.fill("123")
+  await expect(send).toBeEnabled()
+  const navigations: () => Promise<number> = await countNavigations(visitor)
+  await phoneNumber.press("Enter")
+  await expect(visitor.getByText("You must specify the country code")).toBeVisible()
+  expect(await navigations()).toBe(0)
+
+  await phoneNumber.fill(BOB.phoneNumber)
+  await expect(send).toBeEnabled()
+  await phoneNumber.press("Enter")
+  await pinBoxes(visitor).first().waitFor()
+  expect(codesAsked).toBe(1)
+  expect(await navigations()).toBe(0)
+  await visitor.context().close()
+})
+
+test("refreshing the public games shows a new one and keeps the typed code", async () => {
+  await alice.evaluate(() => localStorage.removeItem("gameCode"))
+  await alice.goto("/joinGame")
+  await expect(alice.getByText("Join & play (0)")).toBeVisible()
+  await pinBoxes(alice).first().click()
+  await alice.keyboard.type("123")
+  await setMarker(alice)
+
+  await setPublicGames([{ ...aGame("700037"), visibility: "public", status: "waiting" }])
+  await alice.getByRole("button", { name: "Refresh" }).first().click()
+  await expect(alice.getByText("Join & play (1)")).toBeVisible()
+  const typed: string[] = await pinBoxes(alice).evaluateAll((boxes) =>
+    boxes.map((box) => (box as HTMLInputElement).value),
+  )
+  expect(typed.join("")).toBe("123")
+  expect(await hasMarker(alice)).toBe(true)
+})
+
+test("an archived game can't be rejoined from Game history, nor its code copied", async () => {
+  await setGamesForSelf([{ ...aGame("700038"), archived: true }, aGame("700039")])
+  await alice.goto("/history")
+  const rows: Locator = alice.locator("tbody tr")
+  await expect(rows).toHaveCount(2)
+  await expect(rows.nth(1).getByRole("button", { name: "Rejoin" })).toBeVisible()
+  await expect(rows.nth(1).getByRole("button", { name: "Copy the code" })).toBeVisible()
+  // Neither the desktop layout nor the phone's, which are both in the page
+  await expect(rows.nth(0).locator("button")).toHaveCount(0)
 })

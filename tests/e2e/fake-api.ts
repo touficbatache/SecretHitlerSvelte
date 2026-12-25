@@ -15,6 +15,7 @@ import http, { type IncomingMessage, type Server, type ServerResponse } from "no
  *                  "delayMs"?: 500}: make an endpoint fail, every time or only the next `times`
  *                  calls, answering after `delayMs`
  *   POST /__games  body [...]: the games getGamesForSelf returns
+ *   POST /__publicGames  body [...]: the games getActivePublicGames returns
  */
 
 interface Call {
@@ -28,6 +29,9 @@ interface Call {
 
 /** Where the game's endpoints live: /api/newGame, /api/action... */
 const API_PATH: string = "api"
+
+/** The code of the game that newGame "creates". The game itself is up to the test. */
+export const NEW_GAME_CODE: string = "700050"
 
 function uidOf(req: IncomingMessage): string | undefined {
   try {
@@ -70,6 +74,7 @@ export function startFakeApi(port: number): Promise<() => Promise<void>> {
   let calls: Call[] = []
   let failures: Record<string, Failure> = {}
   let games: unknown[] = []
+  let publicGames: unknown[] = []
 
   const server: Server = http.createServer(async (req: IncomingMessage, res: ServerResponse) => {
     const path: string = new URL(req.url ?? "/", "http://localhost").pathname.replace(
@@ -85,6 +90,7 @@ export function startFakeApi(port: number): Promise<() => Promise<void>> {
         calls = []
         failures = {}
         games = []
+        publicGames = []
         return send(res, 200, {})
       case "__fail": {
         const { endpoint: failing, ...failure } = await readBody(req)
@@ -93,6 +99,9 @@ export function startFakeApi(port: number): Promise<() => Promise<void>> {
       }
       case "__games":
         games = await readBody(req)
+        return send(res, 200, {})
+      case "__publicGames":
+        publicGames = await readBody(req)
         return send(res, 200, {})
     }
 
@@ -124,8 +133,9 @@ export function startFakeApi(port: number): Promise<() => Promise<void>> {
       case "getGamesForSelf":
         return send(res, 200, games)
       case "getActivePublicGames":
-        // A list of games, like the real API
-        return send(res, 200, [])
+        return send(res, 200, publicGames)
+      case "newGame":
+        return send(res, 200, { code: NEW_GAME_CODE })
       case "action": {
         const action: { type?: string; targetId?: string } = (body.action ?? {}) as {
           type?: string

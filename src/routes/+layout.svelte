@@ -16,6 +16,7 @@
   import PlayfulTextField from "$lib/components/PlayfulTextField.svelte"
   import { listenForAuthChanges, rtdb, setUserName } from "$lib/firebase"
   import { type GameData, gameDataStore } from "$lib/game_data"
+  import { cleanNickname } from "$lib/nickname"
   import { trackPresence } from "$lib/presence"
   import { isGameRoute, routeForPhase } from "$lib/routing"
   import { createTransitionDriver, type TransitionDriver } from "$lib/transition_driver"
@@ -30,6 +31,30 @@
 
   let nickname: string = ""
   let error: string = ""
+  let isSavingNickname: boolean = false
+
+  async function saveNickname() {
+    if (nickname.length === 0) {
+      error = "Enter a nickname"
+      return
+    }
+    if (nickname.length < 3) {
+      error = "At least 3 characters"
+      return
+    }
+    error = ""
+    isSavingNickname = true
+    // Once it is saved, the window closes because the player has a name
+    if (!(await setUserName(nickname))) {
+      error = "Couldn't save your nickname. Try again."
+    }
+    isSavingNickname = false
+  }
+
+  // Another newcomer may sign in on this device: they start from an empty field
+  $: if (data.user === undefined) {
+    nickname = ""
+  }
 
   // Firebase was started by the layout's load (see +layout.ts)
   if (browser) {
@@ -124,13 +149,11 @@
         <div class="flex flex-col">
           <PlayfulTextField
             bind:value={nickname}
+            disabled={isSavingNickname}
             label="Your nickname"
             on:input={() => {
               error = ""
-              nickname = nickname
-                .toLowerCase()
-                .replace(/[^a-z]+/g, "")
-                .slice(0, 10)
+              nickname = cleanNickname(nickname)
             }}
             type="text"
           />
@@ -139,19 +162,10 @@
           </span>
         </div>
         <PlayfulButton
+          enabled={!isSavingNickname}
           extraClasses="w-fit self-end"
+          on:click={saveNickname}
           size="small"
-          on:click={() => {
-            if (nickname.trim().length === 0) {
-              error = "Enter a nickname"
-            } else if (nickname.trim().length < 3) {
-              error = "At least 3 characters"
-            } else if (nickname.trim().length > 10) {
-              error = "Character limit is 10"
-            } else {
-              setUserName(nickname)
-            }
-          }}
         >
           Save
         </PlayfulButton>

@@ -12,39 +12,48 @@
 
   const timers: Timers = createTimers()
 
-  // A player without a nickname is asked for one first (see +layout.svelte), and saving it
-  // reloads the page: a game can't be created for a player without a name
-  const hasNickname: boolean = $page.data.user?.name !== undefined
-
   /** Why the game couldn't be created, if it couldn't. */
   let failure: string | undefined
 
-  function createGame() {
-    failure = undefined
-    timers.setTimeout(async () => {
-      try {
-        const response: GameplayApiResponse = await ApiClient.newGame()
-        if (response.error !== undefined) {
-          failure = response.error.message
-        } else if (timers.isAlive()) {
-          await goto("/waitingRoom", { replaceState: true })
-        }
-      } catch (error) {
-        console.error(error)
-        failure = "Something went wrong"
-      }
-    }, 1000)
+  // A player without a nickname is asked for one first (see +layout.svelte): a game can't be
+  // created for a player without a name
+  $: hasNickname = $page.data.user?.name !== undefined
+
+  let isMounted: boolean = false
+  onMount(() => {
+    isMounted = true
+  })
+
+  // Starts as soon as the player has a name, once per visit: the page's data changes again when
+  // the game is created
+  let hasStarted: boolean = false
+  $: if (isMounted && hasNickname && !hasStarted) {
+    hasStarted = true
+    start()
   }
 
-  onMount(() => {
-    if (!hasNickname) return
-
+  function start() {
     if ($page.data.gameCode === undefined) {
       createGame()
     } else {
       goto("/reconnect", { replaceState: true })
     }
-  })
+  }
+
+  async function createGame() {
+    failure = undefined
+    try {
+      const response: GameplayApiResponse = await ApiClient.newGame()
+      if (response.error !== undefined) {
+        failure = response.error.message
+      } else if (timers.isAlive()) {
+        await goto("/waitingRoom", { replaceState: true })
+      }
+    } catch (error) {
+      console.error(error)
+      failure = "Something went wrong"
+    }
+  }
 </script>
 
 {#if failure !== undefined}

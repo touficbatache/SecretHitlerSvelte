@@ -10,16 +10,31 @@
   import SimpleIconButton from "$lib/components/SimpleIconButton.svelte"
   import TwoPaneView from "$lib/components/TwoPaneView.svelte"
   import { rtdb, setUserName, signOut } from "$lib/firebase"
+  import { cleanNickname } from "$lib/nickname"
   import { saveUserSetting } from "$lib/user_settings"
 
   let btnMenu: HTMLButtonElement
-  let inputName: string | undefined = $page.data.user?.name
+  let inputName: string | undefined
+  let nameError: string = ""
   let isUpdatingUserName: boolean = false
   let isMenuOpen: boolean = false
   let isModifyingStreamerMode: boolean = false
 
-  $: hasModifiedName = inputName !== $page.data.user?.name
-  $: if (!hasModifiedName) {
+  // The field starts from the saved name, and shows a new one when it's saved, here or in the
+  // window that asks newcomers for it (see +layout.svelte). It goes through a variable of its own
+  // so that the app's data reloading with the same name doesn't undo what the player is typing.
+  $: savedName = $page.data.user?.name
+  $: inputName = savedName
+
+  $: hasModifiedName = inputName !== savedName
+
+  async function saveName() {
+    if (inputName === undefined) return
+    nameError = ""
+    isUpdatingUserName = true
+    if (!(await setUserName(inputName))) {
+      nameError = "Couldn't save your nickname. Try again."
+    }
     isUpdatingUserName = false
   }
 
@@ -39,12 +54,6 @@
 
 <div class="relative w-full h-full">
   <div class="absolute right-0 flex items-start">
-    <!--    <PlayfulIconButton-->
-    <!--      extraClasses="w-10 h-[36px] m-4 aspect-square"-->
-    <!--      icon="fa:sign-out"-->
-    <!--      on:click={signOut}-->
-    <!--    />-->
-    <!--    <PlayfulIconButton extraClasses="w-10 h-[36px] m-4 aspect-square" icon="fa:bars" />-->
     {#if isMenuOpen}
       <div
         class="relative z-50 flex flex-col gap-4 mt-3.5 py-4 px-3 bg-neutral-800 shadow-frame rounded-lg"
@@ -97,18 +106,11 @@
       class="w-full h-full flex flex-col justify-end gap-16 md:justify-around md:gap-5 items-center px-10"
       slot="second"
     >
-      <!--      <div class="w-full flex flex-col bg-white bg-opacity-30 focus:bg-opacity-10 border-2 border-white border-opacity-50 focus:border-opacity-70 rounded-md px-4 py-2 transition duration-200 ease-material-deceleration">-->
-      <!--        <span>Your nickname</span>-->
-      <!--        <input-->
-      <!--          class="bg-transparent text-2xl font-bold outline-none"-->
-      <!--          value={$page.data.user?.name}-->
-      <!--        />-->
-      <!--      </div>-->
-
       <div class="w-full flex flex-col gap-0.5">
-        <span class="px-4">Your nickname</span>
+        <label class="px-4" for="nickname">Your nickname</label>
         <div class="relative w-full flex gap-3">
           <input
+            id="nickname"
             bind:value={inputName}
             class="z-20 w-full bg-[#5b5b5b] focus:bg-[#2c2c2c] disabled:bg-[#434343] border-2 border-opacity-50 focus:border-opacity-70 disabled:border-opacity-30 rounded-md text-2xl font-bold text-white text-opacity-70 focus:text-opacity-90 disabled:text-opacity-50 px-4 py-2 outline-none transition-all duration-200 ease-material-deceleration"
             class:mr-32={hasModifiedName && (inputName?.length ?? 0) > 0}
@@ -117,37 +119,35 @@
             class:border-red-500={inputName?.length === 0}
             disabled={isUpdatingUserName}
             on:input={() => {
-              inputName = (inputName ?? "")
-                .toLowerCase()
-                .replace(/[^a-z]+/g, "")
-                .slice(0, 10)
+              nameError = ""
+              inputName = cleanNickname(inputName ?? "")
             }}
           />
           <button
+            aria-label="Undo"
             class="z-10 absolute flex justify-center items-center w-[52px] h-[52px] aspect-square bg-[#5b5b5b] enabled:hover:bg-[#2c2c2c] disabled:bg-[#434343] border-2 border-white border-opacity-50 enabled:hover:border-opacity-70 disabled:border-opacity-30 text-white text-opacity-90 disabled:text-opacity-50 rounded-md transition-all duration-200 ease-material-deceleration"
             class:right-16={(inputName?.length ?? 0) > 0}
             class:right-0={inputName?.length === 0}
             disabled={isUpdatingUserName}
-            on:click={() => (inputName = $page.data.user?.name)}
+            on:click={() => {
+              nameError = ""
+              inputName = savedName
+            }}
           >
             <iconify-icon icon="fa:undo" />
           </button>
           <button
+            aria-label="Save nickname"
             class="absolute right-0 flex justify-center items-center w-[52px] h-[52px] aspect-square bg-white bg-opacity-30 enabled:hover:bg-opacity-10 disabled:bg-opacity-20 border-2 border-white border-opacity-50 enabled:hover:border-opacity-70 disabled:border-opacity-30 text-white text-opacity-90 disabled:text-opacity-50 rounded-md transition duration-200 ease-material-deceleration"
             disabled={inputName?.length === 0 || isUpdatingUserName}
-            on:click={() => {
-              if (inputName === undefined) return
-              setUserName(inputName)
-              isUpdatingUserName = true
-            }}
+            on:click={saveName}
           >
             <iconify-icon icon="fa:check" />
           </button>
-          <!--          <PlayfulIconButton-->
-          <!--            extraClasses="w-[48px] h-[48px] aspect-square"-->
-          <!--            icon="fa:check"-->
-          <!--          />-->
         </div>
+        {#if nameError.length > 0}
+          <span class="px-4 text-[#B71C1C]" role="alert">Error: {nameError}</span>
+        {/if}
       </div>
       <div class="w-full flex flex-col gap-5">
         <PlayfulButton extraClasses="w-full" on:click={() => goto("/createGame")}>
@@ -159,10 +159,4 @@
       </div>
     </div>
   </TwoPaneView>
-
-  <!--{#if $page.data.user?.name !== undefined}-->
-  <!--  <span class="absolute inset-x-0 bottom-0 text-center m-4">-->
-  <!--    Signed in as {$page.data.user?.name}-->
-  <!--  </span>-->
-  <!--{/if}-->
 </div>

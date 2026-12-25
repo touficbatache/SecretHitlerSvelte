@@ -5,16 +5,10 @@
   import { page } from "$app/stores"
   import ElevatedText from "$lib/components/ElevatedText.svelte"
   import PlayfulSpinner from "$lib/components/PlayfulSpinner.svelte"
-  import { createTimers, type Timers } from "$lib/timers"
-
-  const timers: Timers = createTimers()
 
   onMount(() => {
-    if ($page.data.gameCode === undefined) {
-      goto("/", { replaceState: true })
-    } else {
-      timers.setTimeout(() => goto("/waitingRoom", { replaceState: true }), 3000)
-    }
+    // From the waiting room, the layout moves the player on to the game's current page
+    goto($page.data.gameCode === undefined ? "/" : "/waitingRoom", { replaceState: true })
   })
 </script>
 
