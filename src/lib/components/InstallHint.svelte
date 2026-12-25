@@ -12,10 +12,10 @@
 </script>
 
 <!-- At the top, beside the home page's menu button: the bottom of the page can be under Safari's
-  own bar. -->
+  own bar. Not on a phone held sideways, where it would cover the page's fields. -->
 {#if isVisible}
   <div
-    class="absolute z-20 top-4 left-4 max-w-[calc(100%-5.75rem)] flex items-center gap-3 pl-3 pr-1.5 py-1.5 bg-neutral-800 shadow-frame rounded-lg text-sm"
+    class="[@media(orientation:landscape)_and_(max-height:500px)]:hidden absolute z-20 top-4 left-4 max-w-[calc(100%-5.75rem)] flex items-center gap-3 pl-3 pr-1.5 py-1.5 bg-neutral-800 shadow-frame rounded-lg text-sm"
   >
     <span class="flex-1">Tap Share, then “Add to Home Screen”, to play it like an app.</span>
     <SimpleIconButton aria-label="Hide this tip" icon="fa:times" on:click={dismiss} />
