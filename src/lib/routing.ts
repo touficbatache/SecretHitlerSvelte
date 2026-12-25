@@ -8,6 +8,14 @@ export function isGameRoute(routeId: string | null | undefined): boolean {
 }
 
 /**
+ * Whether a player without a nickname can be asked for one on this page. Not over a game they play
+ * or watch: the window can't be closed, and it would hide the game.
+ */
+export function canAskForNickname(routeId: string | null | undefined): boolean {
+  return !isGameRoute(routeId) && routeId !== "/watch/[code]"
+}
+
+/**
  * The game page matching the game's status, or undefined while the status isn't known yet
  * (still loading, or the game is being closed and the player is about to be sent home).
  */

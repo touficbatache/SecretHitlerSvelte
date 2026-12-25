@@ -13,8 +13,8 @@ import { connectDatabaseEmulator, getDatabase, type Database } from "firebase/da
 import { browser } from "$app/environment"
 import { invalidateAll } from "$app/navigation"
 import type { AppConfig } from "$lib/config"
-import { clearLocalSession } from "$lib/local_session"
-import type { User } from "$lib/user"
+import { clearLocalSession, startLocalSession } from "$lib/local_session"
+import { type User, userFromAccount } from "$lib/user"
 
 // The emulators listen on IPv4 only, and "localhost" may resolve to IPv6 first
 const EMULATOR_HOST: string = "127.0.0.1"
@@ -43,6 +43,10 @@ export function initializeFirebase(config: AppConfig): void {
       isTokenAutoRefreshEnabled: true,
     })
   }
+  // No real SMS or reCAPTCHA in debug mode, nor with the emulators (codes are read from them)
+  if (config.debugMode || config.useEmulators) {
+    getAuth(app).settings.appVerificationDisabledForTesting = true
+  }
   rtdb = getDatabase(app)
   if (config.useEmulators) {
     connectDatabaseEmulator(rtdb, EMULATOR_HOST, 9000)
@@ -57,12 +61,7 @@ export async function currentUser(): Promise<User | undefined> {
   const auth: ReturnType<typeof getAuth> = getAuth(app)
   await auth.authStateReady()
   const user: FirebaseUser | null = auth.currentUser
-  if (user === null) return undefined
-  return {
-    uid: user.uid,
-    name: user.displayName ?? undefined,
-    phoneNumber: user.phoneNumber ?? "",
-  }
+  return user === null ? undefined : userFromAccount(user)
 }
 
 /**
@@ -76,23 +75,26 @@ export async function idToken(forceRefresh: boolean = false): Promise<string | u
 
 /**
  * Reloads the app's data when the login changes: sign-in, sign-out, and the token renewed about
- * every hour. The reload reads the player again (see +layout.ts).
+ * every hour. The reload reads the player again (see +layout.ts). When a player signs out, or
+ * another account takes their place, what this browser remembers of them is forgotten first.
  *
  * Call it once the app is running: Firebase reports the current login right away, which the
  * layout's load already read, so that first report is skipped. Returns the unsubscribe function.
  */
 export function listenForAuthChanges(): () => void {
   let first: boolean = true
+  let uid: string | undefined
   return onIdTokenChanged(
     getAuth(app),
     async (user) => {
+      // Not when only the token is new: a tab that was asleep may renew the previous player's
+      if (user !== null && user.uid !== uid) startLocalSession(user.uid)
+      uid = user?.uid
       if (first) {
         first = false
         return
       }
-      if (user === null) {
-        clearLocalSession()
-      }
+      if (user === null) clearLocalSession()
       await invalidateAll()
     },
     (err) => console.error(err.message),

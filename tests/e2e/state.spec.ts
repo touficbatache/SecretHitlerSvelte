@@ -12,6 +12,7 @@ import { NEW_GAME_CODE } from "./fake-api"
 import {
   ALICE,
   apiCalls,
+  board,
   BOB,
   createUsers,
   db,
@@ -21,6 +22,7 @@ import {
   isConnected,
   NEWCOMER,
   pinBoxes,
+  playfulButton,
   requestSmsCode,
   resetApi,
   setGamesForSelf,
@@ -29,6 +31,7 @@ import {
   sleep,
   type TestUser,
   until,
+  updateUser,
 } from "./helpers"
 
 /*
@@ -56,10 +59,6 @@ test.beforeEach(async () => {
 /** The window over the board that shows `text`: the previous phase's may still be fading out. */
 const phaseWindow: (page: Page, text: string) => Locator = (page, text) =>
   page.locator(".z-max").filter({ hasText: text })
-
-/** A playful button: its label is drawn twice, so its name reads "Label Label". */
-const playfulButton: (within: Locator | Page, label: string) => Locator = (within, label) =>
-  within.getByRole("button", { name: new RegExp(`^${label}( ${label})?$`) })
 
 /** The moves of this kind sent to the API for a game. */
 async function powerTargets(code: string): Promise<unknown[]> {
@@ -460,6 +459,34 @@ test("a nickname can be typed in any language, also with a keyboard that puts ch
   await page.context().close()
 })
 
+test("a player whose nickname disappears during a game can still vote, and is asked for one at home", async ({
+  browser,
+}) => {
+  const user: TestUser = { uid: "nameless-uid", name: "vera", phoneNumber: "+15550000014" }
+  await createUsers([user])
+  const code: string = "700039"
+  const game: any = gameInProgress({
+    subStatus: "election_voting",
+    currentSession: { presidentId: "carol", chancellorId: "dave" },
+  })
+  game.players[1] = { ...game.players[1], id: user.uid, name: user.name }
+  await db("PUT", `ongoingGames/${code}`, game)
+  const page: Page = await playerPage(browser, user)
+  await updateUser(user, { deleteAttribute: ["DISPLAY_NAME"] })
+  const nicknameWindow: Locator = phaseWindow(page, "Choose a nickname")
+
+  await enterGame(page, code, "/gameplay")
+  await expect(board(page)).toHaveText(/^Liberal policies 0 of 5/)
+  await page.locator("button:has(.bg-card-ballot-ja)").click()
+  await playfulButton(page, "Vote").click()
+  await until(async () => (await callsTo("action")) === 1, "the vote")
+  await expect(nicknameWindow).toHaveCount(0)
+
+  await page.goto("/")
+  await expect(nicknameWindow).toBeVisible()
+  await page.context().close()
+})
+
 test("wide nicknames don't cover each other on a phone", async ({ browser }) => {
   const names: string[] = [
     "wwwwwwwwww",
@@ -562,7 +589,7 @@ test("Enter in the login form asks for one code, and doesn't open the page again
 test("a wrong sign-in code says so, and the right one then signs in", async ({ browser }) => {
   const visitor: Page = await (await browser.newContext()).newPage()
   const code: string = await requestSmsCode(visitor, BOB)
-  const signInButton: Locator = visitor.getByRole("button", { name: "Sign in" })
+  const signInButton: Locator = playfulButton(visitor, "Sign in")
   const lastDigit: string = code.slice(-1)
   await pinBoxes(visitor).first().click()
   await visitor.keyboard.type(code.slice(0, -1) + (lastDigit === "0" ? "1" : "0"))

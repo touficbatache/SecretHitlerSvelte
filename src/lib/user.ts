@@ -1,5 +1,37 @@
+import type { User as FirebaseUser } from "firebase/auth"
+
+/** A way to sign in to an account. An account can have several. */
+export type SignInMethod = "phone" | "password" | "google.com"
+
 export interface User {
   uid: string // abcdefghijklmnopqrstuvwxyz
+  /** The nickname the player chose, if they have chosen one. */
   name: string | undefined // "John Doe"
-  phoneNumber: string // "+xx xx xx xx xx"
+  phoneNumber: string // "+xx xx xx xx xx", or "" without one
+  email: string | undefined // "john@example.com"
+  emailVerified: boolean
+  signInMethods: SignInMethod[]
+}
+
+/** The player behind a Firebase account. */
+export function userFromAccount(
+  account: Pick<
+    FirebaseUser,
+    "uid" | "displayName" | "phoneNumber" | "email" | "emailVerified" | "providerData"
+  >,
+): User {
+  const googleName: string | null | undefined = account.providerData.find(
+    ({ providerId }) => providerId === "google.com",
+  )?.displayName
+  // Google gives new accounts the player's real name. They haven't chosen to show it in games.
+  const hasNickname: boolean = account.displayName !== googleName
+
+  return {
+    uid: account.uid,
+    name: hasNickname ? account.displayName ?? undefined : undefined,
+    phoneNumber: account.phoneNumber ?? "",
+    email: account.email ?? undefined,
+    emailVerified: account.emailVerified,
+    signInMethods: account.providerData.map(({ providerId }) => providerId as SignInMethod),
+  }
 }
