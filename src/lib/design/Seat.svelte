@@ -1,0 +1,55 @@
+<script lang="ts">
+  /** A player: their seal, what is on it, and their name. Choices.svelte has the players to pick. */
+  import badge from "$lib/design/art/badge-reconnecting.svg"
+  import cross from "$lib/design/art/cross.svg"
+  import laurel from "$lib/design/art/laurel.svg"
+  import unknown from "$lib/design/art/portrait-neutral.svg"
+  import Card from "$lib/design/Card.svelte"
+  import { type Character, CHARACTERS } from "$lib/design/characters"
+  import { fitName } from "$lib/design/fit_names"
+
+  export let name: string = ""
+  /** A blurred line instead of the name: in the intro, Hitler may see the fascists but not who they are. */
+  export let isNameHidden: boolean = false
+  /** Left out when this player may not know who it is: an unknown head. */
+  export let character: Character | undefined = undefined
+  export let colour: "cream" | "blue" | "red" | "grey" = "cream"
+  export let plate: "President" | "Chancellor" | "Last term" | undefined = undefined
+  /** Their vote: face down until everybody has voted. */
+  export let ballot: "back" | "ja" | "nein" | undefined = undefined
+  export let isReconnecting: boolean = false
+  export let isExecuted: boolean = false
+  /** This is the player who looks at the screen. */
+  export let isSelf: boolean = false
+  /** Nobody sits here yet. */
+  export let isEmpty: boolean = false
+  /** Width of the seal, in pixels. */
+  export let size: number = 54
+
+  const PLATES: Record<"President" | "Chancellor" | "Last term", string> = {
+    President: "gold",
+    Chancellor: "silver",
+    "Last term": "grey",
+  }
+</script>
+
+<div class="seat" style="--s: {size}px">
+  {#if isEmpty}
+    <span class="place" />
+  {:else}
+    <span class="coin {colour}" class:executed={isExecuted} style="--s: {size}px">
+      <img alt="" src={character === undefined ? unknown : CHARACTERS[character].portrait} />
+      {#if plate === "President"}<img alt="" class="laurel" src={laurel} />{/if}
+      {#if isExecuted}<img alt="Executed" class="cross" src={cross} />{/if}
+      {#if ballot !== undefined}<Card kind="ballot-{ballot}" width="calc(var(--s) * 0.46)" />{/if}
+      {#if isReconnecting}
+        <img alt="Reconnecting" class="lost" class:left={ballot !== undefined} src={badge} />
+      {/if}
+    </span>
+    {#if plate !== undefined}<span class="tag {PLATES[plate]}">{plate.toUpperCase()}</span>{/if}
+  {/if}
+  {#if isNameHidden}
+    <span aria-label="Hidden name" class="hidden-name" role="img" />
+  {:else if name !== ""}<span class="name ts" class:me={isSelf} use:fitName={name}>{name}</span
+    >{/if}
+</div>

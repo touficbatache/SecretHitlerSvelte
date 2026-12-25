@@ -3,6 +3,7 @@ import type { LayoutLoad } from "./$types"
 import { type AppConfig, readConfig } from "$lib/config"
 import { currentUser, initializeFirebase, rtdb } from "$lib/firebase"
 import { readGameCode } from "$lib/local_session"
+import { isStandalonePage } from "$lib/routing"
 import type { User } from "$lib/user"
 import { DEFAULT_SETTINGS, readUserSettings, type UserSettings } from "$lib/user_settings"
 
@@ -13,7 +14,10 @@ import { DEFAULT_SETTINGS, readUserSettings, type UserSettings } from "$lib/user
  */
 export const ssr: boolean = false
 
-export const load: LayoutLoad = async (): Promise<{
+export const load: LayoutLoad = async ({
+  route,
+  untrack,
+}): Promise<{
   apiURL: string
   debugMode: boolean
   gameCode?: string
@@ -22,6 +26,17 @@ export const load: LayoutLoad = async (): Promise<{
   useEmulators: boolean
   user?: User
 }> => {
+  // Untracked: otherwise every change of page would load the player and their settings again
+  if (untrack(() => isStandalonePage(route.id))) {
+    return {
+      apiURL: "",
+      debugMode: false,
+      settings: DEFAULT_SETTINGS,
+      streamerModeEnabled: DEFAULT_SETTINGS.streamerMode,
+      useEmulators: false,
+    }
+  }
+
   const config: AppConfig = readConfig()
   initializeFirebase(config)
   const user: User | undefined = await currentUser()

@@ -7,6 +7,11 @@ export function isGameRoute(routeId: string | null | undefined): boolean {
   return routeId != null && GAME_ROUTE_IDS.includes(routeId)
 }
 
+/** Whether a page needs neither an account nor the server: only the pieces of the new look. */
+export function isStandalonePage(routeId: string | null | undefined): boolean {
+  return routeId === "/design"
+}
+
 /**
  * Whether a player without a nickname can be asked for one on this page. Not over a game they play
  * or watch: the window can't be closed, and it would hide the game.

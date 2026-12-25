@@ -1,0 +1,201 @@
+/* Icons, the controls that need more than their frame, and the movements. Loaded after frames.css. */
+
+/* ---------- icons ---------- */
+/* The others are in base.css, with .i itself. Same grid and same line for all of them. */
+.new-look .i-account {
+  --i: url(art/icons/account.svg);
+}
+.new-look .i-back {
+  --i: url(art/icons/back.svg);
+}
+.new-look .i-check {
+  --i: url(art/icons/check.svg);
+}
+.new-look .i-help {
+  --i: url(art/icons/help.svg);
+}
+.new-look .i-hidden {
+  --i: url(art/icons/hidden.svg);
+}
+.new-look .i-hide-avatars {
+  --i: url(art/icons/hide-avatars.svg);
+}
+.new-look .i-install {
+  --i: url(art/icons/install.svg);
+}
+.new-look .i-play {
+  --i: url(art/icons/play.svg);
+}
+.new-look .i-public {
+  --i: url(art/icons/public.svg);
+}
+.new-look .i-refresh {
+  --i: url(art/icons/refresh.svg);
+}
+.new-look .i-reopen {
+  --i: url(art/icons/reopen.svg);
+}
+.new-look .i-skip-intro {
+  --i: url(art/icons/skip-intro.svg);
+}
+.new-look .i-undo {
+  --i: url(art/icons/undo.svg);
+}
+.new-look .i-warning {
+  --i: url(art/icons/warning.svg);
+}
+.new-look .i-watch {
+  --i: url(art/icons/watch.svg);
+}
+/* eight strokes, so eight steps a turn */
+.new-look .i-spinner {
+  --i: url(art/icons/spinner.svg);
+  animation: look-turn 1s steps(8) infinite;
+}
+@keyframes look-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+/* the wheel next to its text in a message, or above it on a page that waits */
+.new-look .waiting {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.new-look .waiting.large {
+  flex-direction: column;
+  gap: 16px;
+  font: var(--weight) 24px/1.15 var(--title-font);
+  text-align: center;
+}
+/* Google's own colours, which must not change: a picture, not an icon in the colour of the text */
+.new-look .google-logo {
+  --is: 25px;
+  display: inline-block;
+  flex: none;
+  width: var(--is);
+  height: var(--is);
+  background: url(art/google.svg) 50%/100% 100% no-repeat;
+}
+
+/* ---------- buttons ---------- */
+/* waiting for the server: less dark than a button that can't be used, with the wheel turning */
+.new-look .btn.busy:disabled {
+  filter: grayscale(0.25) brightness(0.8);
+}
+/* only an icon, as high as a small square one next to it */
+.new-look .btn.small.square {
+  width: 38px;
+  height: 38px;
+  min-height: 0;
+  padding: 0;
+}
+/* held down, as long as the code shows */
+.new-look .stamp.held {
+  --ink: var(--amber);
+  --in: #2c2415;
+}
+
+/* so that "Streamer mode" keeps its one line on a phone */
+.new-look .row > .i ~ .toggle {
+  margin-left: -6px;
+}
+/* "Streamer mode: off" and its switch on one line */
+.new-look .row.low > .i ~ .toggle {
+  margin-left: -11px;
+  transform: scale(0.84);
+  transform-origin: 100% 50%;
+}
+
+/* a line that only tells, for the players who can't change it */
+.new-look .row.told {
+  cursor: default;
+  filter: none;
+  transform: none;
+}
+.new-look .row.told.no > .i {
+  color: var(--mute);
+}
+
+/* ---------- text field ---------- */
+.new-look .field > .stamp,
+.new-look .field > .btn {
+  z-index: 1;
+  flex: none;
+  margin: -4px 11px 0 0;
+}
+.new-look .field > .stamp + .btn {
+  margin-left: 1px;
+}
+/* the field is dimmed as a whole */
+.new-look .field.off > :disabled {
+  filter: none;
+}
+/* longer than a name, and copied letter by letter: easier to check in the text font */
+.new-look .field input:is([type="email"], [type="password"]) {
+  font: var(--weight) 18px var(--text-font);
+}
+.new-look .field.wrong,
+.new-look .field.wrong:focus-within {
+  outline: 2px solid var(--red);
+  outline-offset: 1px;
+}
+.new-look .field ~ .hint {
+  margin: 9px 4px 0;
+  color: var(--mute);
+  font-size: 14px;
+  line-height: 1.35;
+}
+.new-look .field ~ .error {
+  margin: 10px 4px 0;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+/* ---------- movements ---------- */
+/* Windows, messages, countdowns, played policies, the token and the Hitler warning move in the files
+   of those pieces */
+
+/* A card with two faces: see TurningCard.svelte. moves.ts sends it from and to a pile */
+.new-look .turning {
+  position: relative;
+  flex: none;
+  width: max-content;
+  transform: perspective(900px) rotateY(0deg);
+  transform-style: preserve-3d;
+  transition: transform 0.42s cubic-bezier(0.3, 0, 0.2, 1);
+}
+.new-look .turning.closed {
+  transform: perspective(900px) rotateY(180deg);
+}
+.new-look .turning > span {
+  display: block;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+.new-look .turning > span + span {
+  position: absolute;
+  inset: 0;
+  transform: rotateY(180deg);
+}
+/* the lines of the intro, each after its own --wait */
+.new-look .appearing {
+  animation: look-appear 1s var(--wait, 0s) both;
+}
+@keyframes look-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* moves.ts checks this setting too */
+@media (prefers-reduced-motion: reduce) {
+  .new-look .i-spinner,
+  .new-look .appearing {
+    animation: none;
+  }
+  .new-look .turning {
+    transition: none;
+  }
+}

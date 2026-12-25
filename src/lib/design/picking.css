@@ -1,0 +1,397 @@
+/* The President picks a player: the thick seals, the labels on them, the main buttons, and the tall
+   bar at the bottom of the screen that holds them all. Loaded after frames.css and panels.css.
+
+   Choices.svelte and PickBar.svelte write the markup. Thick and light can be pressed, thin and dark
+   can't. */
+
+/* ---------- the seal: a thick paper disc ---------- */
+/* --s is its width, --t its thickness for a width of 118 */
+.new-look .seal {
+  --s: 69px;
+  --t: 14;
+  --disc: url(art/seals/raised.svg);
+  position: relative;
+  z-index: 0;
+  display: block;
+  flex: none;
+  width: var(--s);
+  height: calc(var(--s) + var(--s) * var(--t) / 118);
+  /* the outline of the disc with its thickness: shadow, glow, grain and focus ring follow it */
+  --hull: 50% / calc(100% * 59 / (118 + var(--t)));
+  border-radius: var(--hull);
+}
+.new-look .seal::before,
+.new-look .seal::after {
+  content: "";
+  position: absolute;
+  border-radius: var(--hull);
+}
+/* the shadow, 1px inside so that no gap shows */
+.new-look .seal::before {
+  z-index: -2;
+  inset: 1px;
+  box-shadow: var(--glow, 0 0 0 0 rgba(0, 0, 0, 0)), 0 5px 8px 1px rgba(0, 0, 0, 0.45),
+    0 1.5px 2.6px 1px rgba(0, 0, 0, 0.45);
+}
+/* the disc with its paper grain */
+.new-look .seal::after {
+  z-index: -1;
+  inset: 0;
+  background: var(--grain-soft), var(--disc) 0 0/100% 100% no-repeat;
+}
+.new-look .seal > img {
+  position: absolute;
+  left: 11.1%;
+  top: calc(var(--s) * 0.111);
+  width: calc(var(--s) * 0.778);
+  height: calc(var(--s) * 0.778);
+  border-radius: 50%;
+  object-fit: cover;
+}
+.new-look .seal.flat {
+  --t: 3;
+  --disc: url(art/seals/flat.svg);
+}
+.new-look .seal.picked {
+  --disc: url(art/seals/picked.svg);
+  --glow: 0 0 7px 3px rgba(255, 214, 120, 0.95), 0 0 26px 11px rgba(255, 190, 70, 0.5);
+}
+.new-look .seal.blocked {
+  --t: 3;
+  --disc: url(art/seals/blocked.svg);
+}
+.new-look .seal.blocked > img:not(.lost) {
+  filter: brightness(0.42) saturate(0.5);
+}
+.new-look .seal > .lost {
+  left: auto;
+  right: -5%;
+  top: -5%;
+  width: 40%;
+  height: auto;
+  border-radius: 0;
+}
+
+/* a role you know, yours or a teammate's: the colour of the team around the portrait */
+.new-look .seal.known-red > img:first-child {
+  box-shadow: 0 0 0 calc(var(--s) * 0.036) #d9361f;
+}
+.new-look .seal.known-blue > img:first-child {
+  box-shadow: 0 0 0 calc(var(--s) * 0.036) #1c9fb8;
+}
+
+/* ---------- two more labels ---------- */
+.new-look .tag.target {
+  --fr: url(art/frames/target-tag.svg);
+  --d: 2.5px;
+  --face: #c9301a;
+  --in: #c9301a;
+  --at: 8px;
+  --mid: 5.2px;
+  --ink: #fff4d8;
+  height: 20px;
+}
+.new-look .tag.dead {
+  --in: transparent;
+  --d: 2.5px;
+  --ink: #fbe6d0;
+  --line1: #28080a;
+  --line2: #330a0c;
+  height: 19px;
+  border-image: none;
+  border-radius: 3px;
+  background: #6d1410;
+  box-shadow: inset 0 0.7px 0 #93352c, 0 1.5px 0 var(--line1), 0 2px 0 var(--line2),
+    0 3px 0 var(--line1), 0 8px 8px rgba(0, 0, 0, 0.5), 0 4.5px 2.6px rgba(0, 0, 0, 0.5);
+}
+.new-look .tag.dead::after {
+  content: "";
+  position: absolute;
+  inset: 2.5px;
+  border: 0.8px solid #a34c3d;
+  border-radius: 2px;
+}
+/* darker on the red bar */
+.new-look .red > .choices .tag.dead {
+  --line1: #140304;
+  --line2: #1c0506;
+  background: #3d0b0a;
+}
+
+/* ---------- the main button: light green, or red to execute ---------- */
+.new-look .btn.mint,
+.new-look .btn.scarlet {
+  --d: 7px;
+  --at: 8px;
+}
+.new-look .btn.mint {
+  --fr: url(art/frames/mint.svg);
+  --face: #68cda8;
+  --in: #68cda8;
+  --ink: #15231d;
+}
+.new-look .btn.scarlet {
+  --fr: url(art/frames/scarlet.svg);
+  --face: #dd3a21;
+  --in: #dd3a21;
+  --ink: #fff4d8;
+  text-shadow: 0 1px 1px rgba(60, 0, 0, 0.9), 0 2px 5px rgba(60, 0, 0, 0.7);
+}
+/* A thin grey sheet until it can be used. It lies on the same table as the thick button, so lower */
+.new-look .btn.mint:disabled,
+.new-look .btn.scarlet:disabled {
+  --fr: url(art/frames/grey.svg);
+  --face: #8f8c81;
+  --in: #8f8c81;
+  --d: 2px;
+  --ink: #514f47;
+  top: 5px;
+  filter: none;
+  text-shadow: none;
+  cursor: not-allowed;
+}
+
+/* ---------- the bar ---------- */
+/* Its lengths follow --W and --H, the width and height of the screen: --g goes from 0 (553 high) to
+   1px (780 or more). To draw a smaller screen inside a page, set --screen-w and --screen-h around it. */
+.new-look .picking {
+  --W: var(--screen-w, min(100vw, 480px));
+  --H: var(--screen-h, 100vh);
+  --home: env(safe-area-inset-bottom, 0px);
+  --g: clamp(0px, (max(var(--H), 540px) - 553px) * 0.00441, 1px);
+  --s: min((var(--W) - 14px) / 5 - 7px, 63px + (max(var(--H), 540px) - 553px) * 0.022, 75px);
+  --name-line: calc(16px + 2 * var(--g));
+  --row: calc(var(--s) + 12px + 4 * var(--g) + var(--name-line));
+  /* how far down the seal its label hangs */
+  --hang: calc(var(--s) * 1.1186 - 20.3px);
+  width: var(--W);
+  padding: 0 7px calc(14.6px + 14.5 * var(--g) + max(0px, var(--home) - 20px));
+}
+@supports (height: 100dvh) {
+  .new-look .picking {
+    --H: var(--screen-h, 100dvh);
+  }
+}
+.new-look .picking.waits {
+  padding-bottom: calc(14px + 8 * var(--g) + max(0px, var(--home) - 10px));
+}
+
+.new-look .picking > header {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  box-sizing: border-box;
+  height: calc(68px + 28 * var(--g));
+  padding: calc(16px + 9 * var(--g)) 8px 0;
+}
+.new-look .picking.waits > header {
+  height: calc(80px + 30 * var(--g));
+}
+.new-look .picking > header > .stamp {
+  width: calc(44px + 2 * var(--g));
+  height: calc(44px + 2 * var(--g));
+}
+.new-look .picking > header > div {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
+.new-look .picking h2 {
+  width: max-content;
+  max-width: 100%;
+  margin: 0 auto;
+  font-size: min(22px + 5 * var(--g), (var(--W) - 130px) * 0.112);
+  line-height: calc(23px + 4 * var(--g));
+  white-space: nowrap;
+  color: var(--amber);
+}
+.new-look .picking .question {
+  margin: calc(3px + 4 * var(--g)) 0 0;
+  font-size: min(14.5px + 2.5 * var(--g), (var(--W) - 130px) * 0.069);
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.new-look .picking.waits .question {
+  padding: 0 8px;
+  font-size: min(14px + 2 * var(--g), (var(--W) - 130px) * 0.067);
+  line-height: 1.2;
+  white-space: normal;
+  text-wrap: balance;
+}
+/* a move that failed: the message takes the place of the question */
+.new-look .picking .failure {
+  margin: calc(4 * var(--g)) 0 0;
+  font-size: min(11.5px + 2.5 * var(--g), (var(--W) - 130px) * 0.0605);
+  line-height: 1.1;
+  text-wrap: balance;
+  color: var(--amber);
+}
+.new-look .picking > .btn {
+  width: min(100% - 26px, 273.6px + 76.4 * var(--g));
+  min-height: calc(49.6px + 13.9 * var(--g));
+  margin: calc(8px + 7 * var(--g)) auto 0;
+  padding: 0 14px;
+  font-size: calc(27px + 6 * var(--g));
+}
+
+/* ---------- the players: at most five in a row, the last row in the middle ---------- */
+.new-look .choices {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: calc(5px + 6 * var(--g)) 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.new-look .choice {
+  position: relative;
+  display: grid;
+  grid-template: calc(var(--row) - var(--name-line)) var(--name-line) / 100%;
+  flex: 0 0 20%;
+  justify-items: center;
+  box-sizing: border-box;
+  min-width: 0;
+  height: var(--row);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+.new-look .choice > .seal {
+  --s: inherit;
+  grid-area: 1/1;
+}
+/* --wt: width of the label for a screen 1px wide. Two labels side by side never touch, and no word
+   is under 8px on the narrowest phone */
+.new-look .choice > .tag {
+  --wt: 0.165;
+  --ft: 0.0256;
+  grid-area: 1/1;
+  justify-self: center;
+  z-index: 1;
+  width: calc(var(--W) * var(--wt));
+  min-width: 0;
+  margin-top: var(--hang);
+  padding: 0;
+  font-size: min(var(--W) * var(--ft), 10.6px);
+  letter-spacing: 0;
+}
+.new-look .choice > .tag.silver {
+  --wt: 0.156;
+  --ft: 0.0262;
+}
+.new-look .choice > .tag.gold {
+  --wt: 0.176;
+  --ft: 0.0262;
+}
+.new-look .choice > .tag.target {
+  --mid: 4px;
+  --wt: 0.168;
+  --ft: 0.0262;
+}
+/* CHANCELLOR and INVESTIGATED */
+.new-look .choice > .tag.long {
+  --wt: 0.197;
+  --ft: 0.0252;
+}
+.new-look .choice > .tag.grey.long {
+  --wt: 0.205;
+  --ft: 0.0246;
+}
+/* fit_names.ts makes a long one smaller, or puts it on two lines */
+.new-look .choice > .name {
+  grid-area: 2/1;
+  align-self: start;
+  max-width: none;
+  overflow-wrap: normal;
+  white-space: nowrap;
+  font-size: clamp(10.5px, 5.2px + var(--W) * 0.0165, 12px);
+  line-height: var(--name-line);
+}
+.new-look .choice > .name.two {
+  margin-top: -2px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  line-height: 1.05;
+}
+.new-look .choice[aria-checked="true"] > .name {
+  color: var(--amber);
+}
+.new-look .choice.no > .name {
+  color: #bdb8a8;
+}
+.new-look .blue > .choices > .no > .name {
+  color: #b4c3c6;
+}
+.new-look .red > .choices > .no > .name {
+  color: #dcb8b0;
+}
+/* you, while somebody else picks */
+.new-look .choices > .choice > .name.me {
+  color: #1b1b18;
+}
+/* a thin disc lies a little lower than a thick one */
+.new-look .choice > :is(.flat, .blocked) {
+  margin-top: calc(var(--s) * 0.054);
+}
+
+.new-look button.choice {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.new-look button.choice.no {
+  cursor: not-allowed;
+}
+.new-look button.choice > .seal {
+  transition: transform 0.16s;
+}
+.new-look button.choice[aria-checked="true"] > .seal {
+  transform: translateY(-3px);
+}
+.new-look button.choice:not(.no):active > .seal {
+  transform: translateY(3px);
+}
+/* the gold ring of the other buttons, with a dark line on both sides, so that it shows on the golden glow too */
+.new-look button.choice:focus-visible {
+  outline: 2px solid transparent;
+}
+.new-look button.choice:focus-visible > .seal::after,
+.new-look .seal.focused::after {
+  box-shadow: 0 0 0 2px #10100c, 0 0 0 5px var(--focus), 0 0 0 6.5px #10100c;
+}
+.new-look .seal.focused {
+  outline: none;
+}
+/* whole pixels: words keep their place in their label, and Safari cuts the frames cleanly */
+@supports (width: round(1px, 1px)) {
+  .new-look .picking {
+    --s: round(
+      min((var(--W) - 14px) / 5 - 7px, 63px + (max(var(--H), 540px) - 553px) * 0.022, 75px),
+      1px
+    );
+    --name-line: round(16px + 2 * var(--g), 1px);
+    --row: calc(var(--s) + round(12px + 4 * var(--g), 1px) + var(--name-line));
+    --hang: round(var(--s) * 1.1186 - 20.3px, 1px);
+  }
+  .new-look .choice > .tag {
+    width: round(var(--W) * var(--wt), 1px);
+  }
+}
+/* read by screen readers only */
+.new-look .said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .new-look button.choice > .seal {
+    transition: none;
+  }
+}
