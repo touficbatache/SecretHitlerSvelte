@@ -28,6 +28,7 @@
     verifyEmailWithGoogle,
   } from "$lib/firebase"
   import { createGameCheck, type GameCheck } from "$lib/game_check"
+  import { currentDevice, isInsideAnotherApp, isWindowSilent } from "$lib/install"
   import {
     isVerifyingEmail,
     readLinkSentTo,
@@ -308,7 +309,9 @@
       const code: string | undefined = authErrorCode(e)
       // Not the whole error, which can hold what Google says of the player
       console.error(`Verifying with Google failed: ${code ?? e}`)
-      if (code === "auth/credential-already-in-use") {
+      if (await removeUnfinishedGoogle(code)) {
+        text = otherGoogleText
+      } else if (code === "auth/credential-already-in-use") {
         text =
           "This Google account already has its own Secret Hitler account. Open the link we sent instead."
       } else {
@@ -319,6 +322,27 @@
       if (googleWindow === ownWindow) googleWindow = undefined
     }
     if (step === "verifyEmail" && !isBusy && googleWindow === undefined) error = text
+  }
+
+  /**
+   * An earlier try can have stopped once Google was added, before it was taken off again. It would
+   * then open this account for good, with the wrong email.
+   *
+   * @returns whether that was so
+   */
+  async function removeUnfinishedGoogle(code: string | undefined): Promise<boolean> {
+    if (code !== "auth/credential-already-in-use" && code !== "auth/provider-already-linked") {
+      return false
+    }
+    try {
+      const account: User = await refreshAccount()
+      if (account.emailVerified || !account.signInMethods.includes("google.com")) return false
+      await removeGoogle()
+      return true
+    } catch (e) {
+      console.error(`Taking Google off failed: ${authErrorCode(e) ?? "unknown error"}`)
+      return false
+    }
   }
 
   $: otherGoogleText = `That Google account uses another email. Choose ${accountEmail}, or open the link we sent.`
@@ -372,7 +396,8 @@
     if (document.visibilityState !== "visible") return
     if (step !== "addEmail" && step !== "verifyEmail") return
     // Closing the Google window comes back here too, but verifyWithGoogle goes on by itself
-    if (isBusy || isCheckingReturn || googleWindow !== undefined) return
+    if (isBusy || isCheckingReturn) return
+    if (googleWindow !== undefined && !isWindowSilent(currentDevice())) return
     isCheckingReturn = true
     // The button is there to try again, and says what went wrong
     await checkEmail().catch(console.error)
@@ -483,9 +508,12 @@
         >
           I've verified my email
         </PlayfulButton>
-        <GoogleButton colors={DARK_BUTTON} enabled={!isBusy} on:click={verifyWithGoogle}>
-          Verify with Google
-        </GoogleButton>
+        <!-- Google refuses to sign anyone in inside a chat app -->
+        {#if !isInsideAnotherApp(currentDevice())}
+          <GoogleButton colors={DARK_BUTTON} enabled={!isBusy} on:click={verifyWithGoogle}>
+            Verify with Google
+          </GoogleButton>
+        {/if}
         <PlayfulButton
           colors={DARK_BUTTON}
           enabled={canSendLink && !isBusy}

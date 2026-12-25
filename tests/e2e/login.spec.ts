@@ -113,7 +113,7 @@ test("a new Google player who opened a join link chooses a nickname, then joins"
   const code: string = "700401"
   const page: Page = await newPage(browser)
   await page.goto(`/join/${code}`)
-  await page.waitForURL("**/login?next=*")
+  await expect(page).toHaveURL(/\/login\?next=/)
   await useNewGoogleAccount(await openGoogle(page), email, "norareal")
 
   // Google's word is enough for the email
@@ -277,6 +277,26 @@ test("a closed or refused Google sign-in says so, and can be tried again", async
   await page.context().close()
 })
 
+test("after a lost connection, the next try with Google starts afresh", async ({ browser }) => {
+  const page: Page = await newPage(browser)
+  await page.goto("/login?next=/join/700406")
+  const email: string = newEmail("nora")
+  await page.route("**/accounts:signInWithIdp*", (route: Route) => route.abort(), { times: 1 })
+  await useNewGoogleAccount(await openGoogle(page), email)
+  await expect(page.getByRole("alert")).toHaveText(
+    "Error: Couldn't connect. Check your connection.",
+  )
+
+  // Firebase would go on failing until the page is loaded again
+  const reload: Promise<unknown> = page.waitForEvent("load")
+  await playfulButton(page, "Continue with Google").click()
+  await reload
+  expect(new URL(page.url()).searchParams.get("next")).toBe("/join/700406")
+  await useNewGoogleAccount(await openGoogle(page), email)
+  await page.getByText("Choose a nickname").waitFor()
+  await page.context().close()
+})
+
 test("a blocked Google window becomes a page, where the app can come back from it", async ({
   browser,
 }) => {
@@ -360,6 +380,14 @@ test("the browser of a chat app gets the link to open elsewhere, and the other w
   const origin: string = new URL(page.url()).origin
   await expect(page.locator("body")).toHaveAttribute("data-copied", `${origin}/join/${code}`)
   await expect(playfulButton(page, "Copy the link")).toBeVisible()
+
+  // Google can't verify an email there either
+  await openCreateAccount(page)
+  await typeAccount(page, newEmail("cleo"))
+  await playfulButton(page, "Create account").click()
+  await screen(page, "Verify your email").waitFor()
+  await expect(playfulButton(page, "I've verified my email")).toBeVisible()
+  await expect(playfulButton(page, "Verify with Google")).toHaveCount(0)
   await page.context().close()
 })
 

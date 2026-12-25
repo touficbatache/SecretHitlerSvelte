@@ -399,6 +399,28 @@ test("another Google account doesn't verify the email, and isn't added", async (
   await page.context().close()
 })
 
+test("a wrong Google account left by a lost connection is taken off by the next try", async ({
+  browser,
+}) => {
+  const user: TestUser = await createPhoneUser("uma")
+  const page: Page = await (await browser.newContext()).newPage()
+  await signIn(page, user)
+  await typeEmail(page, emailOf(user))
+  await screen(page, "Verify your email").waitFor()
+
+  await page.route("**/accounts:update*", (route: Route) => route.abort(), { times: 1 })
+  await useNewGoogleAccount(await openGoogle(page, "Verify with Google"), googleOf(user))
+  await expect(page.getByRole("alert")).toHaveText(
+    "Error: Couldn't connect. Check your connection.",
+  )
+  expect(await providersOf(user)).toEqual(["google.com", "password", "phone"])
+
+  await chooseGoogleAccount(await openGoogle(page, "Verify with Google"), googleOf(user))
+  await expect(page.getByRole("alert")).toContainText("That Google account uses another email.")
+  expect(await providersOf(user)).toEqual(["password", "phone"])
+  await page.context().close()
+})
+
 test("a wrong address noticed after its verification can be changed at once", async ({
   browser,
 }) => {

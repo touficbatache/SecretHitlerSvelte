@@ -46,6 +46,14 @@ export function isInsideAnotherApp(device: Device): boolean {
   )
 }
 
+/**
+ * Whether the app never hears that a Google window was closed: nothing may wait for it then. That
+ * is so in the app installed on an iPhone.
+ */
+export function isWindowSilent(device: Device): boolean {
+  return device.isInstalled && isAppleMobile(device)
+}
+
 /** Whether to tell this player how to add the app to their Home Screen. */
 export function needsInstallHint(device: Device, isDismissed: boolean): boolean {
   if (device.isInstalled || isDismissed) return false
