@@ -3,7 +3,6 @@
 
   export let cards: string[] | undefined
   export let center: boolean = false
-  export let debug: boolean = false
   export let expanded: boolean = false
   export let interactive: boolean = false
   export let selectable: boolean = false
@@ -70,21 +69,18 @@
     class:expanded={isContainerExpanded}
     class:justify-center={center}
     class:justify-end={!center}
-    class:debug
   >
     {#each cards as card, index}
       <li
         class="hitbox"
         class:reveal={isContainerExpanded && revealedElementIndex === index}
         style:z-index={cards.length - index}
-        class:debug
       >
         <div
           class="card flipped {card}"
           style:z-index={cards.length - index}
           class:noshadow={!shadow}
         >
-          <!--          style:transform={index === 1 ? "rotateX(0deg) rotateY(309deg) rotateZ(110deg) translate(-25px, 50px)" : ""}-->
           <div class="depth" />
         </div>
       </li>
@@ -97,20 +93,12 @@
     @apply w-full h-full flex flex-col items-center touch-none;
   }
 
-  .deck.debug {
-    @apply bg-red-400 bg-opacity-50 border border-black;
-  }
-
   .deck * {
     @apply select-none;
   }
 
   .deck > * {
     @apply transition-all duration-500 w-[80%] h-[30%] shrink-0;
-  }
-
-  .deck > .debug {
-    @apply bg-blue-400 bg-opacity-30 border border-black;
   }
 
   .hitbox {
