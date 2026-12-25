@@ -83,6 +83,7 @@
         hideVotes={true}
         highlightPlayer={executedPlayer?.id ?? selectedPlayer?.id}
         on:click={isPresident ? ({ detail }) => (selectedPlayer = detail) : undefined}
+        selectable={isPresident && presidentialPower === undefined}
         showRoles={visibleRolePlayerIds}
       />
       {#if isPresident && executedPlayer === undefined}
