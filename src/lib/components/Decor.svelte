@@ -148,7 +148,9 @@
         </button>
 
         {#if watching}
-          <span class="self-center flex items-center gap-2">
+          <span
+            class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center gap-2"
+          >
             <Icon icon="fa6-solid:eye" />
             Watching
           </span>
@@ -209,7 +211,9 @@
         </button>
 
         {#if watching}
-          <span class="self-center flex items-center gap-2">
+          <span
+            class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center gap-2"
+          >
             <Icon icon="fa6-solid:eye" />
             Watching
           </span>

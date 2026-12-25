@@ -5,6 +5,7 @@
 
   import { goto } from "$app/navigation"
   import { page } from "$app/stores"
+  import { hasElectionSucceeded } from "$lib/ballots"
   import { boardText } from "$lib/board"
   import Decor from "$lib/components/Decor.svelte"
   import GameEnding from "$lib/components/GameEnding.svelte"
@@ -12,16 +13,17 @@
   import MomentBanner from "$lib/components/MomentBanner.svelte"
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
   import PlayfulSpinner from "$lib/components/PlayfulSpinner.svelte"
-  import VoteView from "$lib/components/VoteView.svelte"
   import { rtdb } from "$lib/firebase"
   import { type GameData, watchedGameStore } from "$lib/game_data"
   import { winningTeam } from "$lib/game_ending"
   import { executionText, type Moment, pauseMoment, recentEnactment } from "$lib/moments"
+  import type { Player } from "$lib/player"
   import { statusText } from "$lib/status_text"
 
   // A public game, for someone who isn't playing in it. This isn't one of the game routes (see
   // routing.ts): a spectator has no presence, never moves the game on, and keeps their own current
-  // game. The screens the players choose on aren't here, only what everyone at the table sees.
+  // game. The players' windows aren't here, not even the vote's: the board stays in view, and
+  // the ballots show in the list of players.
 
   const code: string | undefined = $page.data.codeToWatch
 
@@ -31,31 +33,21 @@
   $: game = $watchedGame ?? undefined
 
   $: hasGameEnded = game?.status === "gameEnded"
-  $: isVoteOpen = game?.subStatus === "election_voting"
-  $: hasWindow = hasGameEnded || isVoteOpen || game?.subStatus === "election_votingEnded"
+  let isEndingOpen: boolean = true
 
-  // Minimizing only lasts for the current phase, so a new phase always opens its window
-  let isMinimized: boolean = false
-  let minimizedSubStatus: string | undefined
-  $: if (isMinimized && game?.subStatus !== minimizedSubStatus) {
-    isMinimized = false
+  function statusOf(game: GameData): string | undefined {
+    if (game.status === "settingUp") return "The players are discovering their roles"
+    if (game.subStatus === "election_votingEnded") {
+      return hasElectionSucceeded(game.currentSession, game.players.alive().length)
+        ? "The Government has succeeded"
+        : "The Government has failed"
+    }
+    const executed: Player | undefined = game.players.all.find(
+      (player) => player.id === game.currentSession?.executedPlayerId,
+    )
+    return executed !== undefined ? executionText(executed) : statusText(game.subStatus)
   }
-
-  function minimize() {
-    minimizedSubStatus = game?.subStatus
-    isMinimized = true
-  }
-
-  $: executedPlayer = game?.players.all.find(
-    (player) => player.id === game?.currentSession?.executedPlayerId,
-  )
-  // The players see the intro meanwhile: it shows their roles, so there is nothing to watch yet
-  $: status =
-    game?.status === "settingUp"
-      ? "The players are discovering their roles"
-      : executedPlayer !== undefined && !hasGameEnded
-      ? executionText(executedPlayer)
-      : statusText(game?.subStatus)
+  $: status = game && statusOf(game)
 
   $: pause = pauseMoment(game)
   const enacted: Readable<Moment | undefined> = recentEnactment(watchedGame)
@@ -78,7 +70,15 @@
       />
     </Canvas>
 
-    {#if !hasWindow && status !== undefined}
+    {#if hasGameEnded && !isEndingOpen}
+      <button
+        class="absolute inset-x-6 bottom-36 md:bottom-6 flex md:justify-center items-center gap-4 px-4 py-2 shadow-frame bg-[#141414] rounded-lg"
+        on:click={() => (isEndingOpen = true)}
+      >
+        <Icon icon="fa:window-restore" />
+        The game is over
+      </button>
+    {:else if !hasGameEnded && status !== undefined}
       <div class="absolute inset-x-6 bottom-36 md:bottom-6 flex md:justify-center">
         <p
           class="w-full md:w-auto px-4 py-2 shadow-frame bg-[#141414] rounded-lg text-center"
@@ -87,29 +87,13 @@
           {status}
         </p>
       </div>
-    {:else if hasWindow && isMinimized}
-      <button
-        class="absolute inset-x-6 bottom-36 md:bottom-6 flex md:justify-center items-center gap-4 px-4 py-2 shadow-frame bg-[#141414] rounded-lg"
-        on:click={() => (isMinimized = false)}
-      >
-        <Icon icon="fa:window-restore" />
-        {status}
-      </button>
     {/if}
-
-    <VoteView
-      currentSession={game.currentSession}
-      on:minimize={minimize}
-      open={hasWindow && !hasGameEnded && !isMinimized}
-      players={game.players}
-      waiting={isVoteOpen}
-    />
 
     <GameEnding
       board={game.policies.board}
       gameCode={code}
-      on:minimize={minimize}
-      open={hasGameEnded && !isMinimized}
+      on:minimize={() => (isEndingOpen = false)}
+      open={hasGameEnded && isEndingOpen}
       players={game.players}
       watching={true}
       winningTeam={winningTeam(game)}
@@ -120,8 +104,9 @@
       {boardText(game.policies.board, game.electionTracker)}
     </p>
 
+    <!-- On a phone, below the list of players -->
     <div
-      class="pointer-events-none absolute inset-x-6 top-36 md:top-6 z-max flex flex-col items-center"
+      class="pointer-events-none absolute inset-x-6 top-52 md:top-6 z-max flex flex-col items-center"
     >
       {#if pause !== undefined}
         <MomentBanner moment={pause} until={game.pendingTransition?.at} />

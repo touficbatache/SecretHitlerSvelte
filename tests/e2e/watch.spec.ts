@@ -58,10 +58,9 @@ test("the Watch button opens a public game, and shows a vote and a policy withou
     subStatus: "election_voting",
     currentSession: { presidentId: "carol", chancellorId: "eve", votes: { dave: true } },
   })
-  await expect(sam.getByText("The Government", { exact: true })).toBeVisible()
-  await expect(sam.getByText("Waiting for all votes...")).toBeVisible()
+  await expect(sam.getByText("A vote is taking place")).toBeVisible()
   // Dave has voted, and only the back of the ballot shows
-  await expect(sam.locator('.z-max [data-ballot="back"]')).toHaveCount(1)
+  await expect(sam.locator('[data-ballot="back"]:visible')).toHaveCount(1)
   await expect(sam.locator('[data-ballot="ja"], [data-ballot="nein"]')).toHaveCount(0)
   await expect(sam.getByRole("button", { name: "Vote" })).toHaveCount(0)
 
@@ -76,7 +75,8 @@ test("the Watch button opens a public game, and shows a vote and a policy withou
     },
   })
   await expect(sam.getByText("The Government has succeeded")).toBeVisible()
-  await expect(sam.locator('.z-max [data-ballot="ja"]')).toHaveCount(4)
+  await expect(sam.locator('[data-ballot="ja"]:visible')).toHaveCount(4)
+  await expect(sam.locator('[data-ballot="nein"]:visible')).toHaveCount(1)
 
   await db("PATCH", `ongoingGames/${CODE}`, {
     status: "legislativeSession",
