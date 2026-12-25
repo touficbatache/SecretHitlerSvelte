@@ -1,0 +1,15 @@
+/*
+ * The size of everything in the layout for computers. --u is one pixel in a window of 1440 by 800,
+ * and grows and shrinks with the window, so that a screen fills a laptop and a large monitor alike.
+ * Use it for every size: calc(96 * var(--u)). A text never gets smaller than 13px.
+ */
+.new-look .desktop,
+.new-look.desktop {
+  --u: clamp(0.66px, min(100vw / 1440, 100vh / 800), 2px);
+}
+@supports (height: 100dvh) {
+  .new-look .desktop,
+  .new-look.desktop {
+    --u: clamp(0.66px, min(100vw / 1440, 100dvh / 800), 2px);
+  }
+}

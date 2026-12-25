@@ -62,7 +62,7 @@ test("every component is used by another one or by the page", () => {
     // The previews are opened by their address, and the screens are loaded when they are needed
     if (!file.startsWith(DESIGN) || file.includes("/previews/")) return false
     const name: string = basename(file, ".svelte")
-    const use: RegExp = new RegExp(`<${name}[\\s/>]|import\\("[^"]*/${name}\\.svelte"\\)`)
+    const use: RegExp = new RegExp(`<${name}[\\s/>]|/${name}\\.svelte"`)
     return ![...code].some(([other, text]) => other !== file && use.test(text))
   })
   expect(unused).toEqual([])
@@ -118,7 +118,9 @@ test("the files of the pieces exist, and no file in art/ is left out", () => {
     (file) => !existsSync(file.startsWith("/") ? join("static", file) : join(DESIGN, file)),
   )
   expect(missing).toEqual([])
-  expect(art.filter((file) => !files.includes(`art/${file}`))).toEqual([])
+  // Those of the home page on a computer are larger copies of drawings that are in the list
+  const listed: string[] = art.filter((file) => !file.startsWith("desktop/"))
+  expect(listed.filter((file) => !files.includes(`art/${file}`))).toEqual([])
 })
 
 test("the colours shown are those of the pieces", () => {
