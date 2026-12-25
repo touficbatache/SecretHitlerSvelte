@@ -19,7 +19,10 @@
   // its buttons are used as soon as it opens, but it can't be seen before its styles are.
   let isStyled: boolean = false
   if (isNewLook) {
-    import("$lib/design/new_look.css").catch(console.error).finally(() => (isStyled = true))
+    import("$lib/design/later")
+      .then(({ loadStyles }) => loadStyles())
+      .catch(console.error)
+      .finally(() => (isStyled = true))
   }
 
   /** Screen readers read the title when it takes the focus: this is another screen now. */

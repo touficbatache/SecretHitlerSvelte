@@ -64,6 +64,8 @@
 
   let menuButton: HTMLButtonElement
   let isMenuOpen: boolean = false
+  // The layout for computers has no such window: it mustn't be open when this one comes back
+  $: if ($isDesktop) isMenuOpen = false
   let isTipVisible: boolean = needsInstallHint(currentDevice(), isInstallHintDismissed())
 
   // The row of the menu turns at once, before the server knows

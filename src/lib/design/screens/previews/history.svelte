@@ -1,6 +1,7 @@
 <script lang="ts">
   import History, { type HistoryGame } from "$lib/design/screens/History.svelte"
   import { openPreview } from "$lib/design/screens/previews/open"
+  import { createHold, type Hold } from "$lib/hold"
 
   const OLD_GAMES: HistoryGame[] = ["538833", "418467", "365879"].map((code) => ({
     code,
@@ -12,6 +13,9 @@
 
   let isErrorOpen: boolean = false
   let copiedCode: string | undefined
+
+  let isRevealed: boolean = false
+  const hold: Hold = createHold((held: boolean) => (isRevealed = held))
 </script>
 
 <History
@@ -19,6 +23,7 @@
   {copiedCode}
   error="this is only a preview"
   hasHiddenCodes={window.location.search.includes("streamer")}
+  {isRevealed}
   list={Promise.resolve(
     window.location.search.includes("empty")
       ? { games: [] }
@@ -71,5 +76,6 @@
   on:create={() => openPreview("create")}
   on:join={() => openPreview("join")}
   on:rejoin={() => (isErrorOpen = true)}
-  press={() => undefined}
+  press={hold.press}
+  release={hold.release}
 />

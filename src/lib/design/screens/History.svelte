@@ -37,6 +37,8 @@
   export let isRevealed: boolean = false
   /** Starts showing the codes (see hold.ts). */
   export let press: (event: Event) => void
+  /** Hides them again. A mouse or a finger does it by itself, the keyboard doesn't. */
+  export let release: () => void
   export let copiedCode: string | undefined = undefined
   export let isJoining: boolean = false
   /** Why a game couldn't be rejoined. */
@@ -111,6 +113,9 @@
                   aria-label="Hold to show the codes"
                   class="tap"
                   class:held={isRevealed}
+                  on:blur={release}
+                  on:keydown={(event) => [" ", "Enter"].includes(event.key) && press(event)}
+                  on:keyup={release}
                   on:mousedown={press}
                   on:touchstart={press}
                   type="button"
@@ -245,6 +250,9 @@
     h1 {
       font-size: 46px;
     }
+  }
+  /* with the larger tickets of panels.css: two of them don't fit side by side before */
+  @media (min-width: 1000px) {
     ul {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 20px 24px;
