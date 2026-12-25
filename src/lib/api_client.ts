@@ -38,6 +38,11 @@ export interface GameInfo {
   visibility: GameVisibility
   status: string
   subStatus: string
+  /**
+   * The game was put away and its code freed, so the code may now be another group's game: don't
+   * offer to rejoin it. Missing from an API that doesn't archive games.
+   */
+  archived?: boolean
 }
 
 /**

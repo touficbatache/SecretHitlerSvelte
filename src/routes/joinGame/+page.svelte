@@ -4,7 +4,7 @@
   import en from "javascript-time-ago/locale/en"
   import { onMount } from "svelte"
 
-  import { goto } from "$app/navigation"
+  import { goto, invalidateAll } from "$app/navigation"
   import { page } from "$app/stores"
   import * as ApiClient from "$lib/api_client"
   import type { GameInfo, GameplayApiResponse } from "$lib/api_client"
@@ -93,6 +93,7 @@
         </div>
         <form
           class="md:flex-1 w-full flex flex-col justify-center items-center gap-4 md:gap-10 p-6 md:px-10 md:py-8 bg-neutral-800 shadow-frame rounded-lg"
+          on:submit|preventDefault
         >
           <span class="text-xl">Enter game code</span>
           <PinInput
@@ -143,11 +144,11 @@
               <span class="flex items-center gap-2">
                 <Icon class="md:text-xl" icon="fa6-solid:gamepad" /> Join & play ({pageDataJoinableGames.length})
               </span>
-              <!-- TODO: invalidateAll() should work but it's not ==> maybe reactive data doesn't work with streamable content? -->
               <PlayfulIconButton
+                aria-label="Refresh"
                 extraClasses="w-8 h-7"
                 icon="fa:refresh"
-                on:click={() => location.reload()}
+                on:click={() => invalidateAll()}
               />
             </div>
             {#if pageDataJoinableGames.length === 0}
@@ -228,11 +229,11 @@
               <span class="flex items-center gap-2">
                 <Icon class="md:text-xl" icon="fa6-solid:eye" /> Watch ({pageDataWatchableGames.length})
               </span>
-              <!-- TODO: invalidateAll() should work but it's not ==> maybe reactive data doesn't work with streamable content? -->
               <PlayfulIconButton
+                aria-label="Refresh"
                 extraClasses="w-8 h-7"
                 icon="fa:refresh"
-                on:click={() => location.reload()}
+                on:click={() => invalidateAll()}
               />
             </div>
             {#if pageDataWatchableGames.length === 0}

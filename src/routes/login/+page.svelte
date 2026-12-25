@@ -105,7 +105,13 @@
     <Logo />
   </div>
 
-  <form class="w-full h-full flex flex-col justify-center gap-4 px-10" slot="second">
+  <!-- The button does the work, also when Enter submits the form. Without preventDefault, a
+    submission could also open this page again. -->
+  <form
+    class="w-full h-full flex flex-col justify-center gap-4 px-10"
+    on:submit|preventDefault
+    slot="second"
+  >
     <span class="text-xl text-center text-on-background text-opacity-70">
       {#if !isOTPSent}
         Sign in

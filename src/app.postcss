@@ -32,6 +32,12 @@
     @apply overflow-y-hidden;
   }
 
+  /* The page can be zoomed with two fingers, but tapping a button twice quickly doesn't zoom */
+  button,
+  [role="button"] {
+    touch-action: manipulation;
+  }
+
   input[type="number"]::-webkit-outer-spin-button,
   input[type="number"]::-webkit-inner-spin-button,
   input[type="number"] {

@@ -20,13 +20,9 @@ async function getActivePublicGames(apiURL: string): Promise<JoinGameResponse> {
 
   for (const gameInfo of response.success ?? []) {
     if (gameInfo.status === "waiting") {
+      // A full game isn't listed until it starts: there is nothing to join or to watch yet
       if (gameInfo.playerCount < 10) {
         joinableGames.push(gameInfo)
-      } else {
-        // TODO: for now, games that 1) are full and 2) haven't yet started, don't appear anywhere.
-        //  Logically, they should be available to watch but they won't show because they're "waiting".
-        //  I don't think it's a problem because there's just a small timeframe between a game being full
-        //  then it being started.
       }
     } else {
       watchableGames.push(gameInfo)
