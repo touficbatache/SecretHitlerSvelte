@@ -233,7 +233,9 @@
   <Rules bind:open={isRulesOpen} />
 
   <!-- On a large screen both are above the players: the game code is on the left -->
-  <div class="absolute top-7 inset-x-7 md:left-auto z-20 flex justify-between gap-4">
+  <div
+    class="absolute top-7 inset-x-7 md:left-auto z-20 flex justify-between gap-2 md:gap-4 whitespace-nowrap"
+  >
     <SimpleButton icon="fa:question-circle" on:click={() => (isRulesOpen = true)}>
       How to play
     </SimpleButton>
@@ -258,7 +260,7 @@
       class:md:justify-evenly={$gameData?.isOwner}
       class:md:justify-center={!$gameData?.isOwner}
     >
-      <div class="flex flex-wrap justify-center items-center gap-x-4 gap-y-2">
+      <div class="flex flex-wrap justify-center items-center gap-x-3 gap-y-2">
         <span class="text-2xl whitespace-nowrap">Game code</span>
         <PlayfulIconButton
           colors={{
