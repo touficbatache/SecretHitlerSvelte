@@ -2,6 +2,7 @@ import { type Browser, expect, type Locator, type Page } from "@playwright/test"
 
 import {
   createUsers,
+  isNewLook,
   pinBoxes,
   PROJECT_ID,
   rawDb,
@@ -31,7 +32,9 @@ type SubStatus =
 interface Shown {
   phase: string
   board: string
-  /** President, Chancellor, and the last elected Chancellor, by player name. */
+  /** The names around the table. In the new look, a phone doesn't show its own player there. */
+  players: string[]
+  /** President, Chancellor, and who was in the last government, by player name. */
   placards: Record<string, string>
   /** "ja", "nein", or "back" while the vote is open, by player name. */
   ballots: Record<string, string>
@@ -42,12 +45,18 @@ interface Shown {
 interface Seat extends TestUser {
   name: string
   page: Page
+  isPhone: boolean
   traffic: Traffic
 }
 
 const NAMES: string[] = ["ada", "ben", "cleo", "dino", "ezra", "flo", "gus"]
-const DESKTOP: { width: number; height: number } = { width: 1280, height: 720 }
-const PHONE: { width: number; height: number } = { width: 375, height: 667 }
+// Today's look keeps a smaller window: GitHub's runners draw its 3D board without a graphics card
+const DESKTOP: { width: number; height: number } = isNewLook
+  ? { width: 1440, height: 900 }
+  : { width: 1280, height: 720 }
+const PHONE: { width: number; height: number } = isNewLook
+  ? { width: 390, height: 661 }
+  : { width: 375, height: 667 }
 
 // How long a move, or the pause after it, may take to show. Only reached when something is wrong:
 // it leaves plenty of room for a slow machine and a cold server
@@ -79,12 +88,13 @@ export class FullGame {
     const seats: Seat[] = await Promise.all(
       users.map(async (user, i) => {
         // Both layouts of the app are played at the same table
-        const viewport: typeof PHONE = i % 2 === 0 ? DESKTOP : PHONE
+        const isPhone: boolean = i % 2 === 1
+        const viewport: typeof PHONE = isPhone ? PHONE : DESKTOP
         const page: Page = await (await browser.newContext({ viewport })).newPage()
-        await page.addInitScript(recordShownRevisions)
+        await page.addInitScript(recordShownRevisions, { ownName: user.name, isNewLook })
         const traffic: Traffic = recordTraffic(page)
         await signIn(page, user)
-        return { ...user, page, traffic }
+        return { ...user, page, isPhone, traffic }
       }),
     )
 
@@ -93,9 +103,14 @@ export class FullGame {
     await owner.page.waitForURL("/waitingRoom")
     let code: string = ""
     await until(async () => {
-      code = (await pinBoxes(owner.page).evaluateAll((boxes) =>
-        boxes.map((box) => (box as HTMLInputElement).value).join(""),
-      )) as string
+      code = await (isNewLook
+        ? owner.page.getByRole("img", { name: /^\d{6}$/ })
+        : pinBoxes(owner.page)
+      ).evaluateAll((boxes) =>
+        boxes
+          .map((box) => (box as HTMLInputElement).value ?? box.getAttribute("aria-label"))
+          .join(""),
+      )
       return /^\d{6}$/.test(code)
     }, "the game's code")
 
@@ -156,10 +171,18 @@ export class FullGame {
       expect(first.shown[rev], `${first.name}'s screen skipped revision ${rev}`).toBeDefined()
       for (const { name, shown } of others) {
         expect(shown[rev], `${name}'s screen skipped revision ${rev}`).toBeDefined()
+        const common: string[] = shown[rev].players.filter((player) =>
+          first.shown[rev].players.includes(player),
+        )
+        // In the new look, each of two phones leaves out its own player
         expect(
-          forEveryone(shown[rev]),
+          common.length,
+          `the players that both show at revision ${rev}`,
+        ).toBeGreaterThanOrEqual(this.seats.length - 2)
+        expect(
+          forEveryone(shown[rev], common),
           `revision ${rev} on ${name}'s screen, compared with ${first.name}'s`,
-        ).toEqual(forEveryone(first.shown[rev]))
+        ).toEqual(forEveryone(first.shown[rev], common))
       }
     }
   }
@@ -291,10 +314,10 @@ export class FullGame {
     const team: string = target.role === "liberal" ? "liberal" : "fascist"
     for (const { uid, name, page } of this.seats) {
       const seen: string = uid === presidentId || uid === target.id ? team : "backcover"
-      await expect(
-        windowWith(page, "membership").locator(`.bg-card-membership-${seen}`),
-        `the membership card on ${name}'s screen`,
-      ).toBeVisible()
+      const card: Locator = isNewLook
+        ? windowWith(page, "membership").getByRole("img", { name: MEMBERSHIP_CARDS[seen] })
+        : windowWith(page, "membership").locator(`.bg-card-membership-${seen}`)
+      await expect(card, `the membership card on ${name}'s screen`).toBeVisible()
     }
     await this.closePower(game)
   }
@@ -347,7 +370,10 @@ export class FullGame {
   private async vote(isJa: (playerId: string) => boolean): Promise<any> {
     const alive: Seat[] = this.alive(await this.read())
     const cast: (seat: Seat) => Promise<void> = async ({ uid, page }) => {
-      await page.locator(`button:has(.bg-card-ballot-${isJa(uid) ? "ja" : "nein"})`).click()
+      const ballot: Locator = isNewLook
+        ? page.getByRole("button", { name: isJa(uid) ? "Ja" : "Nein", exact: true })
+        : page.locator(`button:has(.bg-card-ballot-${isJa(uid) ? "ja" : "nein"})`)
+      await ballot.click()
       await button(page, "Vote").click()
     }
     await Promise.all(alive.slice(0, -1).map(cast))
@@ -379,11 +405,17 @@ export class FullGame {
     await button(page, "Yes").click()
   }
 
-  /** The President picks a player in a window, and confirms. */
+  /** The President picks a player, in the bar of the new look or in a window, and confirms. */
   private async choosePlayer(title: string, target: any, confirm: string): Promise<void> {
     const { currentSession }: any = await this.read()
-    const choice: Locator = windowWith(this.pageOf(currentSession.presidentId), title)
-    await choice.getByRole("button").filter({ hasText: target.name }).click()
+    const page: Page = this.pageOf(currentSession.presidentId)
+    const choice: Locator = isNewLook
+      ? page.getByRole("region", { name: title })
+      : windowWith(page, title)
+    await choice
+      .getByRole(isNewLook ? "radio" : "button")
+      .filter({ hasText: target.name })
+      .click()
     await button(choice, confirm).click()
   }
 
@@ -483,13 +515,18 @@ export class FullGame {
   private async expectSameScreens(): Promise<any> {
     const game: any = await this.read()
     await Promise.all(
-      this.seats.map(({ uid, name, page }) =>
+      this.seats.map(({ uid, name, page, isPhone }) =>
         expect
           .poll(async () => comparable(game, (await shownRevisions(page))[game.rev]), {
             message: `revision ${game.rev} of the game on ${name}'s screen`,
             timeout: SLOW_MS,
           })
-          .toEqual(comparable(game, expectedOnScreen(game, uid))),
+          .toEqual(
+            comparable(
+              game,
+              isNewLook ? expectedInNewLook(game, uid, isPhone) : expectedOnScreen(game, uid),
+            ),
+          ),
       ),
     )
     this.expectNoLeaks(game)
@@ -544,8 +581,27 @@ function shownRevisions(page: Page): Promise<Record<number, Shown>> {
   return page.evaluate(() => (window as any).shownRevisions)
 }
 
+/** What the new look calls the faces of a party membership card. */
+const MEMBERSHIP_CARDS: Record<string, string> = {
+  liberal: "Party membership: Liberal",
+  fascist: "Party membership: Fascist",
+  backcover: "Party membership, face down",
+}
+
 /** The policy peek's cards from top to bottom, as "liberal", "fascist" or "hidden". */
 function peekedCards(page: Page): Promise<string[]> {
+  if (isNewLook) {
+    return page
+      .locator(".z-max")
+      .getByRole("listitem")
+      .getByRole("img", { name: "policy" })
+      .evaluateAll((cards) =>
+        cards.map((card) => {
+          const [side]: string[] = (card.getAttribute("aria-label") ?? "").toLowerCase().split(" ")
+          return ["liberal", "fascist"].includes(side) ? side : "hidden"
+        }),
+      )
+  }
   return page
     .locator(".z-max .deck .card")
     .evaluateAll((cards) =>
@@ -560,19 +616,92 @@ function peekedCards(page: Page): Promise<string[]> {
  * Runs in the page, before the app: keeps what the page shows at each revision of the game. It
  * reads the table itself, not the windows (.z-max), which show some players a second time.
  */
-function recordShownRevisions(): void {
+function recordShownRevisions(viewer: { ownName: string; isNewLook: boolean }): void {
   const revisions: Record<string, Shown> = ((window as any).shownRevisions = {})
+
+  function onTable(selector: string): Element[] {
+    return [...document.querySelectorAll(selector)].filter(
+      // The phone's and the large screen's layouts are both in today's page, one of them hidden
+      (el) => el.closest(".z-max") === null && el.getClientRects().length > 0,
+    )
+  }
+
+  function nameOn(el: Element): string {
+    return el.closest("[data-player]")?.querySelector(":scope > span")?.textContent ?? "?"
+  }
 
   function onPlayers(attribute: string): Record<string, string> {
     return Object.fromEntries(
-      [...document.querySelectorAll(`[${attribute}]`)]
-        // The phone's and the large screen's layouts are both in the page, one of them hidden
-        .filter((el) => el.closest(".z-max") === null && el.getClientRects().length > 0)
-        .map((el) => [
-          el.closest("[data-player]")?.querySelector(":scope > span")?.textContent ?? "?",
-          el.getAttribute(attribute) ?? "",
-        ]),
+      onTable(`[${attribute}]`).map((el) => [nameOn(el), el.getAttribute(attribute) ?? ""]),
     )
+  }
+
+  function readToday(): Omit<Shown, "phase" | "board"> {
+    return {
+      players: [...new Set(onTable("[data-player]").map(nameOn))].sort(),
+      placards: onPlayers("data-placard"),
+      ballots: onPlayers("data-ballot"),
+      executed: onPlayers("data-executed"),
+    }
+  }
+
+  /** The new look: the seats or, while the President picks a player, the bar with the others. */
+  function readNewLook(): Omit<Shown, "phase" | "board"> {
+    const faces: Record<string, string> = { "Ballot, face down": "back", Ja: "ja", Nein: "nein" }
+    const players: string[] = []
+    const placards: Record<string, string> = {}
+    const ballots: Record<string, string> = {}
+    const executed: Record<string, string> = {}
+
+    for (const seat of onTable(".seat, .choice")) {
+      const name: string = seat.querySelector(".name")?.textContent ?? "?"
+      players.push(name)
+      // The tag of the player the President has just picked is only on their own screen
+      const tag: string | undefined =
+        seat.getAttribute("aria-checked") === "true"
+          ? undefined
+          : seat.querySelector(".tag")?.textContent?.toLowerCase()
+      if (tag === "executed" || seat.querySelector('[alt="Executed"]') !== null) {
+        executed[name] = "true"
+      } else if (tag !== undefined) {
+        placards[name] = tag
+      }
+      const ballot: string | null | undefined = seat
+        .querySelector('[role="img"][aria-label]')
+        ?.getAttribute("aria-label")
+      if (ballot != null) ballots[name] = faces[ballot] ?? ballot
+    }
+
+    for (const heading of onTable(".picking h2")) {
+      const text: string = heading.textContent?.trim() ?? ""
+      const president: string = text === "You are the President" ? viewer.ownName : text
+      players.push(president)
+      placards[president] = "president"
+    }
+
+    // A phone shows its own player at the bottom, by their role card and their ballots
+    if (!players.includes(viewer.ownName)) {
+      for (const card of onTable('[aria-label="Your ballots"] > .chosen:not(button)')) {
+        ballots[viewer.ownName] = faces[card.getAttribute("aria-label") ?? ""] ?? "?"
+      }
+      if (onTable('[aria-label^="Secret role"][aria-label$="executed"]').length > 0) {
+        executed[viewer.ownName] = "true"
+      }
+    }
+    return { players: players.sort(), placards, ballots, executed }
+  }
+
+  /** The new look draws the boards in the page: the pictures have to say the same as the words. */
+  function boardIn(words: string): string {
+    if (!viewer.isNewLook) return words
+    const [liberal, fascist]: number[] = ["Liberal", "Fascist"].map(
+      (team) => document.querySelectorAll(`button[aria-label^="${team} board"] .board > i`).length,
+    )
+    const fails: string | null | undefined = document
+      .querySelector("[data-fails]")
+      ?.getAttribute("data-fails")
+    const drawn: string = `Liberal policies ${liberal} of 5, fascist policies ${fascist} of 6, failed governments ${fails} of 3`
+    return drawn === words ? words : `${words}, but drawn as: ${drawn}`
   }
 
   new MutationObserver(() => {
@@ -580,15 +709,14 @@ function recordShownRevisions(): void {
     if (board === null) return
     revisions[board.getAttribute("data-rev") ?? ""] = {
       phase: board.getAttribute("data-phase") ?? "",
-      board: board.textContent?.trim() ?? "",
-      placards: onPlayers("data-placard"),
-      ballots: onPlayers("data-ballot"),
-      executed: onPlayers("data-executed"),
+      board: boardIn(board.textContent?.trim() ?? ""),
+      ...(viewer.isNewLook ? readNewLook() : readToday()),
     }
   }).observe(document, {
     subtree: true,
     childList: true,
-    attributeFilter: ["data-rev", "data-phase", "data-placard", "data-ballot", "data-executed"],
+    characterData: true,
+    attributes: true,
   })
 }
 
@@ -617,6 +745,9 @@ function expectedOnScreen(game: any, viewerId: string): Shown {
     board: `Liberal policies ${liberal} of 5, fascist policies ${fascist} of 6, failed governments ${
       game.electionTracker ?? 0
     } of 3`,
+    players: playersOf(game)
+      .map(({ name }) => name)
+      .sort(),
     placards,
     ballots,
     executed: Object.fromEntries(
@@ -625,6 +756,54 @@ function expectedOnScreen(game: any, viewerId: string): Shown {
         .map((player) => [player.name, "true"]),
     ),
   }
+}
+
+/**
+ * The same in the new look. A phone shows its own player at the bottom, not around the table. While
+ * the President picks a player, the others are in a bar that only says who can't be picked.
+ */
+function expectedInNewLook(game: any, viewerId: string, isPhone: boolean): Shown {
+  const shown: Shown = expectedOnScreen(game, viewerId)
+  const { presidentId, chancellorId, executedPlayerId } = game.currentSession ?? {}
+  const isNominating: boolean = game.subStatus === "election_presidentChoosingChancellor"
+  const isPicking: boolean =
+    isNominating ||
+    (game.subStatus === "presidentialPower_execution" && executedPlayerId === undefined) ||
+    (["presidentialPower_investigateLoyalty", "presidentialPower_callSpecialElection"].includes(
+      game.subStatus,
+    ) &&
+      game.presidentialPower === undefined)
+
+  // One tag for the whole last government: those who can't be nominated because of it. With 5
+  // players alive or less, the last President can be
+  const alive: any[] = playersOf(game).filter((player) => player.isExecuted !== true)
+  const placards: Record<string, string> = {}
+  for (const { id, name } of alive) {
+    if (id === presidentId) placards[name] = "president"
+    else if (isPicking && !isNominating) continue
+    else if (id === chancellorId) placards[name] = "chancellor"
+    else if (
+      id === game.lastSuccessfulChancellorId ||
+      (alive.length > 5 && id === game.lastSuccessfulPresidentId)
+    ) {
+      placards[name] = "last term"
+    }
+  }
+  if (isPicking) return { ...shown, placards, ballots: {} }
+  if (!isPhone) return { ...shown, placards }
+
+  const ownName: string = playersOf(game).find(({ id }) => id === viewerId).name
+  const isVote: boolean = game.subStatus.startsWith("election_voting")
+  return {
+    ...shown,
+    players: shown.players.filter((name) => name !== ownName),
+    placards: without(placards, ownName),
+    ballots: isVote ? shown.ballots : without(shown.ballots, ownName),
+  }
+}
+
+function without(record: Record<string, string>, name: string): Record<string, string> {
+  return Object.fromEntries(Object.entries(record).filter(([key]) => key !== name))
 }
 
 /**
@@ -637,10 +816,22 @@ function comparable(game: any, shown: Shown | undefined): Partial<Shown> | undef
   return { phase: shown.phase, board: shown.board }
 }
 
-/** What is the same on every screen: during a vote, players also see their own ballot. */
-function forEveryone(shown: Shown): unknown {
-  if (shown.phase !== "election_voting") return shown
-  return { ...shown, ballots: Object.keys(shown.ballots).sort() }
+/** What is the same on every screen that shows these players: during a vote, not what they voted. */
+function forEveryone(shown: Shown, players: string[]): unknown {
+  const about: (record: Record<string, string>) => [string, string][] = (record) =>
+    Object.entries(record)
+      .filter(([name]) => players.includes(name))
+      .sort(([a], [b]) => a.localeCompare(b))
+  return {
+    phase: shown.phase,
+    board: shown.board,
+    placards: about(shown.placards),
+    // Players also see their own ballot
+    ballots: about(shown.ballots).map(([name, face]) =>
+      shown.phase === "election_voting" ? name : `${name}: ${face}`,
+    ),
+    executed: about(shown.executed),
+  }
 }
 
 function playersOf(game: any): any[] {

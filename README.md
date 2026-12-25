@@ -125,6 +125,7 @@ npm run test:full
 ```
 
 If the API is elsewhere, give its folder: `SERVER_DIR=/path/to/SecretHitlerFirebase npm run test:full`.
+`DESIGN=new npm run test:full` plays the same games in the new look (see `src/lib/new_look.ts`).
 The players really log in, so `DEV=true` can't be in the API's `functions/.env` or `functions/.env.local`.
 
 ### On GitHub

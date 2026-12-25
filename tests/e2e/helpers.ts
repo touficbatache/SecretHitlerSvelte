@@ -12,6 +12,9 @@ const ADMIN: Record<string, string> = {
   "Content-Type": "application/json",
 }
 
+/** Whether the tests run in the new look (see playwright.config.ts), rather than in today's. */
+export const isNewLook: boolean = process.env.DESIGN === "new"
+
 export interface TestUser {
   uid: string
   /** Their nickname, if they have chosen one. */
