@@ -19,6 +19,7 @@
   import { listenForAuthChanges, rtdb, setUserName } from "$lib/firebase"
   import { type GameData, gameDataStore } from "$lib/game_data"
   import { isVerifyingEmail, readPasswordResetEmail } from "$lib/local_session"
+  import { hasNewLook, usesNewLook } from "$lib/new_look"
   import { cleanNickname, isComposing, nicknameLength } from "$lib/nickname"
   import { trackPresence } from "$lib/presence"
   import {
@@ -90,6 +91,11 @@
       isEmailGateOpen = true
     }
   }
+
+  /** The new look has no frame around the page. EmailGate still has today's. */
+  $: isNewLookShown =
+    $page.route.id === "/design/[screen]" ||
+    (browser && !isEmailGateOpen && usesNewLook() && hasNewLook($page.route.id))
 
   // Firebase was started by the layout's load (see +layout.ts), except on a page without a server.
   // No link leads to or from such a page, so this can't change later.
@@ -165,13 +171,17 @@
 <!-- h-dvh: on iPhone, h-screen goes on behind Safari's bottom bar. It stays for older browsers,
   and needs "supports" on the other one: Tailwind writes it last, so it would win -->
 <div
-  class="w-screen h-screen supports-[height:100dvh]:h-dvh bg-checkerboard bg-center bg-cover md:bg-136 md:px-56 md:py-16 transition-all duration-500 ease-out"
-  class:md:px-56={!$contentShiftRight}
-  class:md:pl-96={$contentShiftRight}
-  class:md:pr-16={$contentShiftRight}
+  class="w-screen h-screen supports-[height:100dvh]:h-dvh {isNewLookShown
+    ? ''
+    : 'bg-checkerboard bg-center bg-cover md:bg-136 md:px-56 md:py-16 transition-all duration-500 ease-out'}"
+  class:md:px-56={!$contentShiftRight && !isNewLookShown}
+  class:md:pl-96={$contentShiftRight && !isNewLookShown}
+  class:md:pr-16={$contentShiftRight && !isNewLookShown}
 >
   <main
-    class="w-full h-full mx-auto flex justify-center items-center md:frame-indented md:bg-[#141414]"
+    class="w-full h-full mx-auto flex justify-center items-center {isNewLookShown
+      ? ''
+      : 'md:frame-indented md:bg-[#141414]'}"
     class:relative={!$contentOverflow}
     class:overflow-hidden={!$contentOverflow}
   >

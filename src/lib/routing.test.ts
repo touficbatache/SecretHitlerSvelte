@@ -40,6 +40,7 @@ test.describe("isGameRoute", () => {
 
 test("only the design page does without an account and the server", () => {
   expect(isStandalonePage("/design")).toBe(true)
+  expect(isStandalonePage("/design/[screen]")).toBe(true)
   for (const routeId of ["/", "/login", "/gameplay", "/watch/[code]", null]) {
     expect(isStandalonePage(routeId)).toBe(false)
   }

@@ -15,8 +15,11 @@
   import TwoPaneView from "$lib/components/TwoPaneView.svelte"
   import { rtdb, setUserName, signOut } from "$lib/firebase"
   import { canInstall, install } from "$lib/install"
+  import { usesNewLook } from "$lib/new_look"
   import { cleanNickname, isComposing } from "$lib/nickname"
   import { saveUserSetting } from "$lib/user_settings"
+
+  const isNewLook: boolean = usesNewLook()
 
   let btnMenu: HTMLButtonElement
   let inputName: string | undefined
@@ -64,146 +67,177 @@
     }
     isModifyingStreamerMode = false
   }
+
+  /** What the lines of the new look's menu do. */
+  const MENU_ACTIONS: Record<string, () => unknown> = {
+    history: () => goto("/history"),
+    rules: () => (isRulesOpen = true),
+    about: () => (isAboutOpen = true),
+    install,
+    account: () => goto("/account"),
+    signOut,
+  }
 </script>
 
-<div class="relative w-full h-full">
-  <InstallHint />
+{#if isNewLook}
+  <!-- Loaded only then: nobody else downloads its pictures -->
+  {#await import("$lib/design/screens/Home.svelte") then { default: Home }}
+    <Home
+      bind:name={inputName}
+      isSavingName={isUpdatingUserName}
+      isSavingStreamer={isModifyingStreamerMode}
+      isStreamer={$page.data.streamerModeEnabled}
+      {nameError}
+      on:choose={({ detail }) => MENU_ACTIONS[detail]()}
+      on:create={() => goto("/createGame")}
+      on:join={() => goto("/joinGame")}
+      on:save={saveName}
+      on:toggleStreamer={toggleStreamerMode}
+      {savedName}
+    />
+  {/await}
+{:else}
+  <div class="relative w-full h-full">
+    <InstallHint />
 
-  <!-- On narrow phones, the menu is too wide to open beside its button: it opens below -->
-  <div class="absolute right-0 flex items-start max-[389px]:flex-col-reverse max-[389px]:items-end">
-    {#if isMenuOpen}
-      <!-- As high as the page at most, less its margins: it scrolls on small phones -->
-      <div
-        class="relative z-50 max-h-[calc(100dvh-1.75rem)] max-[389px]:max-h-[calc(100dvh-5.5rem)] md:max-h-[calc(100dvh-9.75rem)] overflow-y-auto flex flex-col gap-4 mt-3.5 max-[389px]:mt-0 max-[389px]:mr-4 py-4 px-3 bg-neutral-800 shadow-frame rounded-lg"
-        transition:scale={{ duration: 200, easing: backInOut, start: 0.9 }}
-        use:clickOutside={{ callback: () => (isMenuOpen = false), excluded: [btnMenu] }}
-      >
-        <PlayfulButton icon="fa:th-list" on:click={() => goto("/history")} size="small"
-          >Game history</PlayfulButton
+    <!-- On narrow phones, the menu is too wide to open beside its button: it opens below -->
+    <div
+      class="absolute right-0 flex items-start max-[389px]:flex-col-reverse max-[389px]:items-end"
+    >
+      {#if isMenuOpen}
+        <!-- As high as the page at most, less its margins: it scrolls on small phones -->
+        <div
+          class="relative z-50 max-h-[calc(100dvh-1.75rem)] max-[389px]:max-h-[calc(100dvh-5.5rem)] md:max-h-[calc(100dvh-9.75rem)] overflow-y-auto flex flex-col gap-4 mt-3.5 max-[389px]:mt-0 max-[389px]:mr-4 py-4 px-3 bg-neutral-800 shadow-frame rounded-lg"
+          transition:scale={{ duration: 200, easing: backInOut, start: 0.9 }}
+          use:clickOutside={{ callback: () => (isMenuOpen = false), excluded: [btnMenu] }}
         >
-        <PlayfulButton
-          colors={!$page.data.streamerModeEnabled ? DIMMED_BUTTON : ORANGE_BUTTON}
-          enabled={!isModifyingStreamerMode}
-          icon="fa:video-camera"
-          on:click={toggleStreamerMode}
-          size="small"
-          >Streamer mode: {!$page.data.streamerModeEnabled ? "off" : "on"}</PlayfulButton
-        >
-        <div class="shrink-0 h-0.25 mt-1 mx-2 bg-neutral-50/30" />
-        <PlayfulButton
-          icon="fa:question-circle"
-          on:click={() => {
-            isMenuOpen = false
-            isRulesOpen = true
-          }}
-          size="small">How to play</PlayfulButton
-        >
-        <PlayfulButton
-          icon="fa:info-circle"
-          on:click={() => {
-            isMenuOpen = false
-            isAboutOpen = true
-          }}
-          size="small">About</PlayfulButton
-        >
-        {#if canInstall()}
+          <PlayfulButton icon="fa:th-list" on:click={() => goto("/history")} size="small"
+            >Game history</PlayfulButton
+          >
           <PlayfulButton
-            icon="fa:download"
+            colors={!$page.data.streamerModeEnabled ? DIMMED_BUTTON : ORANGE_BUTTON}
+            enabled={!isModifyingStreamerMode}
+            icon="fa:video-camera"
+            on:click={toggleStreamerMode}
+            size="small"
+            >Streamer mode: {!$page.data.streamerModeEnabled ? "off" : "on"}</PlayfulButton
+          >
+          <div class="shrink-0 h-0.25 mt-1 mx-2 bg-neutral-50/30" />
+          <PlayfulButton
+            icon="fa:question-circle"
             on:click={() => {
               isMenuOpen = false
-              install()
+              isRulesOpen = true
             }}
-            size="small">Install app</PlayfulButton
+            size="small">How to play</PlayfulButton
           >
-        {/if}
-        <div class="shrink-0 h-0.25 mt-1 mx-2 bg-neutral-50/30" />
-        <PlayfulButton icon="fa:user" on:click={() => goto("/account")} size="small"
-          >My account</PlayfulButton
-        >
-        <PlayfulButton icon="fa:sign-out" on:click={signOut} size="small">Sign out</PlayfulButton>
-      </div>
-    {/if}
-    <SimpleIconButton
-      aria-label="Menu"
-      bind:btn={btnMenu}
-      classes="m-4"
-      icon="fa:bars"
-      on:click={() => (isMenuOpen = !isMenuOpen)}
-    />
-  </div>
-
-  <!-- Less space on short phones, or in Safari on most iPhones: both buttons have to fit -->
-  <TwoPaneView
-    class="h-full py-24 md:px-12 [@media(max-width:767px)_and_(max-height:720px)]:pt-14 [@media(max-width:767px)_and_(max-height:720px)]:pb-5"
-  >
-    <div
-      class="w-full h-full flex items-center px-6 [@media(max-width:767px)_and_(max-height:600px)]:px-24"
-      slot="first"
-    >
-      <Logo />
-    </div>
-
-    <div
-      class="w-full h-full flex flex-col justify-end gap-16 [@media(max-width:767px)_and_(max-height:720px)]:gap-7 md:justify-around md:gap-5 items-center px-10"
-      slot="second"
-    >
-      <div class="w-full flex flex-col gap-0.5">
-        <label class="px-4" for="nickname">Your nickname</label>
-        <div class="relative w-full flex gap-3">
-          <input
-            id="nickname"
-            bind:value={inputName}
-            class="z-20 w-full bg-[#5b5b5b] focus:bg-[#2c2c2c] disabled:bg-[#434343] border-2 border-opacity-50 focus:border-opacity-70 disabled:border-opacity-30 rounded-md text-2xl font-bold text-white text-opacity-70 focus:text-opacity-90 disabled:text-opacity-50 px-4 py-2 outline-none transition-all duration-200 ease-material-deceleration"
-            class:mr-32={hasModifiedName && (inputName?.length ?? 0) > 0}
-            class:mr-16={hasModifiedName && inputName?.length === 0}
-            class:border-white={(inputName?.length ?? 0) > 0}
-            class:border-red-500={inputName?.length === 0}
-            autocapitalize="none"
-            dir="auto"
-            disabled={isUpdatingUserName}
-            on:compositionend={() => (inputName = cleanNickname(inputName ?? ""))}
-            on:input={(event) => {
-              nameError = ""
-              if (!isComposing(event)) inputName = cleanNickname(inputName ?? "")
-            }}
-          />
-          <button
-            aria-label="Undo"
-            class="z-10 absolute flex justify-center items-center w-[52px] h-[52px] aspect-square bg-[#5b5b5b] enabled:hover:bg-[#2c2c2c] disabled:bg-[#434343] border-2 border-white border-opacity-50 enabled:hover:border-opacity-70 disabled:border-opacity-30 text-white text-opacity-90 disabled:text-opacity-50 rounded-md transition-all duration-200 ease-material-deceleration"
-            class:right-16={(inputName?.length ?? 0) > 0}
-            class:right-0={inputName?.length === 0}
-            disabled={isUpdatingUserName}
+          <PlayfulButton
+            icon="fa:info-circle"
             on:click={() => {
-              nameError = ""
-              inputName = savedName
+              isMenuOpen = false
+              isAboutOpen = true
             }}
+            size="small">About</PlayfulButton
           >
-            <iconify-icon icon="fa:undo" />
-          </button>
-          <button
-            aria-label="Save nickname"
-            class="absolute right-0 flex justify-center items-center w-[52px] h-[52px] aspect-square bg-white bg-opacity-30 enabled:hover:bg-opacity-10 disabled:bg-opacity-20 border-2 border-white border-opacity-50 enabled:hover:border-opacity-70 disabled:border-opacity-30 text-white text-opacity-90 disabled:text-opacity-50 rounded-md transition duration-200 ease-material-deceleration"
-            disabled={inputName?.length === 0 || isUpdatingUserName}
-            on:click={saveName}
+          {#if canInstall()}
+            <PlayfulButton
+              icon="fa:download"
+              on:click={() => {
+                isMenuOpen = false
+                install()
+              }}
+              size="small">Install app</PlayfulButton
+            >
+          {/if}
+          <div class="shrink-0 h-0.25 mt-1 mx-2 bg-neutral-50/30" />
+          <PlayfulButton icon="fa:user" on:click={() => goto("/account")} size="small"
+            >My account</PlayfulButton
           >
-            <iconify-icon icon="fa:check" />
-          </button>
+          <PlayfulButton icon="fa:sign-out" on:click={signOut} size="small">Sign out</PlayfulButton>
         </div>
-        {#if nameError.length > 0}
-          <span class="px-4 text-[#B71C1C]" role="alert">Error: {nameError}</span>
-        {/if}
-      </div>
-      <div class="w-full flex flex-col gap-5">
-        <PlayfulButton extraClasses="w-full" on:click={() => goto("/createGame")}>
-          Create game
-        </PlayfulButton>
-        <PlayfulButton extraClasses="w-full" on:click={() => goto("/joinGame")}>
-          Join game
-        </PlayfulButton>
-      </div>
+      {/if}
+      <SimpleIconButton
+        aria-label="Menu"
+        bind:btn={btnMenu}
+        classes="m-4"
+        icon="fa:bars"
+        on:click={() => (isMenuOpen = !isMenuOpen)}
+      />
     </div>
-  </TwoPaneView>
 
-  <Rules bind:open={isRulesOpen} />
-  <About bind:open={isAboutOpen} />
-</div>
+    <!-- Less space on short phones, or in Safari on most iPhones: both buttons have to fit -->
+    <TwoPaneView
+      class="h-full py-24 md:px-12 [@media(max-width:767px)_and_(max-height:720px)]:pt-14 [@media(max-width:767px)_and_(max-height:720px)]:pb-5"
+    >
+      <div
+        class="w-full h-full flex items-center px-6 [@media(max-width:767px)_and_(max-height:600px)]:px-24"
+        slot="first"
+      >
+        <Logo />
+      </div>
+
+      <div
+        class="w-full h-full flex flex-col justify-end gap-16 [@media(max-width:767px)_and_(max-height:720px)]:gap-7 md:justify-around md:gap-5 items-center px-10"
+        slot="second"
+      >
+        <div class="w-full flex flex-col gap-0.5">
+          <label class="px-4" for="nickname">Your nickname</label>
+          <div class="relative w-full flex gap-3">
+            <input
+              id="nickname"
+              bind:value={inputName}
+              class="z-20 w-full bg-[#5b5b5b] focus:bg-[#2c2c2c] disabled:bg-[#434343] border-2 border-opacity-50 focus:border-opacity-70 disabled:border-opacity-30 rounded-md text-2xl font-bold text-white text-opacity-70 focus:text-opacity-90 disabled:text-opacity-50 px-4 py-2 outline-none transition-all duration-200 ease-material-deceleration"
+              class:mr-32={hasModifiedName && (inputName?.length ?? 0) > 0}
+              class:mr-16={hasModifiedName && inputName?.length === 0}
+              class:border-white={(inputName?.length ?? 0) > 0}
+              class:border-red-500={inputName?.length === 0}
+              autocapitalize="none"
+              dir="auto"
+              disabled={isUpdatingUserName}
+              on:compositionend={() => (inputName = cleanNickname(inputName ?? ""))}
+              on:input={(event) => {
+                nameError = ""
+                if (!isComposing(event)) inputName = cleanNickname(inputName ?? "")
+              }}
+            />
+            <button
+              aria-label="Undo"
+              class="z-10 absolute flex justify-center items-center w-[52px] h-[52px] aspect-square bg-[#5b5b5b] enabled:hover:bg-[#2c2c2c] disabled:bg-[#434343] border-2 border-white border-opacity-50 enabled:hover:border-opacity-70 disabled:border-opacity-30 text-white text-opacity-90 disabled:text-opacity-50 rounded-md transition-all duration-200 ease-material-deceleration"
+              class:right-16={(inputName?.length ?? 0) > 0}
+              class:right-0={inputName?.length === 0}
+              disabled={isUpdatingUserName}
+              on:click={() => {
+                nameError = ""
+                inputName = savedName
+              }}
+            >
+              <iconify-icon icon="fa:undo" />
+            </button>
+            <button
+              aria-label="Save nickname"
+              class="absolute right-0 flex justify-center items-center w-[52px] h-[52px] aspect-square bg-white bg-opacity-30 enabled:hover:bg-opacity-10 disabled:bg-opacity-20 border-2 border-white border-opacity-50 enabled:hover:border-opacity-70 disabled:border-opacity-30 text-white text-opacity-90 disabled:text-opacity-50 rounded-md transition duration-200 ease-material-deceleration"
+              disabled={inputName?.length === 0 || isUpdatingUserName}
+              on:click={saveName}
+            >
+              <iconify-icon icon="fa:check" />
+            </button>
+          </div>
+          {#if nameError.length > 0}
+            <span class="px-4 text-[#B71C1C]" role="alert">Error: {nameError}</span>
+          {/if}
+        </div>
+        <div class="w-full flex flex-col gap-5">
+          <PlayfulButton extraClasses="w-full" on:click={() => goto("/createGame")}>
+            Create game
+          </PlayfulButton>
+          <PlayfulButton extraClasses="w-full" on:click={() => goto("/joinGame")}>
+            Join game
+          </PlayfulButton>
+        </div>
+      </div>
+    </TwoPaneView>
+  </div>
+{/if}
+
+<Rules bind:open={isRulesOpen} />
+<About bind:open={isAboutOpen} />

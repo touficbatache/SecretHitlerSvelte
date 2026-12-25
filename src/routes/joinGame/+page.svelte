@@ -13,6 +13,7 @@
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
   import PlayfulIconButton from "$lib/components/PlayfulIconButton.svelte"
   import PlayfulSpinner from "$lib/components/PlayfulSpinner.svelte"
+  import { usesNewLook } from "$lib/new_look"
 
   // We use "en-US" because it's the default used by Date.now() in the server
   TimeAgo.addDefaultLocale(en)
@@ -35,6 +36,14 @@
     return `${timeAgo.format(createdAt, "mini").replace(/ /g, "\u00a0")} ago`
   }
 
+  /** What the new look says of a listed game. */
+  function listed({ code, playerCount, createdAt }: GameInfo): { code: string; facts: string[] } {
+    return {
+      code,
+      facts: [`${playerCount} player${playerCount === 1 ? "" : "s"}`, createdAgo(createdAt)],
+    }
+  }
+
   async function join(gameCode: string) {
     error = ""
     isJoining = true
@@ -55,7 +64,23 @@
   })
 </script>
 
-{#if $page.data.gameCode === undefined}
+{#if $page.data.gameCode === undefined && usesNewLook()}
+  {#await Promise.all( [$page.data.response, import("$lib/design/screens/Join.svelte")], ) then [{ joinableGames, watchableGames, loadFailed }, { default: Join }]}
+    <Join
+      bind:code={gameCode}
+      {error}
+      isLoadFailed={loadFailed}
+      {isJoining}
+      joinable={joinableGames.map(listed)}
+      on:back={() => window.history.back()}
+      on:create={() => goto("/createGame")}
+      on:join={({ detail }) => join(detail)}
+      on:refresh={() => invalidateAll()}
+      on:watch={({ detail }) => goto(`/watch/${detail}`)}
+      watchable={watchableGames.map(listed)}
+    />
+  {/await}
+{:else if $page.data.gameCode === undefined}
   {#await $page.data.response}
     <div class="w-full h-full flex justify-center items-center">
       <PlayfulSpinner color="#fff" />
