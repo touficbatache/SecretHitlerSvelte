@@ -54,14 +54,16 @@ test("every file in art/ is used by the styles or by a component", () => {
 
 test("every component is used by another one or by the page", () => {
   const code: Map<string, string> = new Map(
-    filesIn(DESIGN)
+    filesIn("src")
       .filter((file) => file.endsWith(".svelte"))
-      .map((file) => [file, codeOf(join(DESIGN, file))]),
+      .map((file) => [join("src", file), codeOf(join("src", file))]),
   )
-  code.set("page", codeOf(PAGE))
   const unused: string[] = [...code.keys()].filter((file) => {
-    const tag: RegExp = new RegExp(`<${basename(file, ".svelte")}[\\s/>]`)
-    return file !== "page" && ![...code].some(([other, text]) => other !== file && tag.test(text))
+    // The previews are opened by their address, and the screens are loaded when they are needed
+    if (!file.startsWith(DESIGN) || file.includes("/previews/")) return false
+    const name: string = basename(file, ".svelte")
+    const use: RegExp = new RegExp(`<${name}[\\s/>]|import\\("[^"]*/${name}\\.svelte"\\)`)
+    return ![...code].some(([other, text]) => other !== file && use.test(text))
   })
   expect(unused).toEqual([])
 })

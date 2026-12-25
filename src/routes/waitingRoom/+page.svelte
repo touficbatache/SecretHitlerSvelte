@@ -22,8 +22,11 @@
   import { rtdb } from "$lib/firebase"
   import type { GameData } from "$lib/game_data"
   import { joinLink } from "$lib/join_link"
+  import { usesNewLook } from "$lib/new_look"
   import { createTimers, type Timers } from "$lib/timers"
   import { saveUserSetting, type UserSettings } from "$lib/user_settings"
+
+  const isNewLook: boolean = usesNewLook()
 
   const timers: Timers = createTimers()
 
@@ -140,261 +143,301 @@
 </script>
 
 {#if $gameData?.status === "waiting"}
-  <FloatingWindow
-    bind:open={showPublicVisibilityStreamerModeWarning}
-    classes="w-full md:w-auto px-10 md:px-0"
-  >
-    <div class="px-6 py-6 flex flex-col gap-4 bg-[#141414] shadow-frame rounded-lg">
-      <div class="flex items-center gap-3">
-        <Icon class="text-xl" icon="fa:warning" />
-        <h5 class="text-xl md:text-2xl">Streamer mode is on</h5>
-      </div>
-      <span>Are you sure you want to make your game public?</span>
-      <span>Anyone will be able to join.</span>
-      <div class="self-center flex gap-2 mt-2">
-        <PlayfulButton
-          on:click={() => (showPublicVisibilityStreamerModeWarning = false)}
-          size="extra-small"
-        >
-          Cancel
-        </PlayfulButton>
-        <PlayfulButton
-          colors={DARK_BUTTON}
-          on:click={() => {
-            showPublicVisibilityStreamerModeWarning = false
-            toggleGameVisibility(true)
-          }}
-          size="extra-small"
-        >
-          Make public
-        </PlayfulButton>
-      </div>
-    </div>
-  </FloatingWindow>
+  {#if isNewLook}
+    <!-- Loaded only then: nobody else downloads its pictures -->
+    {#await import("$lib/design/screens/WaitingRoom.svelte") then { default: WaitingRoom }}
+      <WaitingRoom
+        bind:hideAvatars
+        bind:isLeaveAsked={showUnjoinWarning}
+        bind:isPublicAsked={showPublicVisibilityStreamerModeWarning}
+        bind:skipLongIntro
+        code={gameCode}
+        isCodeCopied={copiedGameCode === gameCode}
+        isCodeHidden={$page.data.streamerModeEnabled}
+        isLeaving={showUnjoiningLoading}
+        isOwner={$gameData.isOwner}
+        isPublic={$gameData.visibility !== "private"}
+        isSavingVisibility={modifyingGameVisibility}
+        {isStarting}
+        leaveError={unjoinError}
+        linkResult={copiedLink}
+        on:askLeave={() => {
+          unjoinError = ""
+          showUnjoinWarning = true
+        }}
+        on:copy={() => copyGameCode(gameCode)}
+        on:leave={unJoin}
+        on:makePublic={() => {
+          showPublicVisibilityStreamerModeWarning = false
+          toggleGameVisibility(true)
+        }}
+        on:rules={() => (isRulesOpen = true)}
+        on:share={shareLink}
+        on:start={start}
+        on:toggleVisibility={() => toggleGameVisibility()}
+        players={$gameData.players?.all ?? []}
+        startError={startingError}
+      />
+    {/await}
 
-  <FloatingWindow bind:open={showUnjoinWarning} classes="w-full md:w-auto px-10 md:px-0">
-    <div class="px-6 py-6 flex flex-col gap-4 bg-[#141414] shadow-frame rounded-lg">
-      <div class="flex items-center gap-3">
-        <Icon class="text-xl" icon="fa:warning" />
-        <h5 class="text-xl md:text-2xl">
-          {#if $gameData.isOwner}
-            You created this game
-          {:else}
-            You're about to leave this game
-          {/if}
-        </h5>
-      </div>
-      {#if $gameData.isOwner}
-        <span>This game will be deleted and all players will be kicked out.</span>
-      {/if}
-      <span>Are you sure you want to continue?</span>
-      {#if unjoinError.length > 0}
-        <span class="text-[#B71C1C]" role="alert">Couldn't leave the game: {unjoinError}</span>
-      {/if}
-      <div class="self-center flex gap-2 mt-2">
-        <PlayfulButton on:click={() => (showUnjoinWarning = false)} size="extra-small">
-          Cancel
-        </PlayfulButton>
-        <PlayfulButton colors={DARK_BUTTON} on:click={unJoin} size="extra-small">
-          Leave
-          {#if $gameData.isOwner}
-            & delete game
-          {/if}
-        </PlayfulButton>
-      </div>
-    </div>
-  </FloatingWindow>
-
-  <FloatingWindow
-    allowDismiss={false}
-    bind:open={showUnjoiningLoading}
-    classes="flex flex-col items-center gap-5"
-  >
-    <PlayfulSpinner color="#fff" />
-
-    <ElevatedText class="text-xl md:text-2xl" weight="extrabold">Leaving game...</ElevatedText>
-  </FloatingWindow>
-
-  <Rules bind:open={isRulesOpen} />
-
-  <!-- On a large screen both are above the players: the game code is on the left -->
-  <div
-    class="absolute top-7 inset-x-7 md:left-auto z-20 flex justify-between gap-2 md:gap-4 whitespace-nowrap"
-  >
-    <SimpleButton icon="fa:question-circle" on:click={() => (isRulesOpen = true)}>
-      How to play
-    </SimpleButton>
-    <SimpleButton
-      compact={true}
-      disabled={isStarting}
-      icon="fa:times"
-      on:click={() => {
-        unjoinError = ""
-        showUnjoinWarning = true
-      }}
+    <Rules bind:open={isRulesOpen} />
+  {:else}
+    <FloatingWindow
+      bind:open={showPublicVisibilityStreamerModeWarning}
+      classes="w-full md:w-auto px-10 md:px-0"
     >
-      Leave
-    </SimpleButton>
-  </div>
+      <div class="px-6 py-6 flex flex-col gap-4 bg-[#141414] shadow-frame rounded-lg">
+        <div class="flex items-center gap-3">
+          <Icon class="text-xl" icon="fa:warning" />
+          <h5 class="text-xl md:text-2xl">Streamer mode is on</h5>
+        </div>
+        <span>Are you sure you want to make your game public?</span>
+        <span>Anyone will be able to join.</span>
+        <div class="self-center flex gap-2 mt-2">
+          <PlayfulButton
+            on:click={() => (showPublicVisibilityStreamerModeWarning = false)}
+            size="extra-small"
+          >
+            Cancel
+          </PlayfulButton>
+          <PlayfulButton
+            colors={DARK_BUTTON}
+            on:click={() => {
+              showPublicVisibilityStreamerModeWarning = false
+              toggleGameVisibility(true)
+            }}
+            size="extra-small"
+          >
+            Make public
+          </PlayfulButton>
+        </div>
+      </div>
+    </FloatingWindow>
 
-  <div
-    class="w-full h-full flex flex-col md:flex-row justify-evenly items-center gap-4 md:gap-20 px-6 pt-24 pb-8 md:px-16 md:py-10 overflow-y-auto"
-  >
+    <FloatingWindow bind:open={showUnjoinWarning} classes="w-full md:w-auto px-10 md:px-0">
+      <div class="px-6 py-6 flex flex-col gap-4 bg-[#141414] shadow-frame rounded-lg">
+        <div class="flex items-center gap-3">
+          <Icon class="text-xl" icon="fa:warning" />
+          <h5 class="text-xl md:text-2xl">
+            {#if $gameData.isOwner}
+              You created this game
+            {:else}
+              You're about to leave this game
+            {/if}
+          </h5>
+        </div>
+        {#if $gameData.isOwner}
+          <span>This game will be deleted and all players will be kicked out.</span>
+        {/if}
+        <span>Are you sure you want to continue?</span>
+        {#if unjoinError.length > 0}
+          <span class="text-[#B71C1C]" role="alert">Couldn't leave the game: {unjoinError}</span>
+        {/if}
+        <div class="self-center flex gap-2 mt-2">
+          <PlayfulButton on:click={() => (showUnjoinWarning = false)} size="extra-small">
+            Cancel
+          </PlayfulButton>
+          <PlayfulButton colors={DARK_BUTTON} on:click={unJoin} size="extra-small">
+            Leave
+            {#if $gameData.isOwner}
+              & delete game
+            {/if}
+          </PlayfulButton>
+        </div>
+      </div>
+    </FloatingWindow>
+
+    <FloatingWindow
+      allowDismiss={false}
+      bind:open={showUnjoiningLoading}
+      classes="flex flex-col items-center gap-5"
+    >
+      <PlayfulSpinner color="#fff" />
+
+      <ElevatedText class="text-xl md:text-2xl" weight="extrabold">Leaving game...</ElevatedText>
+    </FloatingWindow>
+
+    <Rules bind:open={isRulesOpen} />
+
+    <!-- On a large screen both are above the players: the game code is on the left -->
     <div
-      class="w-full flex flex-col items-center gap-3 md:gap-5 md:h-full"
-      class:md:justify-evenly={$gameData?.isOwner}
-      class:md:justify-center={!$gameData?.isOwner}
+      class="absolute top-7 inset-x-7 md:left-auto z-20 flex justify-between gap-2 md:gap-4 whitespace-nowrap"
     >
-      <div class="flex flex-wrap justify-center items-center gap-x-3 gap-y-2">
-        <span class="text-2xl whitespace-nowrap">Game code</span>
-        <PlayfulIconButton
-          colors={DARK_BUTTON}
-          extraClasses="w-8 h-7 md:w-9 md:h-8 aspect-square justify-self-end"
-          icon={copiedGameCode === gameCode ? "fa:check" : "ion:copy"}
-          on:click={() => copyGameCode(gameCode)}
+      <SimpleButton icon="fa:question-circle" on:click={() => (isRulesOpen = true)}>
+        How to play
+      </SimpleButton>
+      <SimpleButton
+        compact={true}
+        disabled={isStarting}
+        icon="fa:times"
+        on:click={() => {
+          unjoinError = ""
+          showUnjoinWarning = true
+        }}
+      >
+        Leave
+      </SimpleButton>
+    </div>
+
+    <div
+      class="w-full h-full flex flex-col md:flex-row justify-evenly items-center gap-4 md:gap-20 px-6 pt-24 pb-8 md:px-16 md:py-10 overflow-y-auto"
+    >
+      <div
+        class="w-full flex flex-col items-center gap-3 md:gap-5 md:h-full"
+        class:md:justify-evenly={$gameData?.isOwner}
+        class:md:justify-center={!$gameData?.isOwner}
+      >
+        <div class="flex flex-wrap justify-center items-center gap-x-3 gap-y-2">
+          <span class="text-2xl whitespace-nowrap">Game code</span>
+          <PlayfulIconButton
+            colors={DARK_BUTTON}
+            extraClasses="w-8 h-7 md:w-9 md:h-8 aspect-square justify-self-end"
+            icon={copiedGameCode === gameCode ? "fa:check" : "ion:copy"}
+            on:click={() => copyGameCode(gameCode)}
+          />
+          <PlayfulButton colors={DARK_BUTTON} on:click={shareLink} size="extra-small">
+            {#if copiedLink === "copied"}
+              Link copied
+            {:else if copiedLink === "failed"}
+              Couldn't copy
+            {:else}
+              Share link
+            {/if}
+          </PlayfulButton>
+        </div>
+
+        <PinInput
+          hidden={$page.data.streamerModeEnabled}
+          isEnabled={false}
+          inactiveClass="bg-button-500 text-sh-yellow-500"
+          activeClass="bg-sh-yellow-500 bg-opacity-70 text-sh-yellow-500 border-2 border-sh-yellow-500 border-opacity-70"
+          pin={gameCode}
         />
-        <PlayfulButton colors={DARK_BUTTON} on:click={shareLink} size="extra-small">
-          {#if copiedLink === "copied"}
-            Link copied
-          {:else if copiedLink === "failed"}
-            Couldn't copy
-          {:else}
-            Share link
-          {/if}
-        </PlayfulButton>
+
+        {#if $gameData?.isOwner}
+          <Settings classes="hidden md:flex" bind:hideAvatars bind:skipLongIntro />
+
+          <PlayfulButton
+            colors={$gameData.visibility === "private" ? DIMMED_BUTTON : ORANGE_BUTTON}
+            enabled={!modifyingGameVisibility}
+            extraClasses="w-full hidden md:inline-block"
+            icon="fa6-solid:tower-broadcast"
+            on:click={() => toggleGameVisibility()}
+            size="small"
+          >
+            Visibility:
+            {#if $gameData.visibility === "private"}
+              private
+            {:else}
+              public
+            {/if}
+          </PlayfulButton>
+
+          <div class="w-full hidden md:block">
+            <PlayfulButton
+              extraClasses="w-full"
+              enabled={$gameData?.players?.all?.length >= 5 && !isStarting}
+              on:click={start}
+            >
+              {#if !isStarting}
+                Start game
+              {:else}
+                Starting game...
+              {/if}
+            </PlayfulButton>
+
+            <span>{startingError}</span>
+          </div>
+        {:else}
+          <ElevatedText
+            class="hidden md:inline-block w-full mt-6 px-3 py-1.5 text-lg tracking-wider rounded-lg opacity-70 transition-all {$gameData.visibility ===
+            'private'
+              ? 'text-neutral-300 bg-neutral-800'
+              : 'text-[#fbe1c0] bg-[#ea6148]'}"
+            weight="black"
+          >
+            <Icon class="my-auto text-base" icon="fa6-solid:tower-broadcast" />
+
+            Game is
+            {#if $gameData.visibility === "private"}
+              private
+            {:else}
+              public
+            {/if}
+          </ElevatedText>
+        {/if}
       </div>
 
-      <PinInput
-        hidden={$page.data.streamerModeEnabled}
-        isEnabled={false}
-        inactiveClass="bg-button-500 text-sh-yellow-500"
-        activeClass="bg-sh-yellow-500 bg-opacity-70 text-sh-yellow-500 border-2 border-sh-yellow-500 border-opacity-70"
-        pin={gameCode}
-      />
+      <div class="w-full md:h-full flex flex-col md:justify-evenly gap-5">
+        <Players
+          compact={Compact.mobile}
+          fillRemaining={true}
+          hideExtras={true}
+          hidePlacards={true}
+          hideVotes={true}
+          highlight={true}
+          players={$gameData?.players?.all}
+          showCount={true}
+        />
 
-      {#if $gameData?.isOwner}
-        <Settings classes="hidden md:flex" bind:hideAvatars bind:skipLongIntro />
+        <p class="text-center opacity-80 md:text-base">
+          <span>Waiting for others to join...</span>
+          <br />
+          <span>Min. required: 5/10 players</span>
+        </p>
 
-        <PlayfulButton
-          colors={$gameData.visibility === "private" ? DIMMED_BUTTON : ORANGE_BUTTON}
-          enabled={!modifyingGameVisibility}
-          extraClasses="w-full hidden md:inline-block"
-          icon="fa6-solid:tower-broadcast"
-          on:click={() => toggleGameVisibility()}
-          size="small"
-        >
-          Visibility:
-          {#if $gameData.visibility === "private"}
-            private
-          {:else}
-            public
-          {/if}
-        </PlayfulButton>
+        {#if $gameData?.isOwner}
+          <Settings classes="md:hidden" bind:hideAvatars bind:skipLongIntro />
 
-        <div class="w-full hidden md:block">
           <PlayfulButton
-            extraClasses="w-full"
-            enabled={$gameData?.players?.all?.length >= 5 && !isStarting}
-            on:click={start}
+            colors={$gameData.visibility === "private" ? DIMMED_BUTTON : ORANGE_BUTTON}
+            enabled={!modifyingGameVisibility}
+            extraClasses="w-full md:hidden"
+            icon="fa6-solid:tower-broadcast"
+            on:click={() => toggleGameVisibility()}
+            size="small"
           >
-            {#if !isStarting}
-              Start game
+            Visibility:
+            {#if $gameData.visibility === "private"}
+              private
             {:else}
-              Starting game...
+              public
             {/if}
           </PlayfulButton>
 
-          <span>{startingError}</span>
-        </div>
-      {:else}
-        <ElevatedText
-          class="hidden md:inline-block w-full mt-6 px-3 py-1.5 text-lg tracking-wider rounded-lg opacity-70 transition-all {$gameData.visibility ===
-          'private'
-            ? 'text-neutral-300 bg-neutral-800'
-            : 'text-[#fbe1c0] bg-[#ea6148]'}"
-          weight="black"
-        >
-          <Icon class="my-auto text-base" icon="fa6-solid:tower-broadcast" />
+          <div class="w-full md:hidden">
+            <PlayfulButton
+              extraClasses="w-full"
+              enabled={$gameData?.players?.all?.length >= 5 && !isStarting}
+              on:click={start}
+            >
+              {#if !isStarting}
+                Start game
+              {:else}
+                Starting game...
+              {/if}
+            </PlayfulButton>
 
-          Game is
-          {#if $gameData.visibility === "private"}
-            private
-          {:else}
-            public
-          {/if}
-        </ElevatedText>
-      {/if}
-    </div>
-
-    <div class="w-full md:h-full flex flex-col md:justify-evenly gap-5">
-      <Players
-        compact={Compact.mobile}
-        fillRemaining={true}
-        hideExtras={true}
-        hidePlacards={true}
-        hideVotes={true}
-        highlight={true}
-        players={$gameData?.players?.all}
-        showCount={true}
-      />
-
-      <p class="text-center opacity-80 md:text-base">
-        <span>Waiting for others to join...</span>
-        <br />
-        <span>Min. required: 5/10 players</span>
-      </p>
-
-      {#if $gameData?.isOwner}
-        <Settings classes="md:hidden" bind:hideAvatars bind:skipLongIntro />
-
-        <PlayfulButton
-          colors={$gameData.visibility === "private" ? DIMMED_BUTTON : ORANGE_BUTTON}
-          enabled={!modifyingGameVisibility}
-          extraClasses="w-full md:hidden"
-          icon="fa6-solid:tower-broadcast"
-          on:click={() => toggleGameVisibility()}
-          size="small"
-        >
-          Visibility:
-          {#if $gameData.visibility === "private"}
-            private
-          {:else}
-            public
-          {/if}
-        </PlayfulButton>
-
-        <div class="w-full md:hidden">
-          <PlayfulButton
-            extraClasses="w-full"
-            enabled={$gameData?.players?.all?.length >= 5 && !isStarting}
-            on:click={start}
+            <span>{startingError}</span>
+          </div>
+        {:else}
+          <ElevatedText
+            class="md:hidden w-full mt-6 px-3 py-1.5 text-lg font-black tracking-wider rounded-lg opacity-70 transition-all {$gameData.visibility ===
+            'private'
+              ? 'text-neutral-300 bg-neutral-800'
+              : 'text-[#fbe1c0] bg-[#ea6148]'}"
           >
-            {#if !isStarting}
-              Start game
+            <Icon class="my-auto text-base" icon="fa6-solid:tower-broadcast" />
+
+            Game is
+            {#if $gameData.visibility === "private"}
+              private
             {:else}
-              Starting game...
+              public
             {/if}
-          </PlayfulButton>
-
-          <span>{startingError}</span>
-        </div>
-      {:else}
-        <ElevatedText
-          class="md:hidden w-full mt-6 px-3 py-1.5 text-lg font-black tracking-wider rounded-lg opacity-70 transition-all {$gameData.visibility ===
-          'private'
-            ? 'text-neutral-300 bg-neutral-800'
-            : 'text-[#fbe1c0] bg-[#ea6148]'}"
-        >
-          <Icon class="my-auto text-base" icon="fa6-solid:tower-broadcast" />
-
-          Game is
-          {#if $gameData.visibility === "private"}
-            private
-          {:else}
-            public
-          {/if}
-        </ElevatedText>
-      {/if}
+          </ElevatedText>
+        {/if}
+      </div>
     </div>
-  </div>
+  {/if}
 {/if}

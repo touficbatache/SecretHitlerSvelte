@@ -11,8 +11,11 @@
   import IntroStep4 from "$lib/components/intro/IntroStep4.svelte"
   import RoleHeader from "$lib/components/RoleHeader.svelte"
   import type { GameData } from "$lib/game_data"
+  import { usesNewLook } from "$lib/new_look"
+  import { fascistsForIntro } from "$lib/teams"
   import { createTimers, type Timers } from "$lib/timers"
 
+  const isNewLook: boolean = usesNewLook()
   const timers: Timers = createTimers()
 
   interface Step {
@@ -107,7 +110,17 @@
   }
 </script>
 
-{#if $gameData?.players}
+{#if $gameData?.players && isNewLook}
+  {#await import("$lib/design/screens/Intro.svelte") then { default: Intro }}
+    <Intro
+      fascists={fascistsForIntro($gameData?.pictures, $gameData?.players?.all)}
+      isShort={$gameData?.settings?.skipLongIntro === true}
+      {player}
+      step={stepShown}
+      until={introEndsAt}
+    />
+  {/await}
+{:else if $gameData?.players}
   {#if stepShown < (steps?.length ?? 2)}
     <div class="absolute top-5 inset-x-0 mx-2" transition:fade={{ duration: 300 }}>
       <RoleHeader {player} />

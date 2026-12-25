@@ -8,6 +8,8 @@ const DESIGN_KEY: string = "design"
 
 /** Whether this browser shows the screens that already have the new look. */
 export function usesNewLook(): boolean {
+  // The previews (see routes/design/[screen]) only exist in the new look
+  if (window.location.pathname.startsWith("/design/")) return true
   try {
     const asked: string | null = new URLSearchParams(window.location.search).get(DESIGN_KEY)
     if (asked === "new") localStorage.setItem(DESIGN_KEY, asked)
@@ -21,5 +23,17 @@ export function usesNewLook(): boolean {
 
 /** The pages that have the new look so far. The others still open in today's. */
 export function hasNewLook(routeId: string | null | undefined): boolean {
-  return ["/", "/createGame", "/joinGame"].includes(routeId ?? "")
+  return [
+    "/",
+    "/createGame",
+    "/joinGame",
+    "/waitingRoom",
+    "/login",
+    "/logout",
+    "/account",
+    "/history",
+    "/intro",
+    "/gameplay",
+    "/watch/[code]",
+  ].includes(routeId ?? "")
 }

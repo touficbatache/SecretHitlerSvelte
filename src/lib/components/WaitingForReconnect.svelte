@@ -12,6 +12,8 @@
   export let players: Player[] = []
   /** Ignores short drops, such as a page reload or a network switch. */
   export let gracePeriodMs: number = 5000
+  /** For the page to read: what this says now, undefined while nobody is offline. */
+  export let shownText: string | undefined = undefined
 
   const offlineSince: Map<string, number> = new Map()
   let now: number = Date.now()
@@ -22,6 +24,8 @@
   $: shownPlayers = offlinePlayers.filter(
     (player) => now - (offlineSince.get(player.id) ?? now) >= gracePeriodMs,
   )
+
+  $: shownText = shownPlayers.length > 0 ? waitingText(shownPlayers) : undefined
 
   function trackOffline(offlinePlayers: Player[]) {
     const offlineIds: Set<string> = new Set(offlinePlayers.map((player) => player.id))
@@ -53,16 +57,19 @@
 </script>
 
 {#if shownPlayers.length > 0}
-  <div
-    class="pointer-events-none absolute inset-x-6 top-20 md:top-6 z-max flex justify-center"
-    role="status"
-    transition:fly={{ y: -20, duration: 300, easing: quartOut }}
-  >
+  <!-- The new look shows the same text in its own way -->
+  <slot text={waitingText(shownPlayers)}>
     <div
-      class="flex items-center gap-3 px-4 py-2 shadow-frame bg-[#141414] border-2 border-sh-yellow-500 rounded-lg"
+      class="pointer-events-none absolute inset-x-6 top-20 md:top-6 z-max flex justify-center"
+      role="status"
+      transition:fly={{ y: -20, duration: 300, easing: quartOut }}
     >
-      <Icon class="text-xl animate-[rotator_1.4s_step-end_infinite]" icon="fa:spinner" />
-      <span>{waitingText(shownPlayers)}</span>
+      <div
+        class="flex items-center gap-3 px-4 py-2 shadow-frame bg-[#141414] border-2 border-sh-yellow-500 rounded-lg"
+      >
+        <Icon class="text-xl animate-[rotator_1.4s_step-end_infinite]" icon="fa:spinner" />
+        <span>{waitingText(shownPlayers)}</span>
+      </div>
     </div>
-  </div>
+  </slot>
 {/if}

@@ -13,6 +13,7 @@
     powerActionId,
   } from "$lib/game_action"
   import type { GameDataPlayers, PresidentialPower } from "$lib/game_data"
+  import { usesNewLook } from "$lib/new_look"
   import type { Player } from "$lib/player"
   import {
     powerCacheKey,
@@ -21,6 +22,8 @@
     writePowerCache,
   } from "$lib/power_cache"
   import { createTimers, type Timers } from "$lib/timers"
+
+  const isNewLook: boolean = usesNewLook()
 
   const timers: Timers = createTimers()
 
@@ -102,67 +105,113 @@
   }
 </script>
 
-<FloatingWindow
-  allowDismiss={false}
-  allowMinimize={true}
-  bind:open
-  classes="w-full md:w-fit px-4"
-  on:minimize
->
-  <div
-    class="md:w-screen md:max-w-4xl flex flex-col md:flex-row justify-center items-center px-6 md:px-16 py-8 shadow-frame bg-[#141414] rounded-lg gap-10 md:gap-48"
+{#if isNewLook}
+  {#if open}
+    {#await import("$lib/design/screens/PolicyMove.svelte") then { default: PolicyMove }}
+      <PolicyMove
+        {cards}
+        error={isPresident ? error : undefined}
+        hasCaptions={isPresident}
+        heading={isPresident ? "You are the President" : undefined}
+        isSwiped={isPresident}
+        on:minimize
+        {president}
+        team={players?.self?.membership}
+        title={isPresident
+          ? "Swipe and peek at the next 3 policies"
+          : "The President is peeking at the next 3 policies"}
+        visibleRolePlayerIds={players?.visibleRolePlayerIds() ?? []}
+      >
+        <svelte:fragment slot="note">
+          {#if isPresident && cards.length > 0}Remember the policies' order!{/if}
+          <CountDown
+            classContainer="relative h-8"
+            classNumber="absolute inset-0 text-2xl"
+            until={pauseEndsAt}
+          />
+        </svelte:fragment>
+        <svelte:fragment slot="actions">
+          {#if isPresident && error !== undefined && cards.length === 0}
+            <button class="btn" on:click={policyPeek} type="button">
+              <span class="e">Try again</span>
+            </button>
+          {:else if isPresident}
+            <button
+              class="btn green"
+              disabled={presidentialPower !== "consumed" || isSending}
+              on:click={nextElection}
+              type="button"
+            >
+              <span class="e">Done</span>
+            </button>
+          {/if}
+        </svelte:fragment>
+      </PolicyMove>
+    {/await}
+  {/if}
+{:else}
+  <FloatingWindow
+    allowDismiss={false}
+    allowMinimize={true}
+    bind:open
+    classes="w-full md:w-fit px-4"
+    on:minimize
   >
-    <div class="flex flex-col items-center gap-6">
-      {#if isPresident}
-        <p class="flex flex-col items-center">
-          <span class="text-xl font-futura">You are the </span>
-          <span class="text-4xl font-eskapade_fraktur -mt-1">President</span>
-        </p>
-      {/if}
-      <div class="w-1/3">
-        <PlayerView
-          player={president}
-          hideExtras={true}
-          hideVotes={true}
-          showRole={president !== undefined &&
-            (players?.visibleRolePlayerIds() ?? []).includes(president.id)}
-        />
-      </div>
-      <span class="text-center">
+    <div
+      class="md:w-screen md:max-w-4xl flex flex-col md:flex-row justify-center items-center px-6 md:px-16 py-8 shadow-frame bg-[#141414] rounded-lg gap-10 md:gap-48"
+    >
+      <div class="flex flex-col items-center gap-6">
         {#if isPresident}
-          Swipe and peek at the&nbsp;next&nbsp;3&nbsp;policies
-        {:else}
-          The President is peeking at the&nbsp;next&nbsp;3&nbsp;policies
+          <p class="flex flex-col items-center">
+            <span class="text-xl font-futura">You are the </span>
+            <span class="text-4xl font-eskapade_fraktur -mt-1">President</span>
+          </p>
         {/if}
-      </span>
-      <div class="w-60 h-60 mb-10">
-        {#if error !== undefined && cards.length === 0}
-          <!-- The peek failed: in place of the cards, why, and a way to ask again -->
-          <div class="h-full flex flex-col justify-center items-center gap-4 text-center">
-            <span class="text-[#B71C1C]" role="alert">{error}</span>
-            <PlayfulButton on:click={policyPeek} size="small">Try again</PlayfulButton>
-          </div>
-        {:else}
-          <Deck {cards} center={true} interactive={isPresident} />
-        {/if}
-      </div>
-      {#if isPresident}
-        {#if error !== undefined && cards.length > 0}
-          <span class="text-center text-[#B71C1C]" role="alert">{error}</span>
-        {/if}
-        <PlayfulButton
-          enabled={presidentialPower === "consumed" && !isSending}
-          on:click={nextElection}
-          size="small"
-        >
-          Done
-        </PlayfulButton>
-        <span class="text-sm text-center text-neutral-400">
-          <iconify-icon class="align-[-0.14rem]" icon="fa:info-circle" />&nbsp;&nbsp;Remember the
-          policies' order!
+        <div class="w-1/3">
+          <PlayerView
+            player={president}
+            hideExtras={true}
+            hideVotes={true}
+            showRole={president !== undefined &&
+              (players?.visibleRolePlayerIds() ?? []).includes(president.id)}
+          />
+        </div>
+        <span class="text-center">
+          {#if isPresident}
+            Swipe and peek at the&nbsp;next&nbsp;3&nbsp;policies
+          {:else}
+            The President is peeking at the&nbsp;next&nbsp;3&nbsp;policies
+          {/if}
         </span>
-      {/if}
-      <CountDown until={pauseEndsAt} />
+        <div class="w-60 h-60 mb-10">
+          {#if error !== undefined && cards.length === 0}
+            <!-- The peek failed: in place of the cards, why, and a way to ask again -->
+            <div class="h-full flex flex-col justify-center items-center gap-4 text-center">
+              <span class="text-[#B71C1C]" role="alert">{error}</span>
+              <PlayfulButton on:click={policyPeek} size="small">Try again</PlayfulButton>
+            </div>
+          {:else}
+            <Deck {cards} center={true} interactive={isPresident} />
+          {/if}
+        </div>
+        {#if isPresident}
+          {#if error !== undefined && cards.length > 0}
+            <span class="text-center text-[#B71C1C]" role="alert">{error}</span>
+          {/if}
+          <PlayfulButton
+            enabled={presidentialPower === "consumed" && !isSending}
+            on:click={nextElection}
+            size="small"
+          >
+            Done
+          </PlayfulButton>
+          <span class="text-sm text-center text-neutral-400">
+            <iconify-icon class="align-[-0.14rem]" icon="fa:info-circle" />&nbsp;&nbsp;Remember the
+            policies' order!
+          </span>
+        {/if}
+        <CountDown until={pauseEndsAt} />
+      </div>
     </div>
-  </div>
-</FloatingWindow>
+  </FloatingWindow>
+{/if}

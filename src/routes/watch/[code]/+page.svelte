@@ -17,6 +17,7 @@
   import { type GameData, watchedGameStore } from "$lib/game_data"
   import { winningTeam } from "$lib/game_ending"
   import { executionText, type Moment, pauseMoment, recentEnactment } from "$lib/moments"
+  import { usesNewLook } from "$lib/new_look"
   import type { Player } from "$lib/player"
   import { statusText } from "$lib/status_text"
 
@@ -34,6 +35,8 @@
 
   $: hasGameEnded = game?.status === "gameEnded"
   let isEndingOpen: boolean = true
+
+  const isNewLook: boolean = usesNewLook()
 
   function statusOf(game: GameData): string | undefined {
     if (game.status === "settingUp") return "The players are discovering their roles"
@@ -53,7 +56,71 @@
   const enacted: Readable<Moment | undefined> = recentEnactment(watchedGame)
 </script>
 
-{#if game !== undefined && code !== undefined}
+{#if game !== undefined && code !== undefined && isNewLook}
+  <Decor
+    gameCode={code}
+    gameData={game}
+    isNewLook
+    let:askToLeave
+    let:openInfo
+    streamerModeEnabled={$page.data.streamerModeEnabled === true}
+    watching={true}
+  >
+    {#await import("$lib/design/screens/Table.svelte") then look}
+      {#if game !== undefined}
+        <svelte:component
+          this={look.default}
+          gameData={game}
+          on:info={openInfo}
+          on:leave={askToLeave}
+          title={status}
+          watching
+        >
+          <GameEnding
+            board={game.policies.board}
+            gameCode={code}
+            on:minimize={() => (isEndingOpen = false)}
+            open={hasGameEnded && isEndingOpen}
+            players={game.players}
+            watching={true}
+            winningTeam={winningTeam(game)}
+          />
+
+          <div
+            class="pointer-events-none absolute inset-x-4 top-32 md:top-6 z-max flex flex-col items-center gap-3"
+          >
+            {#if pause !== undefined}
+              <svelte:component this={look.Message} policy={pause.policy}>
+                {pause.text}
+              </svelte:component>
+            {:else if $enacted !== undefined && !hasGameEnded}
+              <svelte:component this={look.Message} policy={$enacted.policy}>
+                {$enacted.text}
+              </svelte:component>
+            {/if}
+            {#if hasGameEnded && !isEndingOpen}
+              <div class="pointer-events-auto">
+                <svelte:component
+                  this={look.Message}
+                  button
+                  icon="reopen"
+                  on:click={() => (isEndingOpen = true)}
+                >
+                  The game is over
+                </svelte:component>
+              </div>
+            {/if}
+          </div>
+
+          <!-- The boards in words, for screen readers and for the tests -->
+          <p class="sr-only" data-phase={game.subStatus ?? game.status} data-rev={game.rev}>
+            {boardText(game.policies.board, game.electionTracker)}
+          </p>
+        </svelte:component>
+      {/if}
+    {/await}
+  </Decor>
+{:else if game !== undefined && code !== undefined}
   <Decor
     gameCode={code}
     gameData={game}

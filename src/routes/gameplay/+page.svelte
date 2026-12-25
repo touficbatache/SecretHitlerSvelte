@@ -27,6 +27,8 @@
   import type { GameData } from "$lib/game_data"
   import { winningTeam } from "$lib/game_ending"
   import { executionText, type Moment, pauseMoment, recentEnactment } from "$lib/moments"
+  import { usesNewLook } from "$lib/new_look"
+  import { nameInText } from "$lib/nickname"
   import type { GameSubStatus } from "$lib/phase"
   import type { Player } from "$lib/player"
   import { statusText } from "$lib/status_text"
@@ -158,217 +160,452 @@
     isMinimized = false
   }
 
+  const isNewLook: boolean = usesNewLook()
+
+  // The new look asks the President to pick a player in a bar under the boards, not in a window
+  $: isPicking =
+    $gameData?.subStatus === "election_presidentChoosingChancellor" ||
+    ($gameData?.subStatus === "presidentialPower_execution" && executedPlayer === undefined) ||
+    (($gameData?.subStatus === "presidentialPower_investigateLoyalty" ||
+      $gameData?.subStatus === "presidentialPower_callSpecialElection") &&
+      $gameData.presidentialPower === undefined)
+
+  $: nextPresident = $gameData?.players.all.find(
+    (player) => player.id === $gameData?.specialElectionPlayer,
+  )
+  // Who the game waits for takes the place of the title, unless this player still has to play
+  let reconnectText: string | undefined
+  $: title =
+    ownTurn === undefined && reconnectText !== undefined
+      ? reconnectText
+      : $gameData?.subStatus === "presidentialPower_callSpecialElection" &&
+        $gameData.presidentialPower !== undefined &&
+        nextPresident !== undefined
+      ? `The next President is ${nameInText(nextPresident.name)}`
+      : minimizedText
+
   /** The player is choosing again, so "Try again" would send what they no longer want. */
   function forgetFailedMove() {
     failedMove = undefined
   }
 </script>
 
-<Decor
-  {gameCode}
-  gameData={$gameData}
-  streamerModeEnabled={$page.data.streamerModeEnabled === true}
->
-  {#if $gameData?.players?.all}
-    <Canvas>
-      <GameplayScene
-        disablePan={true}
-        disableRotation={true}
-        electionTracker={$gameData?.electionTracker}
-        playerCount={$gameData?.players.all?.length ?? 0}
-        policies={$gameData?.policies}
-      />
-    </Canvas>
-  {/if}
-
-  {#if !isMinimized}
-    <ChooseChancellorView
-      on:click={({ detail }) => play({ type: "nominate", chancellorId: detail })}
-      on:minimize={minimize}
-      open={$gameData?.subStatus === "election_presidentChoosingChancellor"}
-      players={$gameData?.players}
-      president={$gameData?.currentSession?.president()}
-      sending={isSending}
-    />
-
-    <VoteView
-      pauseEndsAt={$gameData?.pendingTransition?.at}
-      currentSession={$gameData?.currentSession}
-      on:minimize={minimize}
-      on:vote={({ detail }) => play({ type: "vote", ja: detail })}
-      open={$gameData?.subStatus === "election_voting" ||
-        $gameData?.subStatus === "election_votingEnded"}
-      players={$gameData?.players}
-      sending={isSending}
-      waiting={$gameData?.subStatus === "election_voting"}
-    />
-
-    <PresidentPolicyChooseView
-      currentSession={$gameData?.currentSession}
-      on:click={({ detail }) => play({ type: "discard", policy: detail })}
-      on:turn={forgetFailedMove}
-      on:minimize={minimize}
-      open={$gameData?.subStatus === "legislativeSession_presidentDiscardingPolicy"}
-      players={$gameData?.players}
-      sending={isSending}
-    />
-
-    <ChancellorPolicyChooseView
-      boardFascistPolicyCount={$gameData?.policies.board?.fascist}
-      currentSession={$gameData?.currentSession}
-      on:click={({ detail }) => play({ type: "discard", policy: detail })}
-      on:turn={forgetFailedMove}
-      on:veto={() => play({ type: "proposeVeto" })}
-      on:minimize={minimize}
-      open={$gameData?.subStatus === "legislativeSession_chancellorDiscardingPolicy"}
-      players={$gameData?.players}
-      sending={isSending}
-    />
-
-    <PresidentReviewingVeto
-      currentSession={$gameData?.currentSession}
-      on:answer={({ detail: isAccepted }) => play({ type: "answerVeto", accept: isAccepted })}
-      on:minimize={minimize}
-      open={$gameData?.subStatus === "legislativeSession_chancellorSeekingVeto"}
-      players={$gameData?.players}
-      sending={isSending}
-    />
-
-    <PresidentialPowerPolicyPeek
-      pauseEndsAt={$gameData?.pendingTransition?.at}
-      {enactedPolicyCount}
-      {gameCode}
-      gameStartedAt={$gameData?.startedAt}
-      on:minimize={minimize}
-      open={$gameData?.subStatus === "presidentialPower_policyPeek"}
-      players={$gameData?.players}
-      president={$gameData?.currentSession?.president()}
-      presidentialPower={$gameData?.presidentialPower}
-    />
-
-    <PresidentialPowerInvestigation
-      pauseEndsAt={$gameData?.pendingTransition?.at}
-      beingInvestigatedPlayerId={$gameData?.currentSession?.beingInvestigatedPlayerId}
-      {enactedPolicyCount}
-      {gameCode}
-      gameStartedAt={$gameData?.startedAt}
-      on:minimize={minimize}
-      open={$gameData?.subStatus === "presidentialPower_investigateLoyalty"}
-      players={$gameData?.players}
-      president={$gameData?.currentSession?.president()}
-      presidentialPower={$gameData?.presidentialPower}
-    />
-
-    <PresidentialPowerSpecialElection
-      pauseEndsAt={$gameData?.pendingTransition?.at}
-      on:click={({ detail }) => play({ type: "usePower", targetId: detail })}
-      on:minimize={minimize}
-      open={$gameData?.subStatus === "presidentialPower_callSpecialElection"}
-      players={$gameData?.players}
-      president={$gameData?.currentSession?.president()}
-      presidentialPower={$gameData?.presidentialPower}
-      selectedPlayer={$gameData?.specialElectionPlayer}
-      sending={isSending}
-    />
-
-    <PresidentialPowerExecution
-      {executedPlayer}
-      pauseEndsAt={$gameData?.pendingTransition?.at}
-      on:click={({ detail }) => play({ type: "usePower", targetId: detail })}
-      on:minimize={minimize}
-      open={$gameData?.subStatus === "presidentialPower_execution"}
-      players={$gameData?.players}
-      president={$gameData?.currentSession?.president()}
-      presidentialPower={$gameData?.presidentialPower}
-      sending={isSending}
-    />
-
-    <!-- Opens even for a player who minimized an earlier window: the end is a new phase -->
-    <GameEnding
-      board={$gameData?.policies.board}
-      {gameCode}
-      hasNextGame={$gameData?.nextGameCode !== undefined}
-      on:minimize={minimize}
-      open={hasGameEnded}
-      players={$gameData?.players}
-      winningTeam={winningTeam($gameData)}
-    />
-  {:else if minimizedText !== undefined}
-    <button
-      class="absolute inset-x-6 bottom-36 md:bottom-6 flex md:justify-center items-center gap-4 px-4 py-2 shadow-frame rounded-lg animate-pulse-slow {ownTurn ===
-      undefined
-        ? 'bg-[#141414]'
-        : isFascist
-        ? 'bg-red-fascist font-bold'
-        : 'bg-blue-liberal font-bold'}"
-      class:border-2={isImportant}
-      class:border-white={ownTurn !== undefined}
-      class:border-red-fascist={isImportant && ownTurn === undefined && isFascist}
-      class:border-blue-liberal={isImportant && ownTurn === undefined && !isFascist}
-      on:click={() => (isMinimized = false)}
-    >
-      <Icon icon="fa:window-restore" />
-      {minimizedText}
-    </button>
-  {/if}
-
-  <WaitingForReconnect players={playersToWaitFor($gameData)} />
-
-  <!-- The board above is a picture: the same for screen readers, and for the tests -->
-  {#if $gameData !== undefined}
-    <p
-      class="sr-only"
-      data-phase={$gameData.subStatus ?? $gameData.status}
-      data-rev={$gameData.rev}
-    >
-      {boardText($gameData.policies.board, $gameData.electionTracker)}
-    </p>
-  {/if}
-
-  <!-- Over the windows: what happened to the player's own move, then in the game -->
-  <div
-    class="pointer-events-none absolute inset-x-6 top-36 md:top-20 z-max flex flex-col items-center gap-3"
+{#if isNewLook}
+  <Decor
+    {gameCode}
+    gameData={$gameData}
+    isNewLook
+    let:askToLeave
+    let:openInfo
+    streamerModeEnabled={$page.data.streamerModeEnabled === true}
   >
-    {#if failedMove !== undefined}
-      <div
-        class="pointer-events-auto flex flex-wrap justify-center items-center gap-x-4 gap-y-2 px-4 py-2 shadow-frame bg-[#141414] border-2 border-[#B71C1C] rounded-lg"
-        role="alert"
-      >
-        <span class="flex items-center gap-3">
-          <Icon class="text-xl shrink-0" icon="fa:warning" />
-          {failedMove.message}
-        </span>
-        <span class="flex items-center gap-4">
-          {#if failedMove.canRetry}
-            <PlayfulButton
-              on:click={() => failedMove && play(failedMove.action, failedMove.actionId)}
-              size="extra-small"
-            >
-              Try again
-            </PlayfulButton>
+    {#await import("$lib/design/screens/Table.svelte") then look}
+      {#if $gameData !== undefined}
+        <svelte:component
+          this={look.default}
+          gameData={$gameData}
+          {isPicking}
+          {isSending}
+          on:info={openInfo}
+          on:leave={askToLeave}
+          on:vote={({ detail }) => play({ type: "vote", ja: detail })}
+          {title}
+        >
+          <svelte:fragment slot="bar">
+            <ChooseChancellorView
+              on:click={({ detail }) => play({ type: "nominate", chancellorId: detail })}
+              on:info={openInfo}
+              on:leave={askToLeave}
+              open={$gameData?.subStatus === "election_presidentChoosingChancellor"}
+              players={$gameData?.players}
+              president={$gameData?.currentSession?.president()}
+              sending={isSending}
+              pickBar={look.PickBar}
+            />
+
+            <PresidentialPowerExecution
+              {executedPlayer}
+              pauseEndsAt={$gameData?.pendingTransition?.at}
+              on:click={({ detail }) => play({ type: "usePower", targetId: detail })}
+              on:info={openInfo}
+              on:leave={askToLeave}
+              open={$gameData?.subStatus === "presidentialPower_execution"}
+              players={$gameData?.players}
+              president={$gameData?.currentSession?.president()}
+              presidentialPower={$gameData?.presidentialPower}
+              sending={isSending}
+              pickBar={look.PickBar}
+            />
+
+            <PresidentialPowerSpecialElection
+              pauseEndsAt={$gameData?.pendingTransition?.at}
+              on:click={({ detail }) => play({ type: "usePower", targetId: detail })}
+              on:info={openInfo}
+              on:leave={askToLeave}
+              open={$gameData?.subStatus === "presidentialPower_callSpecialElection"}
+              players={$gameData?.players}
+              president={$gameData?.currentSession?.president()}
+              presidentialPower={$gameData?.presidentialPower}
+              selectedPlayer={$gameData?.specialElectionPlayer}
+              sending={isSending}
+              pickBar={look.PickBar}
+            />
+
+            <PresidentialPowerInvestigation
+              pauseEndsAt={$gameData?.pendingTransition?.at}
+              beingInvestigatedPlayerId={$gameData?.currentSession?.beingInvestigatedPlayerId}
+              {enactedPolicyCount}
+              {gameCode}
+              gameStartedAt={$gameData?.startedAt}
+              on:minimize={minimize}
+              open={(isPicking || !isMinimized) &&
+                $gameData?.subStatus === "presidentialPower_investigateLoyalty"}
+              players={$gameData?.players}
+              president={$gameData?.currentSession?.president()}
+              presidentialPower={$gameData?.presidentialPower}
+              on:info={openInfo}
+              on:leave={askToLeave}
+              pickBar={look.PickBar}
+            />
+          </svelte:fragment>
+
+          {#if !isMinimized}
+            <PresidentPolicyChooseView
+              currentSession={$gameData?.currentSession}
+              on:click={({ detail }) => play({ type: "discard", policy: detail })}
+              on:turn={forgetFailedMove}
+              on:minimize={minimize}
+              open={$gameData?.subStatus === "legislativeSession_presidentDiscardingPolicy"}
+              players={$gameData?.players}
+              sending={isSending}
+            />
+
+            <ChancellorPolicyChooseView
+              boardFascistPolicyCount={$gameData?.policies.board?.fascist}
+              currentSession={$gameData?.currentSession}
+              on:click={({ detail }) => play({ type: "discard", policy: detail })}
+              on:turn={forgetFailedMove}
+              on:veto={() => play({ type: "proposeVeto" })}
+              on:minimize={minimize}
+              open={$gameData?.subStatus === "legislativeSession_chancellorDiscardingPolicy"}
+              players={$gameData?.players}
+              sending={isSending}
+            />
+
+            <PresidentReviewingVeto
+              currentSession={$gameData?.currentSession}
+              on:answer={({ detail: isAccepted }) =>
+                play({ type: "answerVeto", accept: isAccepted })}
+              on:minimize={minimize}
+              open={$gameData?.subStatus === "legislativeSession_chancellorSeekingVeto"}
+              players={$gameData?.players}
+              sending={isSending}
+            />
+
+            <PresidentialPowerPolicyPeek
+              pauseEndsAt={$gameData?.pendingTransition?.at}
+              {enactedPolicyCount}
+              {gameCode}
+              gameStartedAt={$gameData?.startedAt}
+              on:minimize={minimize}
+              open={$gameData?.subStatus === "presidentialPower_policyPeek"}
+              players={$gameData?.players}
+              president={$gameData?.currentSession?.president()}
+              presidentialPower={$gameData?.presidentialPower}
+            />
+
+            <GameEnding
+              board={$gameData?.policies.board}
+              {gameCode}
+              hasNextGame={$gameData?.nextGameCode !== undefined}
+              on:minimize={minimize}
+              open={hasGameEnded}
+              players={$gameData?.players}
+              winningTeam={winningTeam($gameData)}
+            />
           {/if}
-          <button class="p-1" on:click={() => (failedMove = undefined)} title="Dismiss">
-            <Icon icon="fa:times" />
-          </button>
-        </span>
-      </div>
-    {:else if sendingText !== undefined}
-      <div
-        class="flex items-center gap-3 px-4 py-2 shadow-frame bg-[#141414] border-2 border-sh-yellow-500 rounded-lg"
-        role="status"
-      >
-        <Icon class="text-xl animate-[rotator_1.4s_step-end_infinite]" icon="fa:spinner" />
-        <span>{sendingText}</span>
-      </div>
-    {/if}
-    <!-- Below that message on a phone, where the player's choices are lower. On a large screen above
-         it, clear of the window's titles -->
-    <div class="md:absolute md:bottom-full md:pb-3">
-      {#if pause !== undefined}
-        <MomentBanner moment={pause} until={$gameData?.pendingTransition?.at} />
-      {:else if $enacted !== undefined && !hasGameEnded}
-        <MomentBanner moment={$enacted} />
+
+          <!-- Over the table: what happened to the player's own move, then in the game -->
+          <div
+            class="pointer-events-none absolute inset-x-4 top-32 md:top-6 z-max flex flex-col items-center gap-3"
+          >
+            {#if failedMove !== undefined}
+              <div class="pointer-events-auto">
+                <svelte:component
+                  this={look.Message}
+                  closeLabel="Dismiss"
+                  icon="warning"
+                  isAlert
+                  on:close={() => (failedMove = undefined)}
+                >
+                  {failedMove.message}
+                  <svelte:fragment slot="action">
+                    {#if failedMove?.canRetry}
+                      <button
+                        class="btn small"
+                        on:click={() => failedMove && play(failedMove.action, failedMove.actionId)}
+                        type="button"
+                      >
+                        <span class="e">Try again</span>
+                      </button>
+                    {/if}
+                  </svelte:fragment>
+                </svelte:component>
+              </div>
+            {:else if sendingText !== undefined}
+              <svelte:component this={look.Message} icon="spinner">{sendingText}</svelte:component>
+            {/if}
+            {#if pause !== undefined}
+              <svelte:component this={look.Message} policy={pause.policy}>
+                {pause.text}
+              </svelte:component>
+            {:else if $enacted !== undefined && !hasGameEnded}
+              <svelte:component this={look.Message} policy={$enacted.policy}>
+                {$enacted.text}
+              </svelte:component>
+            {/if}
+            <WaitingForReconnect
+              players={playersToWaitFor($gameData)}
+              bind:shownText={reconnectText}
+              let:text
+            >
+              {#if isPicking}
+                <svelte:component this={look.Message} icon="spinner">{text}</svelte:component>
+              {/if}
+            </WaitingForReconnect>
+            {#if isMinimized && minimizedText !== undefined}
+              <div class="pointer-events-auto">
+                <svelte:component
+                  this={look.Message}
+                  button
+                  icon="reopen"
+                  on:click={() => (isMinimized = false)}
+                >
+                  {minimizedText}
+                </svelte:component>
+              </div>
+            {/if}
+          </div>
+
+          <!-- The boards in words, for screen readers and for the tests -->
+          <p
+            class="sr-only"
+            data-phase={$gameData.subStatus ?? $gameData.status}
+            data-rev={$gameData.rev}
+          >
+            {boardText($gameData.policies.board, $gameData.electionTracker)}
+          </p>
+        </svelte:component>
       {/if}
+    {/await}
+  </Decor>
+{:else}
+  <Decor
+    {gameCode}
+    gameData={$gameData}
+    streamerModeEnabled={$page.data.streamerModeEnabled === true}
+  >
+    {#if $gameData?.players?.all}
+      <Canvas>
+        <GameplayScene
+          disablePan={true}
+          disableRotation={true}
+          electionTracker={$gameData?.electionTracker}
+          playerCount={$gameData?.players.all?.length ?? 0}
+          policies={$gameData?.policies}
+        />
+      </Canvas>
+    {/if}
+
+    {#if !isMinimized}
+      <ChooseChancellorView
+        on:click={({ detail }) => play({ type: "nominate", chancellorId: detail })}
+        on:minimize={minimize}
+        open={$gameData?.subStatus === "election_presidentChoosingChancellor"}
+        players={$gameData?.players}
+        president={$gameData?.currentSession?.president()}
+        sending={isSending}
+      />
+
+      <VoteView
+        pauseEndsAt={$gameData?.pendingTransition?.at}
+        currentSession={$gameData?.currentSession}
+        on:minimize={minimize}
+        on:vote={({ detail }) => play({ type: "vote", ja: detail })}
+        open={$gameData?.subStatus === "election_voting" ||
+          $gameData?.subStatus === "election_votingEnded"}
+        players={$gameData?.players}
+        sending={isSending}
+        waiting={$gameData?.subStatus === "election_voting"}
+      />
+
+      <PresidentPolicyChooseView
+        currentSession={$gameData?.currentSession}
+        on:click={({ detail }) => play({ type: "discard", policy: detail })}
+        on:turn={forgetFailedMove}
+        on:minimize={minimize}
+        open={$gameData?.subStatus === "legislativeSession_presidentDiscardingPolicy"}
+        players={$gameData?.players}
+        sending={isSending}
+      />
+
+      <ChancellorPolicyChooseView
+        boardFascistPolicyCount={$gameData?.policies.board?.fascist}
+        currentSession={$gameData?.currentSession}
+        on:click={({ detail }) => play({ type: "discard", policy: detail })}
+        on:turn={forgetFailedMove}
+        on:veto={() => play({ type: "proposeVeto" })}
+        on:minimize={minimize}
+        open={$gameData?.subStatus === "legislativeSession_chancellorDiscardingPolicy"}
+        players={$gameData?.players}
+        sending={isSending}
+      />
+
+      <PresidentReviewingVeto
+        currentSession={$gameData?.currentSession}
+        on:answer={({ detail: isAccepted }) => play({ type: "answerVeto", accept: isAccepted })}
+        on:minimize={minimize}
+        open={$gameData?.subStatus === "legislativeSession_chancellorSeekingVeto"}
+        players={$gameData?.players}
+        sending={isSending}
+      />
+
+      <PresidentialPowerPolicyPeek
+        pauseEndsAt={$gameData?.pendingTransition?.at}
+        {enactedPolicyCount}
+        {gameCode}
+        gameStartedAt={$gameData?.startedAt}
+        on:minimize={minimize}
+        open={$gameData?.subStatus === "presidentialPower_policyPeek"}
+        players={$gameData?.players}
+        president={$gameData?.currentSession?.president()}
+        presidentialPower={$gameData?.presidentialPower}
+      />
+
+      <PresidentialPowerInvestigation
+        pauseEndsAt={$gameData?.pendingTransition?.at}
+        beingInvestigatedPlayerId={$gameData?.currentSession?.beingInvestigatedPlayerId}
+        {enactedPolicyCount}
+        {gameCode}
+        gameStartedAt={$gameData?.startedAt}
+        on:minimize={minimize}
+        open={$gameData?.subStatus === "presidentialPower_investigateLoyalty"}
+        players={$gameData?.players}
+        president={$gameData?.currentSession?.president()}
+        presidentialPower={$gameData?.presidentialPower}
+      />
+
+      <PresidentialPowerSpecialElection
+        pauseEndsAt={$gameData?.pendingTransition?.at}
+        on:click={({ detail }) => play({ type: "usePower", targetId: detail })}
+        on:minimize={minimize}
+        open={$gameData?.subStatus === "presidentialPower_callSpecialElection"}
+        players={$gameData?.players}
+        president={$gameData?.currentSession?.president()}
+        presidentialPower={$gameData?.presidentialPower}
+        selectedPlayer={$gameData?.specialElectionPlayer}
+        sending={isSending}
+      />
+
+      <PresidentialPowerExecution
+        {executedPlayer}
+        pauseEndsAt={$gameData?.pendingTransition?.at}
+        on:click={({ detail }) => play({ type: "usePower", targetId: detail })}
+        on:minimize={minimize}
+        open={$gameData?.subStatus === "presidentialPower_execution"}
+        players={$gameData?.players}
+        president={$gameData?.currentSession?.president()}
+        presidentialPower={$gameData?.presidentialPower}
+        sending={isSending}
+      />
+
+      <!-- Opens even for a player who minimized an earlier window: the end is a new phase -->
+      <GameEnding
+        board={$gameData?.policies.board}
+        {gameCode}
+        hasNextGame={$gameData?.nextGameCode !== undefined}
+        on:minimize={minimize}
+        open={hasGameEnded}
+        players={$gameData?.players}
+        winningTeam={winningTeam($gameData)}
+      />
+    {:else if minimizedText !== undefined}
+      <button
+        class="absolute inset-x-6 bottom-36 md:bottom-6 flex md:justify-center items-center gap-4 px-4 py-2 shadow-frame rounded-lg animate-pulse-slow {ownTurn ===
+        undefined
+          ? 'bg-[#141414]'
+          : isFascist
+          ? 'bg-red-fascist font-bold'
+          : 'bg-blue-liberal font-bold'}"
+        class:border-2={isImportant}
+        class:border-white={ownTurn !== undefined}
+        class:border-red-fascist={isImportant && ownTurn === undefined && isFascist}
+        class:border-blue-liberal={isImportant && ownTurn === undefined && !isFascist}
+        on:click={() => (isMinimized = false)}
+      >
+        <Icon icon="fa:window-restore" />
+        {minimizedText}
+      </button>
+    {/if}
+
+    <WaitingForReconnect players={playersToWaitFor($gameData)} />
+
+    <!-- The board above is a picture: the same for screen readers, and for the tests -->
+    {#if $gameData !== undefined}
+      <p
+        class="sr-only"
+        data-phase={$gameData.subStatus ?? $gameData.status}
+        data-rev={$gameData.rev}
+      >
+        {boardText($gameData.policies.board, $gameData.electionTracker)}
+      </p>
+    {/if}
+
+    <!-- Over the windows: what happened to the player's own move, then in the game -->
+    <div
+      class="pointer-events-none absolute inset-x-6 top-36 md:top-20 z-max flex flex-col items-center gap-3"
+    >
+      {#if failedMove !== undefined}
+        <div
+          class="pointer-events-auto flex flex-wrap justify-center items-center gap-x-4 gap-y-2 px-4 py-2 shadow-frame bg-[#141414] border-2 border-[#B71C1C] rounded-lg"
+          role="alert"
+        >
+          <span class="flex items-center gap-3">
+            <Icon class="text-xl shrink-0" icon="fa:warning" />
+            {failedMove.message}
+          </span>
+          <span class="flex items-center gap-4">
+            {#if failedMove.canRetry}
+              <PlayfulButton
+                on:click={() => failedMove && play(failedMove.action, failedMove.actionId)}
+                size="extra-small"
+              >
+                Try again
+              </PlayfulButton>
+            {/if}
+            <button class="p-1" on:click={() => (failedMove = undefined)} title="Dismiss">
+              <Icon icon="fa:times" />
+            </button>
+          </span>
+        </div>
+      {:else if sendingText !== undefined}
+        <div
+          class="flex items-center gap-3 px-4 py-2 shadow-frame bg-[#141414] border-2 border-sh-yellow-500 rounded-lg"
+          role="status"
+        >
+          <Icon class="text-xl animate-[rotator_1.4s_step-end_infinite]" icon="fa:spinner" />
+          <span>{sendingText}</span>
+        </div>
+      {/if}
+      <!-- Below that message on a phone, where the player's choices are lower. On a large screen above
+           it, clear of the window's titles -->
+      <div class="md:absolute md:bottom-full md:pb-3">
+        {#if pause !== undefined}
+          <MomentBanner moment={pause} until={$gameData?.pendingTransition?.at} />
+        {:else if $enacted !== undefined && !hasGameEnded}
+          <MomentBanner moment={$enacted} />
+        {/if}
+      </div>
     </div>
-  </div>
-</Decor>
+  </Decor>
+{/if}

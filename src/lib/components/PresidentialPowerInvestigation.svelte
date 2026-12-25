@@ -1,4 +1,6 @@
 <script lang="ts">
+  import type { ComponentType } from "svelte"
+
   import { browser } from "$app/environment"
   import * as ApiClient from "$lib/api_client"
   import CountDown from "$lib/components/CountDown.svelte"
@@ -6,6 +8,7 @@
   import Players from "$lib/components/Players.svelte"
   import PlayerView from "$lib/components/PlayerView.svelte"
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
+  import { candidates } from "$lib/design/candidates"
   import { type ActionResult, describeFailure, powerActionId } from "$lib/game_action"
   import type { GameDataPlayers, PresidentialPower } from "$lib/game_data"
   import { nameInText } from "$lib/nickname"
@@ -25,6 +28,8 @@
   export let gameCode: string
   export let gameStartedAt: number | undefined = undefined
   export let open: boolean
+  /** The new look's bar to pick a player: with it, this shows that bar instead of a window. */
+  export let pickBar: ComponentType | undefined = undefined
   export let players: GameDataPlayers | undefined = undefined
   export let president: Player | undefined = undefined
   export let presidentialPower: PresidentialPower | undefined = undefined
@@ -38,6 +43,12 @@
 
   $: nonInvestigatedPlayers =
     players?.alive().filter((player) => !player.isPresident && !player.isInvestigated) ?? []
+  // The player picked in the new look's bar
+  let picked: string | undefined
+  $: if (!open) {
+    picked = undefined
+  }
+
   $: isPresident = players?.self?.isPresident ?? false
   $: visibleRolePlayerIds = players?.visibleRolePlayerIds() ?? []
 
@@ -143,89 +154,135 @@
   }
 </script>
 
-<FloatingWindow
-  allowDismiss={false}
-  allowMinimize={true}
-  bind:open
-  classes="w-full px-4 md:w-auto md:h-full md:py-4 md:flex md:items-center"
-  on:minimize
->
-  <div
-    class="md:w-screen md:max-w-4xl flex flex-col md:grid md:grid-cols-2 items-center p-10 md:px-24 shadow-frame bg-[#141414] rounded-lg gap-10 md:gap-24"
-  >
-    <div class="w-full flex flex-col items-center gap-10">
-      {#if isPresident}
-        <p class="flex flex-col items-center">
-          <span class="text-xl font-futura">You are the </span>
-          <span class="text-4xl font-eskapade_fraktur -mt-1">President</span>
-        </p>
-      {/if}
-      <div class="w-1/3">
-        <PlayerView
-          player={president}
-          hideExtras={true}
-          hideVotes={true}
-          showRole={president !== undefined && visibleRolePlayerIds.includes(president.id)}
+{#if pickBar !== undefined && presidentialPower === undefined}
+  {#if open}
+    <svelte:component
+      this={pickBar}
+      bind:picked
+      error={(isPresident && error) || ""}
+      isSending={isRequestSent}
+      on:confirm={({ detail }) => investigate(detail)}
+      on:info
+      on:leave
+      players={candidates(players, "investigation")}
+      president={isPresident ? undefined : president?.name}
+      reason="investigation"
+      team={players?.self?.membership}
+    />
+  {/if}
+{:else if pickBar !== undefined}
+  {#if open}
+    {#await import("$lib/design/screens/Membership.svelte") then { default: Membership }}
+      <Membership
+        error={isPresident ? error : undefined}
+        heading={isPresident ? "You are the President" : undefined}
+        isDone={isPresident}
+        isSending={presidentialPower === "done" || isRequestSent}
+        {membership}
+        on:done={nextElection}
+        on:minimize
+        {president}
+        team={players?.self?.membership}
+        title={isPresident
+          ? `You're seeing ${nameInText(selectedPlayer?.name)}'s membership card`
+          : players?.self?.id === selectedPlayer?.id
+          ? "The President is seeing your membership card"
+          : `The President is seeing ${nameInText(selectedPlayer?.name)}'s membership card`}
+        {visibleRolePlayerIds}
+      >
+        <CountDown
+          classContainer="relative h-8"
+          classNumber="absolute inset-0 text-2xl"
+          until={pauseEndsAt}
         />
+      </Membership>
+    {/await}
+  {/if}
+{:else}
+  <FloatingWindow
+    allowDismiss={false}
+    allowMinimize={true}
+    bind:open
+    classes="w-full px-4 md:w-auto md:h-full md:py-4 md:flex md:items-center"
+    on:minimize
+  >
+    <div
+      class="md:w-screen md:max-w-4xl flex flex-col md:grid md:grid-cols-2 items-center p-10 md:px-24 shadow-frame bg-[#141414] rounded-lg gap-10 md:gap-24"
+    >
+      <div class="w-full flex flex-col items-center gap-10">
+        {#if isPresident}
+          <p class="flex flex-col items-center">
+            <span class="text-xl font-futura">You are the </span>
+            <span class="text-4xl font-eskapade_fraktur -mt-1">President</span>
+          </p>
+        {/if}
+        <div class="w-1/3">
+          <PlayerView
+            player={president}
+            hideExtras={true}
+            hideVotes={true}
+            showRole={president !== undefined && visibleRolePlayerIds.includes(president.id)}
+          />
+        </div>
+      </div>
+      <div class="w-full flex flex-col items-center gap-10">
+        {#if presidentialPower === undefined}
+          <span class="text-center">
+            {#if isPresident}
+              Investigate a player's loyalty
+            {:else}
+              The President is investigating a&nbsp;player's&nbsp;loyalty
+            {/if}
+          </span>
+          <Players
+            players={nonInvestigatedPlayers}
+            cols={3}
+            hideExtras={true}
+            hidePlacards={true}
+            hideVotes={true}
+            highlightPlayer={selectedPlayer?.id}
+            on:click={isPresident ? ({ detail }) => (selectedPlayer = detail) : undefined}
+            selectable={isPresident}
+            showRoles={visibleRolePlayerIds}
+          />
+          {#if isPresident}
+            <PlayfulButton
+              enabled={selectedPlayer !== undefined && !isRequestSent}
+              on:click={investigateLoyalty}
+              size="small"
+            >
+              Investigate
+            </PlayfulButton>
+          {/if}
+        {:else}
+          <span class="text-center">
+            {#if isPresident}
+              You're seeing {nameInText(selectedPlayer?.name)}'s&nbsp;membership&nbsp;card
+            {:else if players?.self?.id === selectedPlayer?.id}
+              The President is seeing your&nbsp;membership&nbsp;card
+            {:else}
+              The President is seeing {nameInText(selectedPlayer?.name)}'s&nbsp;membership&nbsp;card
+            {/if}
+          </span>
+          <div
+            class="w-1/2 rounded-lg aspect-[7/10] bg-contain bg-center"
+            class:bg-card-membership-liberal={membership === "liberal"}
+            class:bg-card-membership-fascist={membership === "fascist"}
+            class:bg-card-membership-backcover={membership === undefined}
+          />
+          {#if isPresident}
+            <PlayfulButton
+              enabled={presidentialPower !== "done" && !isRequestSent}
+              on:click={nextElection}
+              size="small">Done</PlayfulButton
+            >
+          {/if}
+        {/if}
+        {#if isPresident && error !== undefined}
+          <span class="text-center text-[#B71C1C]" role="alert">{error}</span>
+        {/if}
+        <CountDown until={pauseEndsAt} />
       </div>
     </div>
-    <div class="w-full flex flex-col items-center gap-10">
-      {#if presidentialPower === undefined}
-        <span class="text-center">
-          {#if isPresident}
-            Investigate a player's loyalty
-          {:else}
-            The President is investigating a&nbsp;player's&nbsp;loyalty
-          {/if}
-        </span>
-        <Players
-          players={nonInvestigatedPlayers}
-          cols={3}
-          hideExtras={true}
-          hidePlacards={true}
-          hideVotes={true}
-          highlightPlayer={selectedPlayer?.id}
-          on:click={isPresident ? ({ detail }) => (selectedPlayer = detail) : undefined}
-          selectable={isPresident}
-          showRoles={visibleRolePlayerIds}
-        />
-        {#if isPresident}
-          <PlayfulButton
-            enabled={selectedPlayer !== undefined && !isRequestSent}
-            on:click={investigateLoyalty}
-            size="small"
-          >
-            Investigate
-          </PlayfulButton>
-        {/if}
-      {:else}
-        <span class="text-center">
-          {#if isPresident}
-            You're seeing {nameInText(selectedPlayer?.name)}'s&nbsp;membership&nbsp;card
-          {:else if players?.self?.id === selectedPlayer?.id}
-            The President is seeing your&nbsp;membership&nbsp;card
-          {:else}
-            The President is seeing {nameInText(selectedPlayer?.name)}'s&nbsp;membership&nbsp;card
-          {/if}
-        </span>
-        <div
-          class="w-1/2 rounded-lg aspect-[7/10] bg-contain bg-center"
-          class:bg-card-membership-liberal={membership === "liberal"}
-          class:bg-card-membership-fascist={membership === "fascist"}
-          class:bg-card-membership-backcover={membership === undefined}
-        />
-        {#if isPresident}
-          <PlayfulButton
-            enabled={presidentialPower !== "done" && !isRequestSent}
-            on:click={nextElection}
-            size="small">Done</PlayfulButton
-          >
-        {/if}
-      {/if}
-      {#if isPresident && error !== undefined}
-        <span class="text-center text-[#B71C1C]" role="alert">{error}</span>
-      {/if}
-      <CountDown until={pauseEndsAt} />
-    </div>
-  </div>
-</FloatingWindow>
+  </FloatingWindow>
+{/if}
