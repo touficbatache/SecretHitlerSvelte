@@ -1,5 +1,5 @@
 import { startFakeApi } from "./fake-api"
-import { ALICE, BOB, createUsers, db, FAKE_API_PORT, NEWCOMER, PROJECT_ID } from "./helpers"
+import { ALICE, BOB, createUsers, db, FAKE_API_PORT, NEWCOMER, PROJECT_ID, SAM } from "./helpers"
 
 /**
  * Starts every run from empty emulators, with the test players signed up, and starts the
@@ -16,6 +16,6 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
       `The Firebase emulators aren't running. Use "npm run test:e2e", which starts them.\n${error}`,
     )
   }
-  await createUsers([ALICE, BOB, NEWCOMER])
+  await createUsers([ALICE, BOB, NEWCOMER, SAM])
   return startFakeApi(FAKE_API_PORT)
 }

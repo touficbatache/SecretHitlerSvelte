@@ -20,6 +20,8 @@ export interface TestUser {
 
 export const ALICE: TestUser = { uid: "alice-uid", name: "alice", phoneNumber: "+15550000001" }
 export const BOB: TestUser = { uid: "bob-uid", name: "bob", phoneNumber: "+15550000002" }
+/** Not a player of the tests' games: they only watch them. */
+export const SAM: TestUser = { uid: "sam-uid", name: "sam", phoneNumber: "+15550000004" }
 /** Signed up, but hasn't chosen a nickname yet. */
 export const NEWCOMER: TestUser = { uid: "newcomer-uid", phoneNumber: "+15550000003" }
 
