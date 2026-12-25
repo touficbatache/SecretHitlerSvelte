@@ -16,6 +16,7 @@
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
   import PlayfulIconButton from "$lib/components/PlayfulIconButton.svelte"
   import PlayfulSpinner from "$lib/components/PlayfulSpinner.svelte"
+  import Rules from "$lib/components/Rules.svelte"
   import type { GameData } from "$lib/game_data"
   import { createHold, type Hold } from "$lib/hold"
   import { mounted } from "$lib/mounted"
@@ -39,6 +40,7 @@
 
   let innerWidth: number
   let infoOpen: boolean = false
+  let rulesOpen: boolean = false
 
   let showPublicVisibilityStreamerModeWarning: boolean = false
   let modifyingGameVisibility: boolean = false
@@ -201,7 +203,7 @@
 
     <FloatingWindow
       bind:open={infoOpen}
-      classes="relative flex flex-col py-6 bg-[#141414] shadow-frame rounded-lg"
+      classes="relative max-h-full overflow-y-auto flex flex-col py-6 bg-[#141414] shadow-frame rounded-lg"
     >
       <PlayfulIconButton
         colors={{
@@ -343,8 +345,29 @@
             {/if}
           </ElevatedText>
         {/if}
+
+        <PlayfulButton
+          colors={{
+            background: "#2c2c2c",
+            backgroundLight: "#2f2f2f",
+            backgroundRaised: "#222222",
+            reflection: "rgba(255, 255, 255, 0.3)",
+            text: "#d1d1d1",
+          }}
+          icon="fa:question-circle"
+          on:click={() => {
+            infoOpen = false
+            rulesOpen = true
+          }}
+          size="small"
+        >
+          How to play
+        </PlayfulButton>
       </div>
     </FloatingWindow>
+
+    <!-- After the page's own windows, so that it opens over them -->
+    <Rules bind:open={rulesOpen} gameType={gameData.gameType} />
 
     <FloatingWindow
       bind:open={showPublicVisibilityStreamerModeWarning}

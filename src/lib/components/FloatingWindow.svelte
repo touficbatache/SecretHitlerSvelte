@@ -26,6 +26,7 @@
     >
       {#if allowMinimize}
         <SimpleButton
+          aria-label="Minimize"
           classes="absolute left-10 top-4 z-10"
           icon="fa:window-restore"
           mobileIconOnly={true}

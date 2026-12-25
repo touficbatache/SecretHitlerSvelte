@@ -9,6 +9,7 @@
   import { onMount } from "svelte"
 
   import { page } from "$app/stores"
+  import About from "$lib/components/About.svelte"
   import Logo from "$lib/components/Logo.svelte"
   import PinInput from "$lib/components/PinInput.svelte"
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
@@ -28,6 +29,8 @@
   let otp: string = ""
 
   let confirmationResult: ConfirmationResult
+
+  let isAboutOpen: boolean = false
 
   $: isButtonEnabled =
     !isSendingOTP &&
@@ -170,5 +173,11 @@
         {/if}
       </PlayfulButton>
     </div>
+
+    <button class="self-center p-2 underline" on:click={() => (isAboutOpen = true)} type="button">
+      About this game
+    </button>
   </form>
 </TwoPaneView>
+
+<About bind:open={isAboutOpen} />

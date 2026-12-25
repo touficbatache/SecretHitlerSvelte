@@ -14,11 +14,13 @@
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
   import PlayfulIconButton from "$lib/components/PlayfulIconButton.svelte"
   import PlayfulSpinner from "$lib/components/PlayfulSpinner.svelte"
+  import Rules from "$lib/components/Rules.svelte"
   import Settings from "$lib/components/Settings.svelte"
   import SimpleButton from "$lib/components/SimpleButton.svelte"
   import { Compact } from "$lib/enums"
   import { rtdb } from "$lib/firebase"
   import type { GameData } from "$lib/game_data"
+  import { joinLink } from "$lib/join_link"
   import { createTimers, type Timers } from "$lib/timers"
   import { saveUserSetting, type UserSettings } from "$lib/user_settings"
 
@@ -27,6 +29,7 @@
   const gameCode: string = $page.data.gameCode
   const gameData: Readable<GameData> = getContext("gameData") as Readable<GameData>
 
+  let isRulesOpen: boolean = false
   let showUnjoinWarning: boolean = false
   let showUnjoiningLoading: boolean = false
 
@@ -50,6 +53,8 @@
   let modifyingGameVisibility: boolean = false
 
   let copiedGameCode: string | undefined = undefined
+
+  let copiedLink: "copied" | "failed" | undefined = undefined
 
   let isStarting: boolean = false
   let startingError: string = ""
@@ -76,6 +81,33 @@
         copiedGameCode = undefined
       }, 2000)
     })
+  }
+
+  async function shareLink() {
+    const url: string = joinLink(window.location.origin, gameCode)
+    // The browser's share window shows the link, and so the game code: not on a streamer's screen
+    if (navigator.share !== undefined && !$page.data.streamerModeEnabled) {
+      try {
+        await navigator.share({ title: "Secret Hitler", url })
+        return
+      } catch (error) {
+        // The player closed the window without sharing
+        if (error instanceof DOMException && error.name === "AbortError") return
+        console.error("Couldn't share the link:", error)
+      }
+    }
+    copyToClipboard(
+      url,
+      () => showCopiedLink("copied"),
+      () => showCopiedLink("failed"),
+    )
+  }
+
+  function showCopiedLink(result: "copied" | "failed") {
+    copiedLink = result
+    timers.setTimeout(() => {
+      copiedLink = undefined
+    }, 2000)
   }
 
   async function toggleGameVisibility(force: boolean = false) {
@@ -198,7 +230,13 @@
     <ElevatedText class="text-xl md:text-2xl" weight="extrabold">Leaving game...</ElevatedText>
   </FloatingWindow>
 
-  <div class="absolute top-7 right-7 z-20">
+  <Rules bind:open={isRulesOpen} />
+
+  <!-- On a large screen both are above the players: the game code is on the left -->
+  <div class="absolute top-7 inset-x-7 md:left-auto z-20 flex justify-between gap-4">
+    <SimpleButton icon="fa:question-circle" on:click={() => (isRulesOpen = true)}>
+      How to play
+    </SimpleButton>
     <SimpleButton
       compact={true}
       disabled={isStarting}
@@ -234,6 +272,25 @@
           icon={copiedGameCode === gameCode ? "fa:check" : "ion:copy"}
           on:click={() => copyGameCode(gameCode)}
         />
+        <PlayfulButton
+          colors={{
+            background: "#2c2c2c",
+            backgroundLight: "#2f2f2f",
+            backgroundRaised: "#222222",
+            reflection: "rgba(255, 255, 255, 0.3)",
+            text: "#d1d1d1",
+          }}
+          on:click={shareLink}
+          size="extra-small"
+        >
+          {#if copiedLink === "copied"}
+            Link copied
+          {:else if copiedLink === "failed"}
+            Couldn't copy
+          {:else}
+            Share link
+          {/if}
+        </PlayfulButton>
       </div>
 
       <PinInput
