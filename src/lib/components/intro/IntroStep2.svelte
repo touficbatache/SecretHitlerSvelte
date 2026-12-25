@@ -3,6 +3,7 @@
 
   import type { GameDataPlayers } from "$lib/game_data"
   import type { Player } from "$lib/player"
+  import { portraitClass } from "$lib/role_art"
   import { fascistsForIntro } from "$lib/teams"
   import { createTimers, type Timers } from "$lib/timers"
 
@@ -87,11 +88,9 @@
               {/if}
             </div>
             <div
-              class="w-20 md:w-28 h-20 md:h-28 bg-contain bg-center rounded-full border-4 border-sh-beige"
-              class:bg-player-fascist-frog={fascist.picture === "fascist_frog"}
-              class:bg-player-fascist-lizard={fascist.picture === "fascist_lizard"}
-              class:bg-player-fascist-snake={fascist.picture === "fascist_snake"}
-              class:bg-player-hitler={fascist.picture === "hitler"}
+              class="w-20 md:w-28 h-20 md:h-28 bg-contain bg-center rounded-full border-4 border-sh-beige {portraitClass(
+                fascist.picture,
+              )}"
             />
             <div class:invisible={index % 2 === 0}>
               {#if fascist.name !== undefined}

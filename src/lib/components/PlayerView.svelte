@@ -3,6 +3,7 @@
 
   import { ballotFace, type BallotFace } from "$lib/ballots"
   import type { Player } from "$lib/player"
+  import { portraitClass, roleCardClass } from "$lib/role_art"
 
   interface CustomPlayer extends Player {
     isDummy?: boolean
@@ -60,18 +61,9 @@
 >
   <div class="relative w-full aspect-square">
     <div
-      class="z-50 absolute w-full aspect-square bg-contain bg-center rounded-full"
-      class:bg-player={!showRole}
-      class:bg-player-fascist-frog={showRole && player?.assetReference === "fascist_frog"}
-      class:bg-player-fascist-lizard={showRole && player?.assetReference === "fascist_lizard"}
-      class:bg-player-fascist-snake={showRole && player?.assetReference === "fascist_snake"}
-      class:bg-player-hitler={showRole && player?.assetReference === "hitler"}
-      class:bg-player-liberal-1={showRole && player?.assetReference === "liberal_1"}
-      class:bg-player-liberal-2={showRole && player?.assetReference === "liberal_2"}
-      class:bg-player-liberal-3={showRole && player?.assetReference === "liberal_3"}
-      class:bg-player-liberal-4={showRole && player?.assetReference === "liberal_4"}
-      class:bg-player-liberal-5={showRole && player?.assetReference === "liberal_5"}
-      class:bg-player-liberal-6={showRole && player?.assetReference === "liberal_6"}
+      class="z-50 absolute w-full aspect-square bg-contain bg-center rounded-full {showRole
+        ? portraitClass(player?.assetReference)
+        : 'bg-player'}"
       class:shadow-player-frame={highlight && !player?.isDummy}
     />
     {#if !hidePlacards}
@@ -113,17 +105,9 @@
       {#if revealCards}
         <div class="absolute -top-2.5 left-0 right-0 flex justify-center">
           <div
-            class="z-40 rounded-sm h-6 aspect-[7/10] bg-contain bg-center -rotate-45"
-            class:bg-card-role-fascist-frog={player?.assetReference === "fascist_frog"}
-            class:bg-card-role-fascist-lizard={player?.assetReference === "fascist_lizard"}
-            class:bg-card-role-fascist-snake={player?.assetReference === "fascist_snake"}
-            class:bg-card-role-hitler={player?.assetReference === "hitler"}
-            class:bg-card-role-liberal-1={player?.assetReference === "liberal_1"}
-            class:bg-card-role-liberal-2={player?.assetReference === "liberal_2"}
-            class:bg-card-role-liberal-3={player?.assetReference === "liberal_3"}
-            class:bg-card-role-liberal-4={player?.assetReference === "liberal_4"}
-            class:bg-card-role-liberal-5={player?.assetReference === "liberal_5"}
-            class:bg-card-role-liberal-6={player?.assetReference === "liberal_6"}
+            class="z-40 rounded-sm h-6 aspect-[7/10] bg-contain bg-center -rotate-45 {roleCardClass(
+              player?.assetReference,
+            )}"
           />
           <div
             class="z-30 rounded-sm h-6 aspect-[7/10] bg-contain bg-center -rotate-[15deg] -ml-2.5 -mt-1"

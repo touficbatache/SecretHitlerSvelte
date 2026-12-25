@@ -4,6 +4,7 @@
 
   import { goto, invalidateAll } from "$app/navigation"
   import { page } from "$app/stores"
+  import { DIMMED_BUTTON, ORANGE_BUTTON } from "$lib/buttons"
   import { clickOutside } from "$lib/click_outside"
   import About from "$lib/components/About.svelte"
   import InstallHint from "$lib/components/InstallHint.svelte"
@@ -72,20 +73,7 @@
           >Game history</PlayfulButton
         >
         <PlayfulButton
-          colors={!$page.data.streamerModeEnabled
-            ? {
-                background: "#2c2c2c",
-                backgroundLight: "#2f2f2f",
-                backgroundRaised: "#222222",
-                reflection: "rgba(255, 255, 255, 0.3)",
-                text: "#afafaf",
-              }
-            : {
-                background: "#ea6148",
-                backgroundLight: "#ef664a",
-                backgroundRaised: "#bb612b",
-                text: "#fbe1c0",
-              }}
+          colors={!$page.data.streamerModeEnabled ? DIMMED_BUTTON : ORANGE_BUTTON}
           enabled={!isModifyingStreamerMode}
           icon="fa:video-camera"
           on:click={toggleStreamerMode}

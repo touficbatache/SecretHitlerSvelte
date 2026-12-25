@@ -6,6 +6,7 @@
   import { page } from "$app/stores"
   import * as ApiClient from "$lib/api_client"
   import type { GameInfoApiResponse, GameplayApiResponse } from "$lib/api_client"
+  import { DARK_BUTTON } from "$lib/buttons"
   import { copyToClipboard } from "$lib/clipboard"
   import FloatingWindow from "$lib/components/FloatingWindow.svelte"
   import PaperBack from "$lib/components/PaperBack.svelte"
@@ -145,13 +146,7 @@
                       <div class="h-5 w-0.25 md:mx-2 bg-neutral-700" />
                       <PlayfulIconButton
                         aria-label="Copy the code"
-                        colors={{
-                          background: "#2c2c2c",
-                          backgroundLight: "#2f2f2f",
-                          backgroundRaised: "#222222",
-                          reflection: "rgba(255, 255, 255, 0.3)",
-                          text: "#d1d1d1",
-                        }}
+                        colors={DARK_BUTTON}
                         extraClasses="w-8 h-7 md:w-9 md:h-8 aspect-square justify-self-end"
                         icon={copiedGameCode === code ? "fa:check" : "ion:copy"}
                         on:click={() => copyGameCode(code)}
@@ -159,13 +154,7 @@
                     {/if}
                     {#if $page.data.streamerModeEnabled === true}
                       <PlayfulIconButton
-                        colors={{
-                          background: "#2c2c2c",
-                          backgroundLight: "#2f2f2f",
-                          backgroundRaised: "#222222",
-                          reflection: "rgba(255, 255, 255, 0.3)",
-                          text: "#d1d1d1",
-                        }}
+                        colors={DARK_BUTTON}
                         extraClasses="w-8 h-7 md:w-9 md:h-8 aspect-square justify-self-start"
                         icon="ion:eye-off-sharp"
                         on:mousedown={revealHold.press}
@@ -192,13 +181,7 @@
                       {#if !archived}
                         <PlayfulIconButton
                           aria-label="Copy the code"
-                          colors={{
-                            background: "#2c2c2c",
-                            backgroundLight: "#2f2f2f",
-                            backgroundRaised: "#222222",
-                            reflection: "rgba(255, 255, 255, 0.3)",
-                            text: "#d1d1d1",
-                          }}
+                          colors={DARK_BUTTON}
                           extraClasses="w-8 h-7 md:w-9 md:h-8 aspect-square"
                           icon={copiedGameCode === code ? "fa:check" : "ion:copy"}
                           on:click={() => copyGameCode(code)}
@@ -206,13 +189,7 @@
                       {/if}
                       {#if $page.data.streamerModeEnabled === true}
                         <PlayfulIconButton
-                          colors={{
-                            background: "#2c2c2c",
-                            backgroundLight: "#2f2f2f",
-                            backgroundRaised: "#222222",
-                            reflection: "rgba(255, 255, 255, 0.3)",
-                            text: "#d1d1d1",
-                          }}
+                          colors={DARK_BUTTON}
                           extraClasses="w-8 h-7 md:w-9 md:h-8 aspect-square"
                           icon="ion:eye-off-sharp"
                           on:mousedown={revealHold.press}

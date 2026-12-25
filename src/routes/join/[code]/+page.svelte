@@ -5,6 +5,7 @@
   import { page } from "$app/stores"
   import * as ApiClient from "$lib/api_client"
   import type { GameplayApiResponse } from "$lib/api_client"
+  import { DARK_BUTTON } from "$lib/buttons"
   import ElevatedText from "$lib/components/ElevatedText.svelte"
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
   import PlayfulSpinner from "$lib/components/PlayfulSpinner.svelte"
@@ -78,17 +79,7 @@
     <span>You're already in a game.</span>
     <span>Leave your current game for now and join this one?</span>
     <div class="flex gap-4">
-      <PlayfulButton
-        colors={{
-          background: "#2c2c2c",
-          backgroundLight: "#2f2f2f",
-          backgroundRaised: "#222222",
-          reflection: "rgba(255, 255, 255, 0.3)",
-          text: "#d1d1d1",
-        }}
-        on:click={enterCurrentGame}
-        size="small"
-      >
+      <PlayfulButton colors={DARK_BUTTON} on:click={enterCurrentGame} size="small">
         Stay
       </PlayfulButton>
       <PlayfulButton on:click={() => join(code)} size="small">Join</PlayfulButton>

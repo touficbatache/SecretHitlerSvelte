@@ -6,6 +6,7 @@
   import { page } from "$app/stores"
   import * as ApiClient from "$lib/api_client"
   import { type GameplayApiResponse } from "$lib/api_client"
+  import { DARK_BUTTON, DIMMED_BUTTON, ORANGE_BUTTON } from "$lib/buttons"
   import { copyToClipboard } from "$lib/clipboard"
   import ElevatedText from "$lib/components/ElevatedText.svelte"
   import FloatingWindow from "$lib/components/FloatingWindow.svelte"
@@ -158,13 +159,7 @@
           Cancel
         </PlayfulButton>
         <PlayfulButton
-          colors={{
-            background: "#2c2c2c",
-            backgroundLight: "#2f2f2f",
-            backgroundRaised: "#222222",
-            reflection: "rgba(255, 255, 255, 0.3)",
-            text: "#d1d1d1",
-          }}
+          colors={DARK_BUTTON}
           on:click={() => {
             showPublicVisibilityStreamerModeWarning = false
             toggleGameVisibility(true)
@@ -200,17 +195,7 @@
         <PlayfulButton on:click={() => (showUnjoinWarning = false)} size="extra-small">
           Cancel
         </PlayfulButton>
-        <PlayfulButton
-          colors={{
-            background: "#2c2c2c",
-            backgroundLight: "#2f2f2f",
-            backgroundRaised: "#222222",
-            reflection: "rgba(255, 255, 255, 0.3)",
-            text: "#d1d1d1",
-          }}
-          on:click={unJoin}
-          size="extra-small"
-        >
+        <PlayfulButton colors={DARK_BUTTON} on:click={unJoin} size="extra-small">
           Leave
           {#if $gameData.isOwner}
             & delete game
@@ -263,28 +248,12 @@
       <div class="flex flex-wrap justify-center items-center gap-x-3 gap-y-2">
         <span class="text-2xl whitespace-nowrap">Game code</span>
         <PlayfulIconButton
-          colors={{
-            background: "#2c2c2c",
-            backgroundLight: "#2f2f2f",
-            backgroundRaised: "#222222",
-            reflection: "rgba(255, 255, 255, 0.3)",
-            text: "#d1d1d1",
-          }}
+          colors={DARK_BUTTON}
           extraClasses="w-8 h-7 md:w-9 md:h-8 aspect-square justify-self-end"
           icon={copiedGameCode === gameCode ? "fa:check" : "ion:copy"}
           on:click={() => copyGameCode(gameCode)}
         />
-        <PlayfulButton
-          colors={{
-            background: "#2c2c2c",
-            backgroundLight: "#2f2f2f",
-            backgroundRaised: "#222222",
-            reflection: "rgba(255, 255, 255, 0.3)",
-            text: "#d1d1d1",
-          }}
-          on:click={shareLink}
-          size="extra-small"
-        >
+        <PlayfulButton colors={DARK_BUTTON} on:click={shareLink} size="extra-small">
           {#if copiedLink === "copied"}
             Link copied
           {:else if copiedLink === "failed"}
@@ -307,20 +276,7 @@
         <Settings classes="hidden md:flex" bind:hideAvatars bind:skipLongIntro />
 
         <PlayfulButton
-          colors={$gameData.visibility === "private"
-            ? {
-                background: "#2c2c2c",
-                backgroundLight: "#2f2f2f",
-                backgroundRaised: "#222222",
-                reflection: "rgba(255, 255, 255, 0.3)",
-                text: "#afafaf",
-              }
-            : {
-                background: "#ea6148",
-                backgroundLight: "#ef664a",
-                backgroundRaised: "#bb612b",
-                text: "#fbe1c0",
-              }}
+          colors={$gameData.visibility === "private" ? DIMMED_BUTTON : ORANGE_BUTTON}
           enabled={!modifyingGameVisibility}
           extraClasses="w-full hidden md:inline-block"
           icon="fa6-solid:tower-broadcast"
@@ -392,20 +348,7 @@
         <Settings classes="md:hidden" bind:hideAvatars bind:skipLongIntro />
 
         <PlayfulButton
-          colors={$gameData.visibility === "private"
-            ? {
-                background: "#2c2c2c",
-                backgroundLight: "#2f2f2f",
-                backgroundRaised: "#222222",
-                reflection: "rgba(255, 255, 255, 0.3)",
-                text: "#afafaf",
-              }
-            : {
-                background: "#ea6148",
-                backgroundLight: "#ef664a",
-                backgroundRaised: "#bb612b",
-                text: "#fbe1c0",
-              }}
+          colors={$gameData.visibility === "private" ? DIMMED_BUTTON : ORANGE_BUTTON}
           enabled={!modifyingGameVisibility}
           extraClasses="w-full md:hidden"
           icon="fa6-solid:tower-broadcast"

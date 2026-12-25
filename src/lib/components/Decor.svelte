@@ -7,6 +7,7 @@
 
   import { goto } from "$app/navigation"
   import * as ApiClient from "$lib/api_client"
+  import { DARK_BUTTON, DIMMED_BUTTON, ORANGE_BUTTON } from "$lib/buttons"
   import { copyToClipboard } from "$lib/clipboard"
   import ElevatedText from "$lib/components/ElevatedText.svelte"
   import FloatingWindow from "$lib/components/FloatingWindow.svelte"
@@ -240,13 +241,7 @@
       classes="relative max-h-full overflow-y-auto flex flex-col py-6 bg-[#141414] shadow-frame rounded-lg"
     >
       <PlayfulIconButton
-        colors={{
-          background: "#2c2c2c",
-          backgroundLight: "#2f2f2f",
-          backgroundRaised: "#222222",
-          reflection: "rgba(255, 255, 255, 0.3)",
-          text: "#d1d1d1",
-        }}
+        colors={DARK_BUTTON}
         extraClasses="!absolute top-4 right-4 w-8 h-7"
         icon="fa:times"
         on:click={() => (infoOpen = false)}
@@ -266,13 +261,7 @@
           />
 
           <PlayfulButton
-            colors={{
-              background: "#2c2c2c",
-              backgroundLight: "#2f2f2f",
-              backgroundRaised: "#222222",
-              reflection: "rgba(255, 255, 255, 0.3)",
-              text: "#d1d1d1",
-            }}
+            colors={DARK_BUTTON}
             extraClasses={!streamerModeEnabled ? "col-span-2" : ""}
             icon={!copyGameCodeSuccess ? "ion:copy" : "fa:check"}
             on:click={copyGameCode}
@@ -286,13 +275,7 @@
           </PlayfulButton>
           {#if streamerModeEnabled}
             <PlayfulButton
-              colors={{
-                background: "#2c2c2c",
-                backgroundLight: "#2f2f2f",
-                backgroundRaised: "#222222",
-                reflection: "rgba(255, 255, 255, 0.3)",
-                text: "#d1d1d1",
-              }}
+              colors={DARK_BUTTON}
               icon="ion:eye-off-sharp"
               on:mousedown={revealHold.press}
               on:touchstart={revealHold.press}
@@ -335,20 +318,7 @@
 
         {#if gameData.isOwner}
           <PlayfulButton
-            colors={gameData.visibility === "private"
-              ? {
-                  background: "#2c2c2c",
-                  backgroundLight: "#2f2f2f",
-                  backgroundRaised: "#222222",
-                  reflection: "rgba(255, 255, 255, 0.3)",
-                  text: "#afafaf",
-                }
-              : {
-                  background: "#ea6148",
-                  backgroundLight: "#ef664a",
-                  backgroundRaised: "#bb612b",
-                  text: "#fbe1c0",
-                }}
+            colors={gameData.visibility === "private" ? DIMMED_BUTTON : ORANGE_BUTTON}
             enabled={!modifyingGameVisibility}
             icon="fa6-solid:tower-broadcast"
             on:click={() => toggleGameVisibility()}
@@ -381,13 +351,7 @@
         {/if}
 
         <PlayfulButton
-          colors={{
-            background: "#2c2c2c",
-            backgroundLight: "#2f2f2f",
-            backgroundRaised: "#222222",
-            reflection: "rgba(255, 255, 255, 0.3)",
-            text: "#d1d1d1",
-          }}
+          colors={DARK_BUTTON}
           icon="fa:question-circle"
           on:click={() => {
             infoOpen = false
@@ -422,13 +386,7 @@
             Cancel
           </PlayfulButton>
           <PlayfulButton
-            colors={{
-              background: "#2c2c2c",
-              backgroundLight: "#2f2f2f",
-              backgroundRaised: "#222222",
-              reflection: "rgba(255, 255, 255, 0.3)",
-              text: "#d1d1d1",
-            }}
+            colors={DARK_BUTTON}
             on:click={() => {
               showPublicVisibilityStreamerModeWarning = false
               toggleGameVisibility(true)
@@ -453,17 +411,7 @@
         <PlayfulButton on:click={() => (showLeaveWarning = false)} size="extra-small">
           Cancel
         </PlayfulButton>
-        <PlayfulButton
-          colors={{
-            background: "#2c2c2c",
-            backgroundLight: "#2f2f2f",
-            backgroundRaised: "#222222",
-            reflection: "rgba(255, 255, 255, 0.3)",
-            text: "#d1d1d1",
-          }}
-          on:click={leave}
-          size="extra-small"
-        >
+        <PlayfulButton colors={DARK_BUTTON} on:click={leave} size="extra-small">
           Leave for now
         </PlayfulButton>
       </div>
