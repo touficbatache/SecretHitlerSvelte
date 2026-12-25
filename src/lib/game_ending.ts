@@ -1,6 +1,12 @@
 import { FASCIST_POLICIES_TO_WIN, LIBERAL_POLICIES_TO_WIN } from "$lib/board"
-import type { GameDataPolicies } from "$lib/game_data"
+import type { GameData, GameDataPolicies } from "$lib/game_data"
 import type { PlayerMembership } from "$lib/player"
+
+/** The team that won, once the game is over. */
+export function winningTeam(gameData: GameData | undefined): PlayerMembership | undefined {
+  if (gameData?.status !== "gameEnded") return undefined
+  return gameData.subStatus?.split("gameEnded_")[1] as PlayerMembership | undefined
+}
 
 /**
  * Why the game ended, for the ending window. Each team can only win in two ways: by filling its

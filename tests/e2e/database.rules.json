@@ -1,7 +1,7 @@
 {
   "rules": {
     "ongoingGames": {
-      ".indexOn": ["visibility"],
+      ".indexOn": ["visibility", "updatedAt"],
       "$gameCode": {
         ".write": false,
         "connected": {
@@ -17,6 +17,11 @@
         "$uid": {
           ".read": "auth != null && auth.uid === $uid"
         }
+      }
+    },
+    "spectatorViews": {
+      "$gameCode": {
+        ".read": "auth != null"
       }
     },
     "users": {

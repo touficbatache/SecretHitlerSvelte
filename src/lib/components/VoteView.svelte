@@ -23,7 +23,7 @@
 
   let vote: boolean | undefined = undefined
 
-  $: hasVoted = players?.self.vote() !== undefined
+  $: hasVoted = players?.self?.vote() !== undefined
 
   // The ballot stays selected until the vote shows in the game, so a vote that failed can be
   // sent again
@@ -46,7 +46,7 @@
     <div class="flex flex-col items-center gap-4">
       {#if president !== undefined && chancellor !== undefined}
         <span class="text-2xl font-futura"
-          >{players?.self.id === president.id || players?.self.id === chancellor.id
+          >{players?.self?.id === president.id || players?.self?.id === chancellor.id
             ? "Your"
             : "The"} Government</span
         >
@@ -67,7 +67,7 @@
       {/if}
     </div>
 
-    {#if !hasVoted && players?.self.isExecuted === false}
+    {#if !hasVoted && players?.self?.isExecuted === false}
       <div class="flex flex-col items-center gap-3 mt-7">
         <span class="text-2xl">Vote</span>
         <button

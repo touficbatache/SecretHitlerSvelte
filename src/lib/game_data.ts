@@ -5,12 +5,12 @@ import {
   ref as dbRef,
   type Unsubscribe,
 } from "firebase/database"
-import { derived, type Readable } from "svelte/store"
+import { derived, type Readable, readable } from "svelte/store"
 
 import * as ApiClient from "$lib/api_client"
 import { signedInUserId } from "$lib/firebase"
 import type { Player } from "$lib/player"
-import { type Connections, gameDataFromView } from "$lib/player_view"
+import { type Connections, gameDataFromView, type StoredView } from "$lib/player_view"
 
 export interface GameData {
   readonly connected: {
@@ -49,7 +49,8 @@ export interface GameData {
 }
 
 export interface GameDataPlayers {
-  readonly self: Player
+  /** The player on this device. Undefined for a spectator, who is only watching. */
+  readonly self: Player | undefined
   readonly all: Player[]
   readonly others: Player[]
   /** The players this player knows to be fascists: all of them once the game is over. */
@@ -204,5 +205,31 @@ export function gameDataStore(
       }
     },
     undefined,
+  )
+}
+
+/**
+ * Live data of a public game, for someone who only watches it: undefined while it loads, and null
+ * when there is nothing to watch, because the game is private, hasn't started or doesn't exist.
+ * The server removes the spectators' view as soon as a game turns private.
+ *
+ * It only reads that view: watching never tells the players or the API anything.
+ */
+export function watchedGameStore(
+  getDatabase: () => Database,
+  gameCode: string,
+): Readable<GameData | null | undefined> {
+  return readable<GameData | null | undefined>(undefined, (set) =>
+    onValue(
+      dbRef(getDatabase(), `spectatorViews/${gameCode}`),
+      (snapshot) => {
+        const view: StoredView | null = snapshot.val()
+        set(view && gameDataFromView(view, undefined, undefined))
+      },
+      (error) => {
+        console.error("Can't read spectatorViews:", error)
+        set(null)
+      },
+    ),
   )
 }

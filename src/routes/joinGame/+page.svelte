@@ -8,7 +8,6 @@
   import { page } from "$app/stores"
   import * as ApiClient from "$lib/api_client"
   import type { GameInfo, GameplayApiResponse } from "$lib/api_client"
-  import FloatingWindow from "$lib/components/FloatingWindow.svelte"
   import PaperBack from "$lib/components/PaperBack.svelte"
   import PinInput from "$lib/components/PinInput.svelte"
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
@@ -25,8 +24,6 @@
 
   let expandJoinableGames: boolean = false
   let expandWatchableGames: boolean = false
-
-  let showWatchDialog: boolean = false
 
   /** The games to list: all of them when expanded, otherwise the first 2. */
   function shownGames(games: GameInfo[], expanded: boolean): GameInfo[] {
@@ -64,19 +61,6 @@
       <PlayfulSpinner color="#fff" />
     </div>
   {:then { joinableGames: pageDataJoinableGames, watchableGames: pageDataWatchableGames, loadFailed }}
-    <FloatingWindow bind:open={showWatchDialog} classes="w-full md:w-auto px-10 md:px-0">
-      <div class="px-6 py-6 flex flex-col items-center bg-[#141414] shadow-frame rounded-lg">
-        <h5 class="text-2xl">Coming soon: watch another game</h5>
-        <PlayfulButton
-          extraClasses="mt-4"
-          on:click={() => (showWatchDialog = false)}
-          size="extra-small"
-        >
-          OK
-        </PlayfulButton>
-      </div>
-    </FloatingWindow>
-
     <div
       class="w-full h-full flex flex-col md:flex-row justify-between md:items-center gap-6 md:gap-10 px-6 pb-8 md:px-16 md:py-4 overflow-y-auto"
       class:pt-20={!expandJoinableGames && !expandWatchableGames}
@@ -282,7 +266,7 @@
                     <PlayfulButton
                       enabled={!isJoining}
                       extraClasses="text-sm"
-                      on:click={() => (showWatchDialog = true)}
+                      on:click={() => goto(`/watch/${code}`)}
                       size="extra-small"
                     >
                       Watch

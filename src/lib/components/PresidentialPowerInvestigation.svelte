@@ -60,7 +60,7 @@
 
   $: if (beingInvestigatedPlayerId !== undefined) {
     selectedPlayer = players?.all.find((player) => player.id === beingInvestigatedPlayerId)
-    if (beingInvestigatedPlayerId === players?.self.id) {
+    if (beingInvestigatedPlayerId === players?.self?.id) {
       membership = players?.self?.membership
     } else if (!isPresident) {
       // The President keeps the membership the investigation revealed to them
@@ -200,7 +200,7 @@
         <span class="text-center">
           {#if isPresident}
             You're seeing {selectedPlayer?.name}'s&nbsp;membership&nbsp;card
-          {:else if players?.self.id === selectedPlayer?.id}
+          {:else if players?.self?.id === selectedPlayer?.id}
             The President is seeing your&nbsp;membership&nbsp;card
           {:else}
             The President is seeing {selectedPlayer?.name}'s&nbsp;membership&nbsp;card

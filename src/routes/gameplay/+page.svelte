@@ -1,7 +1,7 @@
 <script lang="ts">
   import Icon from "@iconify/svelte"
   import { Canvas } from "@threlte/core"
-  import { getContext, onDestroy } from "svelte"
+  import { getContext } from "svelte"
   import type { Readable } from "svelte/store"
   import { v4 as uuidV4 } from "uuid"
 
@@ -25,15 +25,10 @@
   import WaitingForReconnect from "$lib/components/WaitingForReconnect.svelte"
   import { type ActionResult, describeFailure, type GameAction } from "$lib/game_action"
   import type { GameData } from "$lib/game_data"
-  import {
-    type Enactment,
-    enactment,
-    enactmentMoment,
-    executionText,
-    type Moment,
-    pauseMoment,
-  } from "$lib/moments"
-  import type { Player, PlayerMembership } from "$lib/player"
+  import { winningTeam } from "$lib/game_ending"
+  import { executionText, type Moment, pauseMoment, recentEnactment } from "$lib/moments"
+  import type { Player } from "$lib/player"
+  import { statusText } from "$lib/status_text"
   import { createTimers, type Timers } from "$lib/timers"
   import { ownTurnText, playersToWaitFor } from "$lib/turn"
 
@@ -73,7 +68,7 @@
 
   // Once the execution is done, the President has nothing left to do
   $: ownTurn = executedPlayer === undefined ? ownTurnText($gameData) : undefined
-  $: isFascist = $gameData?.players.self.membership === "fascist"
+  $: isFascist = $gameData?.players.self?.membership === "fascist"
   $: isImportant =
     ownTurn !== undefined || importantGameStatuses.includes($gameData?.subStatus ?? "")
   $: minimizedText =
@@ -86,30 +81,10 @@
     isMinimized = true
   }
 
-  /** How long the banner says that a policy was enacted, over the window that comes with it. */
-  const ENACTMENT_MS: number = 3000
-
   // A pause without a window shows its line until it ends. A policy enacted along with the next
   // window (a power to use, or a new election after chaos) only shows for a moment.
   $: pause = pauseMoment($gameData)
-  let enacted: Moment | undefined
-  let previousGame: GameData | undefined
-
-  // Subscribed rather than reactive, to see every state: reactive code only sees the last one of
-  // those that arrive together
-  onDestroy(
-    gameData.subscribe((game) => {
-      const news: Enactment | undefined = enactment(previousGame, game)
-      previousGame = game
-      if (news === undefined || pauseMoment(game) !== undefined) return
-
-      const moment: Moment = enactmentMoment(news)
-      enacted = moment
-      timers.setTimeout(() => {
-        if (enacted === moment) enacted = undefined
-      }, ENACTMENT_MS)
-    }),
-  )
+  const enacted: Readable<Moment | undefined> = recentEnactment(gameData)
 
   /** A move the server didn't take, kept so the player can send it again. */
   interface FailedMove {
@@ -186,40 +161,6 @@
   /** The player is choosing again, so "Try again" would send what they no longer want. */
   function forgetFailedMove() {
     failedMove = undefined
-  }
-
-  function getGameWinningTeam(hasGameEnded: boolean): PlayerMembership | undefined {
-    if (!hasGameEnded || $gameData?.subStatus === undefined) return
-
-    return $gameData.subStatus.split("gameEnded_")[1] as PlayerMembership
-  }
-
-  function statusText(subStatus: string | undefined): string | undefined {
-    switch (subStatus) {
-      case "election_presidentChoosingChancellor":
-        return "The President is choosing their Chancellor"
-      case "election_voting":
-        return "A vote is taking place"
-      case "election_votingEnded":
-        return "Voting has ended"
-      case "legislativeSession_presidentDiscardingPolicy":
-        return "The President is discarding a policy"
-      case "legislativeSession_chancellorDiscardingPolicy":
-        return "The Chancellor is discarding a policy"
-      case "legislativeSession_chancellorSeekingVeto":
-        return "The Chancellor is seeking a Veto"
-      case "presidentialPower_policyPeek":
-        return "The President is peeking at the policies"
-      case "presidentialPower_investigateLoyalty":
-        return "The President is investigating a player"
-      case "presidentialPower_callSpecialElection":
-        return "The President's calling for a special election"
-      case "presidentialPower_execution":
-        return "The President is executing a player"
-      case "gameEnded_liberal":
-      case "gameEnded_fascist":
-        return "The game is over"
-    }
   }
 </script>
 
@@ -350,7 +291,7 @@
       on:minimize={minimize}
       open={hasGameEnded}
       players={$gameData?.players}
-      winningTeam={getGameWinningTeam(hasGameEnded)}
+      winningTeam={winningTeam($gameData)}
     />
   {:else if minimizedText !== undefined}
     <button
@@ -425,8 +366,8 @@
     <div class="md:absolute md:bottom-full md:pb-3">
       {#if pause !== undefined}
         <MomentBanner moment={pause} until={$gameData?.pendingTransition?.at} />
-      {:else if enacted !== undefined && !hasGameEnded}
-        <MomentBanner moment={enacted} />
+      {:else if $enacted !== undefined && !hasGameEnded}
+        <MomentBanner moment={$enacted} />
       {/if}
     </div>
   </div>

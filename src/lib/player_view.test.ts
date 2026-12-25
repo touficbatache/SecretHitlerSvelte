@@ -37,11 +37,37 @@ const names: (players: { name: string }[]) => string = (players) =>
 test("the player sees themselves, and the others in their order around the table", () => {
   const data: GameData = gameDataFromView(view(), { ann: true, ben: true, cat: false }, "ann")
   expect(data.isOwner).toBe(true)
-  expect(data.players.self.name).toBe("ann")
+  expect(data.players.self?.name).toBe("ann")
   expect(names(data.players.others)).toBe("cat dan eve fay ben")
   expect(names(data.players.all.filter((p) => p.isConnected))).toBe("ben ann")
   expect(data.currentSession?.president()?.name).toBe("ben")
   expect(data.currentSession?.chancellor()?.name).toBe("cat")
+})
+
+test("a spectator is nobody at the table, sees everyone in order, and nobody as offline", () => {
+  // The last player is the one that a search for the viewer would wrongly fall back to
+  const players: StoredView["players"] = view().players.map(({ id, name }) => ({ id, name }))
+  const data: GameData = gameDataFromView(
+    view({ players, currentSession: { presidentId: "ben", voted: { fay: true } } }),
+    undefined,
+    undefined,
+  )
+  expect(data.players.self).toBeUndefined()
+  expect(data.players.all.some((p) => p.self)).toBe(false)
+  expect(names(data.players.others)).toBe("ben ann cat dan eve fay")
+  expect(data.players.all.every((p) => p.isConnected)).toBe(true)
+  expect(data.isOwner).toBe(false)
+  expect(data.players.visibleRolePlayerIds()).toEqual([])
+  expect(votes(data)).toEqual([undefined, undefined, undefined, undefined, undefined, "secret"])
+})
+
+test("the first and the last player at the table are missing from their own list", () => {
+  const first: GameData = gameDataFromView(view(), {}, "ben")
+  expect(first.players.self?.name).toBe("ben")
+  expect(names(first.players.others)).toBe("ann cat dan eve fay")
+  const last: GameData = gameDataFromView(view(), {}, "fay")
+  expect(last.players.self?.name).toBe("fay")
+  expect(names(last.players.others)).toBe("ben ann cat dan eve")
 })
 
 test("only the roles in the view are visible, and nobody else has a team", () => {

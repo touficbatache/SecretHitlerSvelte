@@ -38,8 +38,11 @@ export async function db(method: string, path: string, body?: unknown): Promise<
   return result
 }
 
+/** Nobody's id, for what a spectator sees: a player's id can't have a "#". */
+const SPECTATOR_ID: string = "#spectator"
+
 /**
- * Writes the players' views of a game, as the API does (player-views.ts in its repository), with
+ * Writes the players' and the spectators' views of a game, as the API does (player-views.ts in its repository), with
  * a revision one higher each time. A move in a test has to be a single write, like the API's.
  */
 export async function writeViews(code: string): Promise<void> {
@@ -52,6 +55,13 @@ export async function writeViews(code: string): Promise<void> {
     game &&
     Object.fromEntries(game.players.map((player: any) => [player.id, viewOf(game, player.id)]))
   await rawDb("PUT", `playerViews/${code}`, views)
+  // Anyone can watch a public game that has started
+  const canWatch: boolean = game?.visibility === "public" && game.status !== "waiting"
+  await rawDb(
+    "PUT",
+    `spectatorViews/${code}`,
+    canWatch ? { ...viewOf(game, SPECTATOR_ID), nextGameCode: undefined } : null,
+  )
 }
 
 /** The same as `db`, without writing the players' views. */
@@ -242,8 +252,8 @@ function viewOf(game: any, viewerId: string): Record<string, unknown> {
   const isVoteOpen: boolean = game.subStatus === "election_voting"
   const knowsRoles: boolean =
     game.status === "gameEnded" ||
-    viewer.role === "fascist" ||
-    (viewer.role === "hitler" && game.players.length < 7)
+    viewer?.role === "fascist" ||
+    (viewer?.role === "hitler" && game.players.length < 7)
   const count: (cards?: string) => number = (cards) => cards?.split(",").length ?? 0
   const { liberal = 0, fascist = 0 } = game.policies?.discardPile ?? {}
 
