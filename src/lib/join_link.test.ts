@@ -16,6 +16,15 @@ test("a join link is on the app's own site, and keeps the zeros", () => {
   expect(joinLink("http://127.0.0.1:5180", "700050")).toBe("http://127.0.0.1:5180/join/700050")
 })
 
+test("the live app shares its own domain, whichever address the player opened", () => {
+  for (const origin of [
+    "https://secret-hitler-test-app.web.app",
+    "https://secrethitler.batache.com",
+  ]) {
+    expect(joinLink(origin, "012345")).toBe("https://secrethitler.batache.com/join/012345")
+  }
+})
+
 test("the login page goes on to the join link it was opened for", () => {
   for (const code of ["123456", "012345"]) {
     const login: URL = new URL(loginPathToJoin(code), "https://example.web.app")
