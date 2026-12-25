@@ -6,6 +6,7 @@
   import { createEventDispatcher, type EventDispatcher } from "svelte"
 
   import Icon from "$lib/design/Icon.svelte"
+  import { isComposing } from "$lib/nickname"
 
   export let value: string = ""
   /** What it is for, when no <label> says it. */
@@ -20,6 +21,8 @@
   export let saved: string | undefined = undefined
   /** Being saved. */
   export let disabled: boolean = false
+  /** What is kept of the typed text. */
+  export let clean: (text: string) => string = (text) => text
   /** Why it couldn't be saved. */
   export let error: string = ""
   let classes: string = ""
@@ -30,7 +33,10 @@
   $: hasChanged = saved !== undefined && value !== saved
 
   function onInput(event: Event & { currentTarget: HTMLInputElement }) {
-    value = event.currentTarget.value
+    const field: HTMLInputElement = event.currentTarget
+    // A letter still being composed, in Chinese for example, must not be touched
+    value = isComposing(event) ? field.value : clean(field.value)
+    if (field.value !== value) field.value = value
     error = ""
   }
 
@@ -53,6 +59,7 @@
     dir="auto"
     {disabled}
     {id}
+    on:compositionend={onInput}
     on:input={onInput}
     on:keydown={(event) => event.key === "Enter" && !event.isComposing && save()}
     {placeholder}

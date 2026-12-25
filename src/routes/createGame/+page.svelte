@@ -8,6 +8,7 @@
   import ElevatedText from "$lib/components/ElevatedText.svelte"
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
   import PlayfulSpinner from "$lib/components/PlayfulSpinner.svelte"
+  import { usesNewLook } from "$lib/new_look"
   import { createTimers, type Timers } from "$lib/timers"
 
   const timers: Timers = createTimers()
@@ -56,7 +57,13 @@
   }
 </script>
 
-{#if failure !== undefined}
+{#if usesNewLook()}
+  {#if failure !== undefined || (hasNickname && $page.data.gameCode === undefined)}
+    {#await import("$lib/design/screens/Creating.svelte") then { default: Creating }}
+      <Creating {failure} on:back={() => goto("/", { replaceState: true })} on:retry={createGame} />
+    {/await}
+  {/if}
+{:else if failure !== undefined}
   <div class="w-full h-full flex flex-col justify-center items-center gap-5 px-6 text-center">
     <span role="alert">Couldn't create the game: {failure}</span>
     <div class="flex gap-4">

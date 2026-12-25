@@ -7,9 +7,9 @@ export function isGameRoute(routeId: string | null | undefined): boolean {
   return routeId != null && GAME_ROUTE_IDS.includes(routeId)
 }
 
-/** Whether a page needs neither an account nor the server: only the pieces of the new look. */
+/** Whether a page needs neither an account nor the server: the previews of the new look. */
 export function isStandalonePage(routeId: string | null | undefined): boolean {
-  return routeId === "/design"
+  return routeId === "/design" || routeId === "/design/[screen]"
 }
 
 /**
