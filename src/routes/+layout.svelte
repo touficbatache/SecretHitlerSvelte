@@ -16,7 +16,7 @@
   import PlayfulTextField from "$lib/components/PlayfulTextField.svelte"
   import { listenForAuthChanges, rtdb, setUserName } from "$lib/firebase"
   import { type GameData, gameDataStore } from "$lib/game_data"
-  import { cleanNickname } from "$lib/nickname"
+  import { cleanNickname, isComposing, nicknameLength } from "$lib/nickname"
   import { trackPresence } from "$lib/presence"
   import { isGameRoute, routeForPhase } from "$lib/routing"
   import { createTransitionDriver, type TransitionDriver } from "$lib/transition_driver"
@@ -34,12 +34,13 @@
   let isSavingNickname: boolean = false
 
   async function saveNickname() {
+    nickname = cleanNickname(nickname)
     if (nickname.length === 0) {
       error = "Enter a nickname"
       return
     }
-    if (nickname.length < 3) {
-      error = "At least 3 characters"
+    if (nicknameLength(nickname) < 2) {
+      error = "At least 2 characters"
       return
     }
     error = ""
@@ -151,15 +152,18 @@
             bind:value={nickname}
             disabled={isSavingNickname}
             label="Your nickname"
-            on:input={() => {
+            on:compositionend={() => (nickname = cleanNickname(nickname))}
+            on:input={(event) => {
               error = ""
-              nickname = cleanNickname(nickname)
+              if (!isComposing(event)) nickname = cleanNickname(nickname)
             }}
             type="text"
           />
-          <span class="text-[#B71C1C] transition-opacity" class:opacity-0={error.length === 0}>
-            Error: {error}
-          </span>
+          {#if error.length > 0}
+            <span class="text-[#B71C1C]" role="alert">Error: {error}</span>
+          {:else}
+            <span class="opacity-80">2 to 10 letters or digits</span>
+          {/if}
         </div>
         <PlayfulButton
           enabled={!isSavingNickname}

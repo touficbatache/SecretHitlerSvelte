@@ -8,6 +8,7 @@
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
   import { type ActionResult, describeFailure, powerActionId } from "$lib/game_action"
   import type { GameDataPlayers, PresidentialPower } from "$lib/game_data"
+  import { nameInText } from "$lib/nickname"
   import type { Player } from "$lib/player"
   import {
     powerCacheKey,
@@ -199,11 +200,11 @@
       {:else}
         <span class="text-center">
           {#if isPresident}
-            You're seeing {selectedPlayer?.name}'s&nbsp;membership&nbsp;card
+            You're seeing {nameInText(selectedPlayer?.name)}'s&nbsp;membership&nbsp;card
           {:else if players?.self?.id === selectedPlayer?.id}
             The President is seeing your&nbsp;membership&nbsp;card
           {:else}
-            The President is seeing {selectedPlayer?.name}'s&nbsp;membership&nbsp;card
+            The President is seeing {nameInText(selectedPlayer?.name)}'s&nbsp;membership&nbsp;card
           {/if}
         </span>
         <div

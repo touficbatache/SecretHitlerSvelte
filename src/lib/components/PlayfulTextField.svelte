@@ -24,7 +24,10 @@
     class="z-20 w-full bg-[#5b5b5b] focus:bg-[#2c2c2c] disabled:bg-[#434343] border-2 border-opacity-50 focus:border-opacity-70 disabled:border-opacity-30 rounded-md text-2xl font-bold text-white text-opacity-70 focus:text-opacity-90 disabled:text-opacity-50 px-4 py-2 outline-none transition-all duration-200 ease-material-deceleration"
     class:border-white={!error}
     class:border-red-500={error}
+    autocapitalize="none"
+    dir="auto"
     {disabled}
+    on:compositionend
     on:input
     {placeholder}
     {...{ type }}

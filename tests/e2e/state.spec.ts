@@ -1,4 +1,12 @@
-import { type Browser, expect, type Locator, type Page, test } from "@playwright/test"
+import {
+  type Browser,
+  type BrowserContext,
+  type CDPSession,
+  expect,
+  type Locator,
+  type Page,
+  test,
+} from "@playwright/test"
 
 import { NEW_GAME_CODE } from "./fake-api"
 import {
@@ -401,6 +409,103 @@ test("the home page shows the nickname chosen in the newcomers' window, and unlo
   await page.reload()
   await expect(nickname).toHaveValue("frank")
   await page.context().close()
+})
+
+test("a nickname can be typed in any language, also with a keyboard that puts characters together", async ({
+  browser,
+}) => {
+  const user: TestUser = { uid: "newcomer-language-uid", phoneNumber: "+15550000013" }
+  await createUsers([user])
+  const page: Page = await playerPage(browser, user)
+  const newcomersWindow: Locator = phaseWindow(page, "Choose a nickname")
+  await expect(newcomersWindow.getByText("2 to 10 letters or digits")).toBeVisible()
+  const newName: Locator = newcomersWindow.getByLabel("Your nickname")
+  await newName.pressSequentially("Zoé 2! 😎")
+  await expect(newName).toHaveValue("zoé2")
+
+  // Chinese typed as Latin letters: they stay as typed until they become Chinese characters
+  await newName.fill("")
+  const keyboard: CDPSession = await page.context().newCDPSession(page)
+  const compose: (text: string) => Promise<unknown> = (text) =>
+    keyboard.send("Input.imeSetComposition", {
+      text,
+      selectionStart: text.length,
+      selectionEnd: text.length,
+    })
+  await compose("li xiao'long")
+  await expect(newName).toHaveValue("li xiao'long")
+  await keyboard.send("Input.insertText", { text: "李小龙" })
+  await expect(newName).toHaveValue("李小龙")
+
+  // What is left when it ends is cleaned
+  await compose("A-1")
+  await expect(newName).toHaveValue("李小龙A-1")
+  await keyboard.send("Input.insertText", { text: "A-1" })
+  await expect(newName).toHaveValue("李小龙a1")
+  await playfulButton(newcomersWindow, "Save").click()
+  await expect(newcomersWindow).toHaveCount(0)
+
+  const nickname: Locator = page.getByLabel("Your nickname")
+  await expect(nickname).toHaveValue("李小龙a1")
+  await nickname.fill("")
+  await compose("علي 5")
+  await expect(nickname).toHaveValue("علي 5")
+  // Saved while it is still being typed, as on a phone
+  await page.getByRole("button", { name: "Save nickname" }).click()
+  await expect(nickname).toBeEnabled()
+  await expect(nickname).toHaveValue("علي5")
+  await page.reload()
+  await expect(nickname).toHaveValue("علي5")
+  await page.context().close()
+})
+
+test("wide nicknames don't cover each other on a phone", async ({ browser }) => {
+  const names: string[] = [
+    "wwwwwwwwww",
+    "李小龙李小龙李小龙李",
+    "mmmmmmmmmm",
+    "さくらさくらさくらさ",
+    "владислава",
+  ]
+  const code: string = "700037"
+  const ids: string[] = [ALICE.uid, "p1", "p2", "p3", "p4"]
+  await db(
+    "PUT",
+    `ongoingGames/${code}`,
+    gameInProgress({
+      players: names.map((name, index) => ({ id: ids[index], name })),
+      connected: Object.fromEntries(ids.map((id) => [id, true])),
+      status: "waiting",
+      subStatus: null,
+      currentSession: null,
+      startedAt: null,
+    }),
+  )
+  const context: BrowserContext = await browser.newContext({
+    viewport: { width: 360, height: 740 },
+  })
+  const phone: Page = await context.newPage()
+  await signIn(phone, ALICE)
+  await enterGame(phone, code, "/waitingRoom")
+
+  await expect(async () => {
+    let end: number = 0
+    const twoLines: number = 32
+    for (const name of names) {
+      const place: Locator = phone.getByText(name, { exact: true })
+      const box: { x: number; width: number; height: number } | null = await place.boundingBox()
+      expect(box?.x).toBeGreaterThanOrEqual(end)
+      end = (box?.x ?? 0) + (box?.width ?? 0)
+      expect(box?.height).toBeLessThanOrEqual(twoLines)
+      // Nothing sticks out of it either
+      expect(await place.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0)
+    }
+    expect(end).toBeLessThanOrEqual(360)
+    // An ordinary long name only gets smaller
+    const lastName: Locator = phone.getByText("владислава", { exact: true })
+    expect(await lastName.evaluate((node) => getComputedStyle(node).whiteSpace)).toBe("nowrap")
+  }).toPass({ timeout: 10_000 })
+  await context.close()
 })
 
 test("opening /createGame during a game goes back to that game", async () => {

@@ -1,6 +1,7 @@
 import { type Readable, readable } from "svelte/store"
 
 import type { GameData, Policy } from "$lib/game_data"
+import { nameInText } from "$lib/nickname"
 import type { Player } from "$lib/player"
 
 /** Something that just happened in the game, to tell every player about. */
@@ -97,5 +98,5 @@ export function pauseMoment(gameData: GameData | undefined): Moment | undefined 
 }
 
 export function executionText(executed: Player): string {
-  return executed.self ? "You were executed" : `${executed.name} was executed`
+  return executed.self ? "You were executed" : `${nameInText(executed.name)} was executed`
 }

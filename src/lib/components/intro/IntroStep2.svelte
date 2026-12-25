@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte"
 
+  import { fitWidth } from "$lib/fit_width"
   import type { GameDataPlayers } from "$lib/game_data"
   import type { Player } from "$lib/player"
   import { fascistsForIntro } from "$lib/teams"
@@ -79,9 +80,16 @@
       <div class="flex">
         {#each fascists as fascist, index}
           <div class="flex flex-col items-center z-{fascists.length * 10 - index * 10} -ml-5">
-            <div class:invisible={index % 2 === 1}>
+            <div
+              class="w-20 md:w-28 flex justify-center items-end"
+              class:invisible={index % 2 === 1}
+            >
               {#if fascist.name !== undefined}
-                <span>{fascist.name}</span>
+                <span
+                  class="w-max max-w-[6.5rem] shrink-0 text-center leading-6 whitespace-nowrap [overflow-wrap:anywhere]"
+                  dir="auto"
+                  use:fitWidth={fascist.name}>{fascist.name}</span
+                >
               {:else}
                 <div class="bg-red-fascist w-12 h-3 mb-2 blur-xxs" />
               {/if}
@@ -93,9 +101,13 @@
               class:bg-player-fascist-snake={fascist.picture === "fascist_snake"}
               class:bg-player-hitler={fascist.picture === "hitler"}
             />
-            <div class:invisible={index % 2 === 0}>
+            <div class="w-20 md:w-28 flex justify-center" class:invisible={index % 2 === 0}>
               {#if fascist.name !== undefined}
-                <span>{fascist.name}</span>
+                <span
+                  class="w-max max-w-[6.5rem] shrink-0 text-center leading-6 whitespace-nowrap [overflow-wrap:anywhere]"
+                  dir="auto"
+                  use:fitWidth={fascist.name}>{fascist.name}</span
+                >
               {:else}
                 <div class="bg-red-fascist w-12 h-3 mt-2 blur-xxs" />
               {/if}

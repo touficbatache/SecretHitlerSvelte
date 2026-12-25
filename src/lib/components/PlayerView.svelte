@@ -2,6 +2,7 @@
   import Icon from "@iconify/svelte"
 
   import { ballotFace, type BallotFace } from "$lib/ballots"
+  import { fitWidth } from "$lib/fit_width"
   import type { Player } from "$lib/player"
 
   interface CustomPlayer extends Player {
@@ -33,6 +34,8 @@
 
   let ballot: BallotFace | undefined
   $: ballot = hideVotes ? undefined : ballotFace(player?.vote?.())
+
+  $: isNameHighlighted = highlight && !player?.isDummy
 
   // Selects the player from the keyboard, like a button
   function onKeyDown(event: KeyboardEvent & { currentTarget: HTMLElement }) {
@@ -157,10 +160,13 @@
     {/if}
   </div>
   {#if !hideName}
+    <!-- A bit wider than the picture, but not enough to touch the name next to it -->
     <span
-      class="text-sm md:text-base whitespace-nowrap"
-      class:text-highlighted={highlight && !player?.isDummy}
-      class:mt-5={!hideExtras && !revealCards}>{player?.name}</span
+      class="w-max max-w-[calc(100%+1.25rem)] text-sm md:text-base text-center whitespace-nowrap [overflow-wrap:anywhere] [text-wrap:balance]"
+      class:text-highlighted={isNameHighlighted}
+      class:mt-5={!hideExtras && !revealCards}
+      dir="auto"
+      use:fitWidth={`${player?.name} ${isNameHighlighted}`}>{player?.name}</span
     >
   {/if}
 </div>
