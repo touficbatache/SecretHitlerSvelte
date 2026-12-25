@@ -1,0 +1,292 @@
+/* Cards: secret roles, policies, ballots and party membership, and the two piles.
+
+   One length sizes a card: --w (79px, 24vw, calc(...)). Its border, corners, thickness, shadow and
+   words follow. The pictures only hold the ink: the paper, its edge and its shadow are CSS.
+
+     <div class="card policy-liberal" style="--w: 101px" role="img" aria-label="Liberal policy"></div>
+
+   Card.svelte, RoleCard.svelte and Pile.svelte write this for you. */
+
+.new-look .card {
+  --w: 79px;
+  --of: 132;
+  --t: 6;
+  --r: 6.6;
+  --paper: #fde8c7;
+  --e1: #c5b797;
+  --e2: #7d6e4f;
+  --hi: rgba(255, 255, 255, 0.9);
+  --art: none;
+  --u: calc(var(--w) / var(--of));
+  position: relative;
+  z-index: 0;
+  isolation: isolate;
+  display: block;
+  flex: none;
+  box-sizing: border-box;
+  width: var(--w);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  aspect-ratio: 132/185.4;
+  border-radius: calc(var(--r) * var(--u));
+  background: var(--art) 0 0/100% 100% no-repeat var(--paper);
+  /* light line, brown core, light line, then a tight and a wide shadow */
+  box-shadow: 0 calc(var(--t) * 0.23 * var(--u)) 0 var(--e1),
+    0 calc(var(--t) * 0.78 * var(--u)) 0 var(--e2), 0 calc(var(--t) * var(--u)) 0 var(--e1),
+    0 calc((var(--t) + 1.5) * var(--u)) calc(2.6 * var(--u)) rgba(0, 0, 0, 0.5),
+    0 calc((var(--t) + 5) * var(--u)) calc(8 * var(--u)) rgba(0, 0, 0, 0.5),
+    var(--glow, 0 0 0 0 rgba(0, 0, 0, 0));
+}
+/* shade towards the lower right (the paper colours are the bright ones), bright upper edge and paper grain, over the art */
+.new-look .card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(165deg, rgba(0, 0, 0, 0) 15%, rgba(0, 0, 0, var(--shade, 0.13))),
+    var(--grain-soft);
+  box-shadow: inset calc(0.55 * var(--u)) calc(0.6 * var(--u)) 0 var(--hi),
+    inset calc(0.6 * var(--u)) calc(1.4 * var(--u)) calc(0.8 * var(--u)) rgba(255, 255, 255, 0.35);
+}
+
+/* ---------- secret roles: picture without words, real text on top ---------- */
+.new-look .card > img {
+  position: absolute;
+  left: 7.7%;
+  top: 5.6%;
+  width: 84.6%;
+  height: 88.5%;
+  border-radius: calc(1.3 * var(--u));
+  object-fit: cover;
+}
+.new-look .card > small,
+.new-look .card > b {
+  position: absolute;
+  left: 0;
+  width: 102%;
+  text-align: center;
+  white-space: nowrap;
+  text-transform: uppercase;
+  font-weight: var(--weight);
+  color: #f8e5c5;
+}
+.new-look .card > small {
+  top: 9.3%;
+  font: var(--weight) calc(8.55 * var(--u)) / 1 var(--text-font);
+  letter-spacing: 0.075em;
+  text-indent: 0.075em;
+}
+/* the drawn lettering is a little narrower than the font */
+.new-look .card > b {
+  top: 14.1%;
+  font: var(--weight) calc(30 * var(--u)) / 1 var(--title-font);
+  letter-spacing: 0.045em;
+  text-indent: 0.045em;
+  transform: scaleX(0.832);
+}
+.new-look .card.fascist-role > b {
+  transform: scaleX(0.893);
+}
+
+/* ---------- policies ---------- */
+/* Drawn, played or face down: one paper, with the edges and light of the cards on a board
+   (art/boards/card-*.svg). --k is one unit of those files. */
+.new-look .policy-liberal,
+.new-look .policy-fascist,
+.new-look .policy-back {
+  --of: 90;
+  --k: calc(var(--w) / 46.02);
+  --hi: #fffdf6;
+  --face: var(--grain-soft), var(--art) 0 0/100% 100% no-repeat,
+    linear-gradient(160deg, #f7ead5, #e6d9c3);
+  border-radius: calc(2.97 * var(--k));
+  background: none;
+  box-shadow: 0 calc(0.45 * var(--k)) 0 #c5b797, 0 calc(0.9 * var(--k)) 0 #a4946f,
+    0 calc(1.35 * var(--k)) 0 #7d6e4f, 0 calc(1.7 * var(--k)) 0 #c5b797,
+    0 calc(2.4 * var(--k)) calc(1.3 * var(--k)) rgba(0, 0, 0, 0.5),
+    0 calc(4.2 * var(--k)) calc(4 * var(--k)) rgba(0, 0, 0, 0.5),
+    var(--glow, 0 0 0 0 rgba(0, 0, 0, 0));
+  aspect-ratio: 90/130.2;
+}
+.new-look .policy-liberal::after,
+.new-look .policy-fascist::after,
+.new-look .policy-back::after {
+  background: var(--face);
+  box-shadow: inset 0 calc(0.5 * var(--k)) 0 var(--hi);
+}
+.new-look .policy-liberal {
+  --art: url(art/policy-liberal.svg);
+}
+.new-look .policy-fascist {
+  --art: url(art/policy-fascist.svg);
+}
+.new-look .policy-back {
+  --art: url(art/policy-back.svg);
+}
+
+/* ---------- piles: every card adds one light and one dark line ---------- */
+.new-look .pile {
+  --n: 3;
+  --h: calc(min(var(--n), 10) * 2 * var(--u));
+  margin-bottom: var(--h);
+  box-shadow: none;
+}
+.new-look .pile::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 0;
+  right: 0;
+  top: 50%;
+  bottom: calc(-1 * var(--h));
+  border-radius: 0 0 calc(7 * var(--u)) calc(7 * var(--u));
+  background: repeating-linear-gradient(
+    0deg,
+    var(--paper-edge) 0,
+    var(--paper-edge) calc(0.85 * var(--u)),
+    #baa375 calc(0.85 * var(--u)),
+    #baa375 calc(1.5 * var(--u))
+  );
+  box-shadow: 0 calc(1.5 * var(--u)) calc(2.6 * var(--u)) rgba(0, 0, 0, 0.5),
+    0 calc(5 * var(--u)) calc(8 * var(--u)) rgba(0, 0, 0, 0.5);
+}
+/* the face is painted above ::before, so it lives on the upper layer */
+.new-look .pile {
+  background: none;
+}
+.new-look .pile::after {
+  background: var(--face);
+  box-shadow: inset 0 calc(0.5 * var(--k)) 0 var(--hi), 0 calc(0.45 * var(--k)) 0 #c5b797,
+    0 calc(0.9 * var(--k)) 0 #7d6e4f;
+}
+.new-look .pile.empty::before {
+  display: none;
+}
+.new-look .pile.empty::after {
+  background: none;
+  border: calc(1.4 * var(--u)) dashed rgba(205, 191, 152, 0.45);
+  box-shadow: none;
+}
+
+.new-look .pile-arrow {
+  display: block;
+  width: 126px;
+  aspect-ratio: 126/40;
+  background: url(art/pile-arrow.svg) 0 0/100% 100% no-repeat;
+}
+
+/* ---------- ballots ---------- */
+.new-look .ballot-back,
+.new-look .ballot-ja,
+.new-look .ballot-nein {
+  --t: 5;
+  --r: 6;
+  --paper: #fef6d4;
+  aspect-ratio: 132/95;
+}
+.new-look .ballot-ja {
+  --art: url(art/ballot-ja.svg);
+}
+.new-look .ballot-nein {
+  --art: url(art/ballot-nein.svg);
+}
+.new-look .ballot-back {
+  --art: url(art/ballot-back.svg);
+  --paper: #68c9a2;
+  --e1: #95a289;
+  --e2: #204635;
+  --hi: rgba(190, 255, 228, 0.75);
+}
+
+/* ---------- party membership (not in the mockup: the app's picture, same paper and depth) ---------- */
+.new-look .member-liberal,
+.new-look .member-fascist,
+.new-look .member-back {
+  --paper: #ffcb52;
+  --e1: #c9a257;
+  --e2: #7d5a1c;
+  --hi: rgba(255, 246, 205, 0.8);
+  aspect-ratio: 132/183.9;
+}
+.new-look .member-liberal {
+  --art: url(art/membership-liberal.svg);
+}
+.new-look .member-fascist {
+  --art: url(art/membership-fascist.svg);
+}
+.new-look .member-back {
+  --art: url(art/membership-back.svg);
+}
+
+/* ---------- states ---------- */
+.new-look button.card {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  appearance: none;
+  transition: transform 0.2s, filter 0.2s;
+}
+.new-look button.card:active,
+.new-look .card.down {
+  transform: translateY(3px);
+}
+@media (hover: hover) {
+  .new-look button.card:hover:not(:active) {
+    transform: translateY(-4px);
+  }
+}
+.new-look .card.hovered {
+  filter: none;
+  transform: translateY(-4px);
+}
+.new-look button.card:disabled {
+  filter: grayscale(0.6) brightness(0.62);
+  pointer-events: none;
+}
+/* once chosen: this one comes forward, the others step back */
+.new-look .card.chosen {
+  z-index: 2;
+  transform: translateY(-9%) scale(1.14);
+  --glow: 0 0 calc(17 * var(--u)) calc(4 * var(--u)) rgba(255, 214, 130, 0.95);
+}
+.new-look .card.dimmed {
+  transform: scale(0.94);
+  filter: brightness(0.5);
+}
+.new-look .card:focus-visible,
+.new-look .card.focused {
+  outline: 3px solid var(--focus);
+  outline-offset: 4px;
+}
+/* a choice waits: warm glow under the two votes, and a white veil whose opacity moves (no repaint) */
+.new-look .asks {
+  position: relative;
+}
+.new-look .asks > .card {
+  --glow: 0 calc(4 * var(--u)) calc(22 * var(--u)) calc(4 * var(--u)) rgba(240, 207, 134, 0.5);
+}
+.new-look .asks > .card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #fff;
+  opacity: 0;
+  animation: look-asks 1.8s ease-in-out infinite;
+}
+@keyframes look-asks {
+  50% {
+    opacity: 0.14;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .new-look .asks > .card::before {
+    animation: none;
+  }
+  .new-look button.card {
+    transition: none;
+  }
+}

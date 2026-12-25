@@ -1,0 +1,177 @@
+/* The new look: colours, fonts and text styles.
+
+   Every rule of the new look sits under .new-look. Today's pages don't have that class, so names
+   like .btn or .card can't touch them. */
+
+/* The app's own two files, under names of our own: Safari would take the bold Futura of the iPhone or
+   the Mac instead. Each file is one weight, given for all of them so that none is thickened. */
+@font-face {
+  font-family: "New Look Text";
+  src: url("/futura_hv_bt_heavy.ttf");
+  font-weight: 1 1000;
+}
+@font-face {
+  font-family: "New Look Title";
+  src: url("/eskapade_fraktur_w04_black.otf");
+  font-weight: 1 1000;
+}
+
+.new-look {
+  /* blacks */
+  --page: #0d0d0d;
+  --field: #100f0d;
+  --edge: #121414;
+  --black: #22231f;
+  --dark: #2b2c2a;
+  /* creams */
+  --text: #f3e8cc;
+  --cream: #efe3c2;
+  --sand: #cdbf98;
+  --mute: #a79c80;
+  --paper-edge: #92805c;
+  /* golds */
+  --amber: #f0cf86;
+  --focus: #fbb969;
+  --on: #7a5716;
+  /* greys */
+  --plate: #4c4a43;
+  /* liberals, fascists, moves in the game: the edge of a piece, its centre, and what is written on
+     it. Edges and centres are a little brighter than on screen, where paper grain darkens them. */
+  --blue-face: #68d8ea;
+  --blue-in: #005477;
+  --blue-deep: #003c55;
+  --blue-ink: #bfeaf0;
+  --blue2: #004e6e;
+  --red-face: #f96d4a;
+  --red-in: #9d0606;
+  --red-deep: #700303;
+  --red-ink: #f9d9b0;
+  --red: #e66443;
+  --red2: #930606;
+  --green-face: #6ad3ae;
+  --green-in: #28342f;
+
+  /* Paper grain, one small file: once on cards, twice on frames and boards */
+  --grain-soft: url(art/grain.webp) 0 0/64px 64px;
+  --grain: var(--grain-soft), var(--grain-soft);
+
+  /* Both fonts only have a heavy weight. Asking for bold gives names in other alphabets, which come
+     from the device's own font, a weight that fits. */
+  --weight: 700;
+  --title-font: "New Look Title", "New Look Text", sans-serif;
+  --text-font: "New Look Text", sans-serif;
+  font: var(--weight) 16px / normal var(--text-font);
+  color: var(--text);
+}
+
+/* ---------- text ---------- */
+/* title letters; text with a dark shadow, for anything written straight on a background */
+.new-look .e {
+  font-family: var(--title-font);
+  line-height: 1.05;
+}
+.new-look .ts {
+  text-shadow: 0 1px 1px #000, 0 2px 6px rgba(0, 0, 0, 0.8);
+}
+/* what happens now: "<b>phishman</b> picks a Chancellor" */
+.new-look .status {
+  margin: 0;
+  font-size: 25px;
+  text-align: center;
+}
+.new-look .status > b {
+  font-weight: inherit;
+  color: var(--amber);
+}
+.new-look .status > small {
+  display: block;
+  margin-top: 3px;
+  font: var(--weight) 17px/22px var(--text-font);
+}
+.new-look .status > small.note {
+  color: var(--mute);
+  font-size: 14px;
+}
+/* long texts: How to play, About */
+.new-look .reading {
+  font-size: 16px;
+  line-height: 1.5;
+}
+.new-look .reading > h3 {
+  margin: 20px 0 6px;
+  color: var(--amber);
+  font: var(--weight) 24px/1.05 var(--title-font);
+}
+.new-look .reading > p {
+  margin: 0 0 10px;
+}
+.new-look .muted {
+  color: var(--mute);
+}
+.new-look .error {
+  color: var(--red);
+}
+.new-look .link {
+  color: var(--amber);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+.new-look .link:hover,
+.new-look .link.hovered {
+  color: var(--text);
+  filter: none;
+}
+.new-look .link:disabled {
+  opacity: 0.6;
+}
+.new-look .link:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+/* a player's name: fitName (fit_names.ts) makes a long one smaller, or puts it on two even lines */
+.new-look .name {
+  display: block;
+  width: max-content;
+  max-width: 64px;
+  overflow-wrap: anywhere;
+  font-size: 12.5px;
+  line-height: 18px;
+  text-align: center;
+}
+.new-look .name.two {
+  line-height: 1.05;
+}
+
+/* ---------- icons ---------- */
+/* One 24 grid and one line weight, in the colour of the text. Size with --is. See Icon.svelte. */
+.new-look .i {
+  --is: 25px;
+  display: inline-block;
+  flex: none;
+  width: var(--is);
+  height: var(--is);
+  background: currentColor;
+  mask: var(--i) 50%/100% 100% no-repeat;
+}
+.new-look .i-close {
+  --i: url(art/icons/close.svg);
+}
+.new-look .i-copy {
+  --i: url(art/icons/copy.svg);
+}
+.new-look .i-info {
+  --i: url(art/icons/info.svg);
+}
+.new-look .i-leave {
+  --i: url(art/icons/leave.svg);
+}
+.new-look .i-list {
+  --i: url(art/icons/list.svg);
+}
+.new-look .i-menu {
+  --i: url(art/icons/menu.svg);
+}
+.new-look .i-streamer {
+  --i: url(art/icons/streamer.svg);
+}

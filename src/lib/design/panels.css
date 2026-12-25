@@ -1,0 +1,377 @@
+/* Messages, games in a list, labels, long texts and countdowns: what frames.css doesn't have because
+   the mockup shows no example. They are made of its frames, colours and fonts only. */
+
+/* ---------- a low panel: the frame of a menu row, for messages and games in a list ---------- */
+.new-look .panel.slim {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  min-height: 58px;
+  padding: 13px 18px 15px;
+  text-align: left;
+}
+.new-look .panel.slim:not(.blue, .red) {
+  --fr: url(art/frames/row.svg);
+  --d: 5px;
+  --at: 16.8px;
+  --mid: 20px;
+  --shade: 0.13;
+}
+.new-look button.panel.slim {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+@media (hover: hover) {
+  .new-look button.panel.slim:hover {
+    filter: brightness(1.1);
+  }
+}
+.new-look button.panel.slim:active {
+  transform: translateY(3px);
+}
+.new-look button.panel.slim:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: calc(var(--d) + 2px);
+}
+
+/* ---------- a message: what just happened, on the way or went wrong ---------- */
+.new-look .message {
+  width: fit-content;
+  max-width: 100%;
+  font-size: 16px;
+  line-height: 1.3;
+  animation: look-message 0.3s ease-out;
+}
+.new-look .message > .i {
+  color: var(--amber);
+}
+.new-look .message > .text {
+  flex: 1 1 0;
+  min-width: 130px;
+  text-wrap: balance;
+}
+/* the buttons go under a long text on a narrow phone, on the right */
+.new-look .message > .actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+.new-look button.message > .text {
+  min-width: 0;
+}
+@keyframes look-message {
+  from {
+    transform: translateY(-20px);
+    opacity: 0;
+  }
+}
+
+/* ---------- countdown ---------- */
+/* the number keeps its width, so that the text next to it stays still */
+.new-look .countdown {
+  display: block;
+  flex: none;
+  min-width: 0.6em;
+  color: var(--amber);
+  font: var(--weight) 30px/1 var(--title-font);
+  text-align: center;
+}
+.new-look .message > .countdown {
+  margin-left: auto;
+}
+.new-look .countdown.large {
+  font-size: 96px;
+}
+.new-look .countdown > span {
+  display: block;
+  animation: look-count 0.35s ease-out;
+}
+@keyframes look-count {
+  from {
+    transform: translateY(0.35em);
+    opacity: 0;
+  }
+}
+
+/* ---------- labels ---------- */
+.new-look .tag.green {
+  --fr: url(art/frames/green-tag.svg);
+  --d: 1.5px;
+  --face: var(--green-face);
+  --in: var(--green-in);
+  --at: 4.8px;
+}
+.new-look .tag.dark {
+  --fr: url(art/frames/dark-tag.svg);
+  --d: 1.5px;
+  --face: #ddcfa5;
+  --in: var(--dark);
+  --at: 4.8px;
+}
+/* the same frame, a third larger: a game's result in a list */
+.new-look .tag.big {
+  height: 23px;
+  min-width: 84px;
+  padding: 0 11px;
+  font-size: 13px;
+  --wid: 10.7px 21.3px 21.3px;
+  --out: 2.7px 2.7px 13.3px;
+  --d: 2px;
+  --at: 6.4px;
+  --mid: 5.4px;
+}
+/* an ongoing game says on a second line what it is at */
+.new-look .game .tag.big {
+  height: auto;
+  min-height: 23px;
+  padding-block: 4px;
+  line-height: 1.15;
+  text-align: center;
+}
+
+/* ---------- a game in a list ---------- */
+.new-look .games {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.new-look .game {
+  justify-content: space-between;
+  padding: 14px 17px 16px;
+}
+.new-look .game > .about {
+  display: grid;
+  /* as wide as the code at least: the buttons go underneath when nothing is left for them */
+  flex: 1 1 146px;
+  gap: 9px;
+}
+.new-look .game .facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  font-size: 14px;
+  line-height: 1.3;
+}
+.new-look .game > .about .i {
+  color: var(--amber);
+}
+.new-look .game > .actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.new-look .digits {
+  display: flex;
+  gap: 4px;
+}
+.new-look .digits.large {
+  justify-content: center;
+  gap: 8px;
+}
+/* over a list: its icon, its name, how many games, and a button to refresh it */
+.new-look .list-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font: var(--weight) 18px/1.2 var(--text-font);
+}
+.new-look .list-head > .i {
+  color: var(--amber);
+}
+.new-look .list-head > .stamp {
+  margin-left: auto;
+}
+/* in the place of a list: nothing in it, or it could not load */
+.new-look .no-games {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  margin: 0;
+  padding: 14px 0;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* ---------- long texts: tables and boxes ---------- */
+.new-look .numbers {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 16px;
+  text-align: center;
+}
+.new-look .numbers th,
+.new-look .numbers td {
+  height: 35px;
+  padding: 0;
+  font-weight: inherit;
+}
+.new-look .numbers tr > :first-child {
+  width: 82px;
+  text-align: left;
+}
+.new-look .numbers tr:first-child {
+  color: var(--amber);
+}
+/* the dotted line of the windows, between two rows */
+.new-look .numbers tr + tr {
+  background: radial-gradient(circle, var(--sand) 0.8px, rgba(205, 191, 152, 0) 1.15px) 50% 0/3.75px
+    2px repeat-x;
+}
+.new-look .powers {
+  position: relative;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 15px 18px 17px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+/* the powers of other games: a dotted box, as inside a text field */
+.new-look .powers:not(.panel) {
+  border-radius: 3px;
+  background: var(--field);
+}
+.new-look .powers:not(.panel)::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1.5px dotted rgba(205, 191, 152, 0.45);
+  border-radius: 2px;
+  pointer-events: none;
+}
+.new-look .powers > h4 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+  margin: 0 0 5px;
+  color: var(--amber);
+  font: var(--weight) 17px/1.3 var(--text-font);
+}
+.new-look .powers > ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ---------- windows ---------- */
+/* a warning or a question can have an icon before its title */
+.new-look .window > h2 > .i {
+  margin-right: 10px;
+  color: var(--amber);
+  vertical-align: -0.1em;
+}
+/* a page of its own rather than a window: its button to go back, on the other corner */
+.new-look .window > .back {
+  position: absolute;
+  left: -9px;
+  top: -12px;
+}
+.new-look .window.page {
+  padding: 23px 17px 24px;
+  animation: none;
+}
+.new-look .window.page > h2 {
+  font-size: min(34px, 9.2vw);
+}
+.new-look .window > p,
+.new-look .status {
+  text-wrap: balance;
+}
+/* the home menu: seven lines and two dotted lines have to fit above Safari's bar */
+.new-look .menu {
+  display: grid;
+  gap: 11px;
+  margin: 16px -8px 0;
+}
+.new-look .menu > .dots {
+  margin: 4px 8px 1px;
+}
+/* My account: what the app knows of the player, then what they can change */
+.new-look .account {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 0;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.new-look .account :is(dt, dd) {
+  display: inline;
+  margin: 0;
+}
+.new-look .account dt {
+  color: var(--mute);
+}
+.new-look .window > .account-news {
+  margin: 10px 0 0;
+  text-align: center;
+}
+.new-look .window > .account-news:not(.error) {
+  color: var(--amber);
+}
+.new-look .window > .account-news:empty {
+  margin: 0;
+}
+.new-look .account-buttons {
+  display: grid;
+  gap: 14px;
+  margin-top: 18px;
+}
+.new-look .account-buttons > .btn {
+  min-height: 54px;
+  padding-block: 8px;
+  font-size: 25px;
+}
+
+/* ---------- players ---------- */
+/* you, among the others */
+.new-look .name.me {
+  padding: 0 6px;
+  border-radius: 4px;
+  background: #e4d5ae;
+  color: #1b1b18;
+  text-shadow: none;
+}
+/* executed: the hand-drawn cross, over a seal or your own card */
+.new-look .coin.executed::before,
+.new-look .coin.executed > img:not(.cross) {
+  filter: grayscale(1) brightness(0.7);
+}
+.new-look .coin.executed ~ .name:not(.me) {
+  color: var(--mute);
+}
+.new-look .coin > img.cross {
+  left: 8%;
+  top: -4%;
+  width: 84%;
+  height: 108%;
+  border-radius: 0;
+  object-fit: contain;
+  filter: drop-shadow(0 1.5px 1px rgba(0, 0, 0, 0.55));
+}
+.new-look .card > img.cross {
+  z-index: 1;
+  left: 4%;
+  top: 14%;
+  width: 92%;
+  height: 80%;
+  border-radius: 0;
+  object-fit: contain;
+  filter: drop-shadow(0 1.5px 1px rgba(0, 0, 0, 0.55));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .new-look .message,
+  .new-look .countdown > span {
+    animation: none;
+  }
+}

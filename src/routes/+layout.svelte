@@ -21,7 +21,13 @@
   import { isVerifyingEmail, readPasswordResetEmail } from "$lib/local_session"
   import { cleanNickname, isComposing, nicknameLength } from "$lib/nickname"
   import { trackPresence } from "$lib/presence"
-  import { canAskForNickname, isGameRoute, needsVerifiedEmail, routeForPhase } from "$lib/routing"
+  import {
+    canAskForNickname,
+    isGameRoute,
+    isStandalonePage,
+    needsVerifiedEmail,
+    routeForPhase,
+  } from "$lib/routing"
   import { createTransitionDriver, type TransitionDriver } from "$lib/transition_driver"
 
   export let data: LayoutData
@@ -85,12 +91,16 @@
     }
   }
 
-  // Firebase was started by the layout's load (see +layout.ts)
-  if (browser) {
+  // Firebase was started by the layout's load (see +layout.ts), except on a page without a server.
+  // No link leads to or from such a page, so this can't change later.
+  const hasServer: boolean = !isStandalonePage($page.route.id)
+  if (browser && hasServer) {
     trackServerClock(rtdb)
   }
 
-  const stopListeningForAuth: () => void = listenForAuthChanges()
+  const stopListeningForAuth: (() => void) | undefined = hasServer
+    ? listenForAuthChanges()
+    : undefined
 
   // One store for the whole app, following the current game: pages read it from the context
   const gameCode: Writable<string | undefined> = writable(undefined)
@@ -146,7 +156,7 @@
   }
 
   onDestroy(() => {
-    stopListeningForAuth()
+    stopListeningForAuth?.()
     stopPresence?.()
     transitionDriver.stop()
   })

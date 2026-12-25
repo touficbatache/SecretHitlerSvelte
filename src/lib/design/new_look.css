@@ -1,0 +1,10 @@
+/* Everything the new look needs. Import this one file, and put the class new-look around the page. */
+@import "./base.css";
+@import "./frames.css";
+@import "./controls.css";
+@import "./cards.css";
+@import "./boards.css";
+@import "./backgrounds.css";
+@import "./panels.css";
+@import "./picking.css";
+@import "./endings.css";

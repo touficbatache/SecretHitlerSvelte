@@ -1,0 +1,647 @@
+<script lang="ts">
+  import { onDestroy } from "svelte"
+
+  import AccountWindow from "$lib/design/AccountWindow.svelte"
+  import Countdown from "$lib/design/Countdown.svelte"
+  import Group from "$lib/design/gallery/Group.svelte"
+  import Tile from "$lib/design/gallery/Tile.svelte"
+  import Variant from "$lib/design/gallery/Variant.svelte"
+  import GameCode from "$lib/design/GameCode.svelte"
+  import GameRow from "$lib/design/GameRow.svelte"
+  import HomeMenu from "$lib/design/HomeMenu.svelte"
+  import Icon from "$lib/design/Icon.svelte"
+  import MenuRow from "$lib/design/MenuRow.svelte"
+  import Message from "$lib/design/Message.svelte"
+  import PickBar from "$lib/design/PickBar.svelte"
+  import type { Candidate } from "$lib/design/picking"
+  import Seat from "$lib/design/Seat.svelte"
+  import TeamRow from "$lib/design/TeamRow.svelte"
+  import Window from "$lib/design/Window.svelte"
+
+  // A closed window comes straight back: there is nothing behind it to go to on this page
+  let round: number = 0
+
+  // The countdowns of the page go 3, 2, 1, and start again
+  let seconds: number = 3
+  const ticker: ReturnType<typeof setInterval> = setInterval(() => {
+    seconds = seconds === 1 ? 3 : seconds - 1
+  }, 1000)
+  onDestroy(() => clearInterval(ticker))
+
+  const EMAIL: string = "player@example.com"
+  const PHONE: string = "+12025550143"
+
+  const FIVE: Candidate[] = [
+    { id: "phishman", name: "phishman", obstacle: "Last term" },
+    { id: "sambankman", name: "sambankman" },
+    { id: "seif", name: "seif" },
+    { id: "loyloiloy", name: "loyloiloy", obstacle: "Last term" },
+    { id: "olivier", name: "olivier" },
+  ]
+  const NINE: Candidate[] = [
+    { id: "phishman", name: "phishman" },
+    { id: "sambankman", name: "sambankman", character: "fascist_snake" },
+    { id: "seif", name: "seif", character: "hitler" },
+    { id: "loyloiloy", name: "loyloiloy" },
+    { id: "olivier", name: "olivier" },
+    { id: "vivi", name: "vivi" },
+    { id: "saba", name: "saba", isReconnecting: true },
+    { id: "dali", name: "dali", obstacle: "Executed" },
+    { id: "rim", name: "rim" },
+  ]
+
+  /** What the others see meanwhile: you are among them. */
+  const WAITING: Candidate[] = [
+    { id: "phishman", name: "phishman", obstacle: "Last term" },
+    { id: "rim", name: "rim", character: "liberal_6", isSelf: true },
+    { id: "seif", name: "seif" },
+    { id: "loyloiloy", name: "loyloiloy", obstacle: "Last term" },
+    { id: "olivier", name: "olivier" },
+  ]
+
+  /** For what depends neither on the last term nor on an execution. */
+  const FREE: Candidate[] = NINE.map(({ id, name }) => ({ id, name }))
+
+  // The same numbers as in How to play (Rules.svelte)
+  const TEAMS: { name: string; counts: number[] }[] = [
+    { name: "Players", counts: [5, 6, 7, 8, 9, 10] },
+    { name: "Liberals", counts: [3, 4, 4, 5, 5, 6] },
+    { name: "Fascists", counts: [1, 1, 2, 2, 3, 3] },
+  ]
+  const POWERS: { players: string; steps: string[] }[] = [
+    { players: "5 or 6 players", steps: ["3rd: Policy peek", "4th and 5th: Execution"] },
+    {
+      players: "7 or 8 players",
+      steps: ["2nd: Investigation", "3rd: Special election", "4th and 5th: Execution"],
+    },
+    {
+      players: "9 or 10 players",
+      steps: ["1st and 2nd: Investigation", "3rd: Special election", "4th and 5th: Execution"],
+    },
+  ]
+</script>
+
+<Group name="Panels and labels">
+  <Tile id="window" isWide on="quilt">
+    <Variant name={["title, dotted line and close button", "phone width"]}>
+      <div class="w330">
+        {#key round}
+          <Window on:close={() => round++} title="Join game">
+            <div class="stack lower">
+              <MenuRow icon="list">Public games</MenuRow>
+              <button class="btn"><span class="e">Join</span></button>
+            </div>
+          </Window>
+        {/key}
+      </div>
+    </Variant>
+    <Variant name="question or message with one or two buttons">
+      <div class="w330">
+        <Window canClose={false} icon="warning" title="Leave for now?">
+          <p>The game will wait for you. Rejoin from Game history.</p>
+          <div class="pair">
+            <button class="btn small dark"><span class="e">Cancel</span></button>
+            <button class="btn small"><span class="e">Leave for now</span></button>
+          </div>
+        </Window>
+      </div>
+    </Variant>
+    <Variant name="no close button (nickname)">
+      <div class="w330">
+        <Window canClose={false} title="Your teammates still can't recognize you!">
+          <p>Choose a nickname 😎</p>
+          <div class="field">
+            <input aria-label="Your nickname" placeholder="Your nickname" type="text" />
+          </div>
+          <p class="muted hint">2 to 10 letters or digits</p>
+          <button class="btn"><span class="e">Save</span></button>
+        </Window>
+      </div>
+    </Variant>
+    <Variant name="full page, with a back button where there is one">
+      <div class="quilt phone-screen">
+        <Window isPage title="Game history">
+          <ul class="games">
+            <GameRow
+              action="Rejoin"
+              code="443135"
+              facts={["6 players", "Dec 2026"]}
+              isPublic
+              phase="election"
+              result="ongoing"
+            />
+            <GameRow code="902417" facts={["8 players", "Nov 2026"]} result="fascist win" />
+          </ul>
+        </Window>
+      </div>
+    </Variant>
+    <Variant name={["scrolling long text", "desktop width"]}>
+      <div class="w560">
+        <Window title="How to play">
+          <!-- svelte-ignore a11y-no-noninteractive-tabindex -->
+          <div
+            aria-label="Example of a long text"
+            class="reading scroll"
+            role="region"
+            tabindex="0"
+          >
+            <p>
+              Everyone gets a secret role. The liberals are the majority, but don't know who is who.
+              The fascists know each other, and try to put Hitler in power without being found out.
+            </p>
+            <h3>How to win</h3>
+            <p>Liberals win when 5 liberal policies are enacted, or when Hitler is executed.</p>
+            <p>
+              Fascists win when 6 fascist policies are enacted, or when Hitler is elected Chancellor
+              once 3 fascist policies are enacted.
+            </p>
+            <h3>Election tracker</h3>
+            <p>
+              Each government that is voted down moves the tracker one step. At 3, the policy at the
+              top of the pile is enacted. If it has a power, nobody gets it, and the term limits are
+              lifted for the next election. The tracker goes back to 0 whenever a policy is enacted.
+            </p>
+          </div>
+        </Window>
+      </div>
+    </Variant>
+  </Tile>
+
+  <Tile id="home-menu" isWide on="quilt">
+    <Variant name={["all its lines", "streamer mode on"]}>
+      <div class="w330">
+        {#key round}<HomeMenu isStreamer on:close={() => round++} />{/key}
+      </div>
+    </Variant>
+    <Variant name="without Install app, which only shows where it works">
+      <div class="w330">
+        {#key round}<HomeMenu canInstall={false} on:close={() => round++} />{/key}
+      </div>
+    </Variant>
+  </Tile>
+
+  <Tile id="account-window" isWide on="quilt">
+    <Variant name="phone number, Google not added">
+      <div class="w330"><AccountWindow email={EMAIL} phone={PHONE} /></div>
+    </Variant>
+    <Variant name={["with a password", "Google added"]}>
+      <div class="w330">
+        <AccountWindow email={EMAIL} google={EMAIL} hasPassword notice="Google added." />
+      </div>
+    </Variant>
+    <Variant name={["everything at once", "error"]}>
+      <div class="w330">
+        <AccountWindow
+          email={EMAIL}
+          error="Couldn't connect. Check your connection."
+          hasPassword
+          phone={PHONE}
+        />
+      </div>
+    </Variant>
+    <Variant name="busy">
+      <div class="w330">
+        <AccountWindow doing="addGoogle" email={EMAIL} hasPassword phone={PHONE} />
+      </div>
+    </Variant>
+  </Tile>
+
+  <Tile id="side-panel" isWide on="quilt">
+    <Variant name="dark: the players and what happens now">
+      <div class="panel side">
+        <div class="seats">
+          <Seat name="phishman" plate="President" />
+          <Seat name="seif" plate="Chancellor" />
+          <Seat name="vivi" />
+          <Seat name="olivier" />
+        </div>
+        <hr class="dots" />
+        <p class="status e ts"><b>The President</b> is choosing their Chancellor</p>
+      </div>
+    </Variant>
+    <Variant name="blue (liberal)"><div class="blue panel side" /></Variant>
+    <Variant name="red (fascist and Hitler)"><div class="panel red side" /></Variant>
+  </Tile>
+
+  <Tile id="pick-bar" isWide on="quilt">
+    <Variant name="nobody is picked yet">
+      <div class="phone-width">
+        <PickBar players={FIVE} reason="nomination" team="liberal" />
+      </div>
+    </Variant>
+    <Variant name={["6 to 9 other players: two rows", "teammates a fascist knows"]}>
+      <div class="phone-width">
+        <PickBar picked="vivi" players={NINE} reason="execution" team="fascist" />
+      </div>
+    </Variant>
+    <Variant name="somebody else picks">
+      <div class="phone-width">
+        <PickBar players={WAITING} president="georges" reason="nomination" team="liberal" />
+      </div>
+    </Variant>
+    <Variant name="watching a game: no team colour">
+      <div class="phone-width">
+        <PickBar players={FREE} president="georges" reason="specialElection" />
+      </div>
+    </Variant>
+    <Variant name="move being sent">
+      <div class="phone-width">
+        <PickBar isSending picked="seif" players={FIVE} reason="nomination" team="liberal" />
+      </div>
+    </Variant>
+    <Variant name="move failed">
+      <div class="phone-width">
+        <PickBar
+          error="Your login has expired. Try again, or reload the page."
+          picked="seif"
+          players={FREE}
+          reason="investigation"
+          team="liberal"
+        />
+      </div>
+    </Variant>
+    <Variant name="above Safari's bar on an iPhone">
+      <div class="phone-width in-safari">
+        <PickBar players={FREE} reason="specialElection" team="liberal" />
+      </div>
+    </Variant>
+  </Tile>
+
+  <Tile id="bottom-bar" isWide on="quilt">
+    <Variant isWide name={["dark, tall (home)", "desktop"]}>
+      <div class="strip dotted" style="height: 150px" />
+    </Variant>
+    <Variant name={["blue (liberal)", "phone, full width"]}>
+      <div class="strip blue phone" />
+    </Variant>
+    <Variant name="red (fascist and Hitler)"><div class="strip red phone" /></Variant>
+    <Variant name="dark, low (watching a game)">
+      <div class="strip dotted phone low-bar" style="height: 84px">
+        <span class="waiting"><Icon name="watch" size={21} />Watching</span>
+      </div>
+    </Variant>
+  </Tile>
+
+  <Tile id="team-ornaments">
+    <Variant name="blue column"><span class="column" style="height: 240px" /></Variant>
+    <Variant name="red sword"><span class="sword" style="height: 240px" /></Variant>
+    <Variant name="large (end screens)">
+      <span class="pair"
+        ><span class="column" style="height: 200px" /><span
+          class="sword"
+          style="height: 200px"
+        /></span
+      >
+    </Variant>
+    <Variant name="small (bottom bar)">
+      <span class="pair small-ornaments">
+        <span class="column" style="--q: 0.43px; height: 110px" />
+        <span class="sword" style="--q: 0.38px; height: 110px" />
+      </span>
+    </Variant>
+  </Tile>
+
+  <Tile id="status-line" on="quilt">
+    <Variant isWide name="gold and cream heading">
+      <p class="status e ts"><b>The President</b> is choosing their Chancellor</p>
+    </Variant>
+    <Variant isWide name="with a smaller second line">
+      <p class="status e ts">
+        <b>Choose 1 policy</b> to discard
+        <small>The remaining 2 will go to your Chancellor</small>
+      </p>
+    </Variant>
+    <Variant isWide name="with a note underneath">
+      <p class="status e ts">
+        <b>The Chancellor</b> is discarding 1 policy
+        <small class="note">
+          The President refused the Chancellor's veto request, they're now forced to enact a policy
+        </small>
+      </p>
+    </Variant>
+    <Variant isWide name="your turn">
+      <p class="status e ts"><b>Your turn:</b> choose your Chancellor</p>
+    </Variant>
+    <Variant isWide name="someone is reconnecting">
+      <p class="status e ts">
+        <Icon name="spinner" size={22} /> Waiting for <b>phishman</b> to reconnect…
+      </p>
+    </Variant>
+    <Variant isWide name="result of a vote, with a tick or a cross">
+      <p class="status e ts">The Government has succeeded <Icon name="check" size={22} /></p>
+      <p class="status e ts">The Government has failed <Icon name="close" size={22} /></p>
+    </Variant>
+  </Tile>
+
+  <Tile id="message-strip" isWide on="quilt">
+    <Variant name="liberal policy enacted">
+      <Message policy="liberal">A liberal policy was enacted</Message>
+    </Variant>
+    <Variant name="fascist policy enacted">
+      <Message policy="fascist">After 3 failed governments, a fascist policy was enacted</Message>
+    </Variant>
+    <Variant name={["neutral news (veto accepted)", "with countdown"]}>
+      <Message {seconds}>The President accepted the veto, no policy was enacted</Message>
+    </Variant>
+    <Variant name="move being sent">
+      <Message icon="spinner">Sending your move…</Message>
+    </Variant>
+    <Variant name="move failed, with Try again and close">
+      <Message closeLabel="Dismiss" icon="warning" isAlert>
+        Couldn't reach the game. Check your connection.
+        <button class="btn small" slot="action"><span class="e">Try again</span></button>
+      </Message>
+    </Variant>
+    <Variant name="install tip">
+      <Message closeLabel="Hide this tip">
+        Tap Share, then “Add to Home Screen”, to play it like an app.
+      </Message>
+    </Variant>
+    <Variant name="The game is over (button)">
+      <Message button icon="reopen">The game is over</Message>
+    </Variant>
+  </Tile>
+
+  <Tile id="hitler-alert" on="quilt">
+    <Variant isWide name="shown from 3 fascist policies">
+      <p class="alert"><span>Fascists win if Hitler is elected Chancellor</span></p>
+    </Variant>
+  </Tile>
+
+  <Tile id="tag">
+    <Variant name="blue (3 to 6 liberals; liberal win)">
+      <span class="pair">
+        <span class="tag blue">4 liberals</span><span class="tag big blue">liberal win</span>
+      </span>
+    </Variant>
+    <Variant name="red (2 to 4 fascists; fascist win)">
+      <span class="pair">
+        <span class="tag red">2 fascists</span><span class="tag big red">fascist win</span>
+      </span>
+    </Variant>
+    <Variant name="green (ongoing)"><span class="tag big green">ongoing</span></Variant>
+    <Variant name="dark (not started)"><span class="tag big dark">not started</span></Variant>
+  </Tile>
+
+  <Tile id="team-row" isWide>
+    <Variant name="liberal, 3 to 6 players">
+      <div class="w330 stack">
+        <TeamRow characters={["liberal_1", "liberal_2", "liberal_3"]} count={3} team="liberal" />
+        <TeamRow
+          characters={[
+            "liberal_1",
+            "liberal_2",
+            "liberal_3",
+            "liberal_4",
+            "liberal_5",
+            "liberal_6",
+          ]}
+          count={6}
+          team="liberal"
+        />
+      </div>
+    </Variant>
+    <Variant name={["fascist, 2 to 4 players", "portraits in play"]}>
+      <div class="w330 stack">
+        <TeamRow characters={["hitler", "fascist_frog"]} count={2} team="fascist" />
+        <TeamRow
+          characters={["hitler", "fascist_frog", "fascist_lizard", "fascist_snake"]}
+          count={4}
+          team="fascist"
+        />
+      </div>
+    </Variant>
+    <Variant name="unknown heads (avatars hidden)">
+      <div class="w330 stack">
+        <TeamRow count={4} team="liberal" />
+        <TeamRow count={2} team="fascist" />
+      </div>
+    </Variant>
+  </Tile>
+
+  <Tile id="code-tiles">
+    <Variant isWide name="large cream tiles">
+      <GameCode code="443135" isLarge />
+    </Variant>
+    <Variant name="small, in a list"><GameCode code="443135" /></Variant>
+    <Variant isWide name="hidden digits (streamer mode, games to join)">
+      <GameCode code="443135" isHidden isLarge />
+      <span class="pair"><GameCode code="443135" isHidden /></span>
+    </Variant>
+  </Tile>
+
+  <Tile id="game-row" isWide>
+    <Variant name={["list heading with number and refresh", "to join"]}>
+      <div class="w330 stack">
+        <h4 class="list-head">
+          <Icon name="play" />Join & play (2)
+          <button aria-label="Refresh" class="stamp small"><Icon name="refresh" size={19} /></button
+          >
+        </h4>
+        <ul class="games">
+          <GameRow action="Join" code="443135" facts={["5 players", "3m ago"]} isCodeHidden />
+          <GameRow action="Join" code="281906" facts={["1 player", "12m ago"]} isCodeHidden />
+        </ul>
+      </div>
+    </Variant>
+    <Variant name="to watch">
+      <div class="w330 stack">
+        <h4 class="list-head">
+          <Icon name="watch" />Watch (1)
+          <button aria-label="Refresh" class="stamp small"><Icon name="refresh" size={19} /></button
+          >
+        </h4>
+        <ul class="games">
+          <GameRow action="Watch" code="751062" facts={["8 players", "26m ago"]} />
+        </ul>
+      </div>
+    </Variant>
+    <Variant name="past game with result">
+      <ul class="games w330">
+        <GameRow code="902417" facts={["8 players", "Nov 2026"]} result="fascist win" />
+        <GameRow code="118350" facts={["5 players", "Nov 2026"]} result="liberal win" />
+      </ul>
+    </Variant>
+    <Variant name="past game to rejoin">
+      <ul class="games w330">
+        <GameRow
+          action="Rejoin"
+          code="443135"
+          facts={["6 players", "Dec 2026"]}
+          isPublic
+          phase="presidential power"
+          result="ongoing"
+        />
+        <GameRow
+          action="Rejoin"
+          code="660218"
+          facts={["1 player", "Dec 2026"]}
+          result="not started"
+        >
+          <button aria-label="Copy the code" class="stamp small"
+            ><Icon name="copy" size={19} /></button
+          >
+        </GameRow>
+      </ul>
+    </Variant>
+    <Variant name="empty or could not load">
+      <div class="w330">
+        <div class="no-games">
+          No one's playing right now, but you can:
+          <button class="btn small"><span class="e">Create a game</span></button>
+        </div>
+        <div class="no-games">
+          Couldn't load the public games, but you can:
+          <button class="btn small"><span class="e">Create a game</span></button>
+        </div>
+      </div>
+    </Variant>
+  </Tile>
+
+  <Tile id="rules-table" isWide>
+    <Variant name="team sizes table">
+      <div class="w330">
+        <table class="numbers">
+          {#each TEAMS as { name, counts }}
+            <tr>
+              <th scope="row">{name}</th>
+              {#each counts as count}<td>{count}</td>{/each}
+            </tr>
+          {/each}
+          <tr>
+            <th scope="row">Hitler</th>
+            <td colspan="6">1 in every game</td>
+          </tr>
+        </table>
+      </div>
+    </Variant>
+    {#each POWERS as { players, steps }, index}
+      <Variant name={index === 1 ? "powers box of this game, highlighted" : "powers box"}>
+        <div class="powers w250" class:panel={index === 1} class:red={index === 1}>
+          <h4>
+            {players}
+            {#if index === 1}<span class="tag gold">This game</span>{/if}
+          </h4>
+          <ul>
+            {#each steps as step}<li>{step}</li>{/each}
+          </ul>
+        </div>
+      </Variant>
+    {/each}
+  </Tile>
+
+  <Tile id="countdown" on="quilt">
+    <Variant name="small, next to a message">
+      <Message policy="liberal" {seconds}>A liberal policy was enacted</Message>
+    </Variant>
+    <Variant name="large (intro)"><Countdown isLarge {seconds} /></Variant>
+  </Tile>
+</Group>
+
+<style>
+  .w330 {
+    width: 330px;
+    max-width: 100%;
+  }
+
+  .w560 {
+    width: 560px;
+    max-width: 100%;
+  }
+
+  .w330 p:not(.status) {
+    margin: 16px 0;
+    text-align: center;
+  }
+
+  .stack {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 11px;
+  }
+
+  .lower {
+    margin-top: 18px;
+  }
+
+  .pair {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 14px;
+  }
+
+  .w330 .hint {
+    margin: 9px 0 14px;
+    font-size: 14px;
+  }
+
+  .w250 {
+    width: 250px;
+    max-width: 100%;
+  }
+
+  .phone-screen {
+    width: 340px;
+    max-width: 100%;
+    padding: 26px 13px 34px;
+  }
+
+  /* as wide as the phone itself allows */
+  @media (max-width: 480px) {
+    .phone-screen {
+      max-width: calc(100% + 20px);
+      padding-inline: 9px;
+    }
+  }
+
+  .phone-screen .games {
+    margin-top: 18px;
+  }
+
+  .scroll {
+    max-height: 240px;
+    margin: 14px -8px 0;
+    padding: 0 8px;
+    overflow-y: auto;
+  }
+
+  .phone {
+    width: 330px;
+    max-width: 100%;
+    height: 130px;
+  }
+
+  /* a phone as wide as its tile allows; --screen-h is the height of its screen */
+  .phone-width {
+    --screen-w: min(100vw - 66px, 390px);
+    --screen-h: 797px;
+    width: var(--screen-w);
+  }
+
+  .in-safari {
+    --screen-h: 661px;
+  }
+
+  .side {
+    width: 420px;
+    max-width: 100%;
+    min-height: 200px;
+  }
+
+  .seats {
+    display: flex;
+    justify-content: space-between;
+    padding: 0 4px 16px;
+  }
+
+  .side .status {
+    margin-top: 16px;
+  }
+
+  .low-bar {
+    display: grid;
+    place-content: center;
+  }
+</style>

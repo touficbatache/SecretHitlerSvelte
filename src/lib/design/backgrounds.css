@@ -1,0 +1,153 @@
+/* What lies behind the pieces: the dark quilt, the veil, and the rays of the end screens. */
+
+/* The light needs room: the quilt is meant for a whole page */
+.new-look .quilt {
+  background: radial-gradient(
+        ellipse 330px 420px at 50% 36%,
+        rgba(255, 214, 160, 0.17),
+        rgba(255, 214, 160, 0)
+      )
+      center top/100% 844px no-repeat,
+    var(--page) url(art/frames/quilt.svg) center top/135px 135px;
+}
+
+/* Behind a window. Lighter behind the cards you draw: the table stays readable */
+.new-look .veil {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.68);
+}
+.new-look .veil.light {
+  background: rgba(0, 0, 0, 0.42);
+}
+
+/* Rays, then the stamped frame, halftone dots inside it, and light and grain over everything.
+   They start from --x and --y, from 0 to 1 across the screen. --q is one pixel of the 390 px mockup. */
+.new-look .rays {
+  --x: 0.5;
+  --y: 0.24;
+  --q: 1px;
+  /* the frame is never thinner than on the phone of the mockup */
+  --z: max(1px, var(--q));
+  /* how wide the dots spread */
+  --spread: calc(464 * var(--q));
+  position: relative;
+  z-index: 0;
+  isolation: isolate;
+  overflow: hidden;
+  border: 0 solid transparent;
+  /* the band and the line under the frame hide the hairlines between its parts */
+  border-image: var(--rim) 108 / calc(27 * var(--z)) / calc(2 * var(--z)) round;
+  box-shadow: inset 0 0 0 calc(14.7 * var(--z)) var(--band),
+    inset 0 0 0 calc(17.4 * var(--z)) var(--line);
+  background: repeating-conic-gradient(
+    from 90deg at calc(var(--x) * 100%) calc(var(--y) * 100%),
+    var(--ray) 0 8.12deg,
+    var(--deep) 8.24deg 16.3deg,
+    var(--ray) 16.3636deg
+  );
+}
+/* on a computer the picture stands on the left, with the players on its right */
+.new-look .rays.wide {
+  --x: 0.275;
+  --y: 0.43;
+  --spread: calc(780 * var(--q));
+}
+.new-look .rays::before {
+  content: "";
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  clip-path: inset(calc(17.4 * var(--z)));
+  background: var(--dot);
+  mask: url(art/end/dots.svg) calc(var(--x) * 100% + (var(--x) - 0.5) * var(--spread))
+    calc(var(--y) * 100% + (var(--y) - 0.5) * var(--spread)) / var(--spread) var(--spread) no-repeat;
+}
+.new-look .rays::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 1px 1px 0 0.3px rgba(255, 255, 255, 0.28);
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.06)),
+    linear-gradient(rgba(0, 0, 0, 0) 8%, rgba(0, 0, 0, 0.065) 60%), var(--grain);
+}
+.new-look .rays.blue {
+  --deep: var(--blue-in);
+  --ray: #0c6b8c;
+  --dot: #44aac3;
+  --band: var(--blue-face);
+  --line: #44aac3;
+  --rim: url(art/end/frame-lib.svg);
+}
+.new-look .rays.red {
+  --deep: var(--red-in);
+  --ray: #b51611;
+  --dot: #d43829;
+  --band: var(--red-face);
+  --line: #ffffbe;
+  --rim: url(art/end/frame-fas.svg);
+}
+
+/* Column (liberals) and sword (fascists). They keep their two ends and stretch in between: give them
+   a height, and --q for their width */
+.new-look .column,
+.new-look .sword {
+  --q: 1px;
+  display: block;
+  flex: none;
+  border: 0 solid transparent;
+}
+.new-look .column {
+  width: calc(34.4 * var(--q));
+  border-image: url(art/end/column.svg) 180 0 236 0 fill / calc(44.2 * var(--q)) 0
+    calc(58 * var(--q)) / 0 stretch;
+}
+.new-look .sword {
+  width: calc(40.5 * var(--q));
+  border-image: url(art/end/sword.svg) 240 0 108 0 fill / calc(63.9 * var(--q)) 0
+    calc(28.8 * var(--q)) / 0 stretch;
+}
+
+/* The winners' pictures: --w is the width of the frame */
+.new-look .win-dove,
+.new-look .win-reptile {
+  position: relative;
+  display: block;
+  width: var(--w);
+  filter: drop-shadow(0 1.5px 1.3px rgba(0, 0, 0, 0.5)) drop-shadow(0 5px 5px rgba(0, 0, 0, 0.4));
+}
+.new-look .win-dove {
+  --w: 222px;
+  aspect-ratio: 222/228;
+  background: url(art/medal-dove.svg) 0 0/100% 100% no-repeat;
+}
+.new-look .win-reptile {
+  --w: 176px;
+  aspect-ratio: 176/230.7;
+  background: url(art/frame-reptile.svg) 0 0/100% 100% no-repeat;
+}
+.new-look .win-reptile::before {
+  content: "";
+  position: absolute;
+  left: 7.45%;
+  top: 5.7%;
+  width: 85.1%;
+  height: 85.7%;
+  background: url(art/reptile.webp) center/cover;
+}
+/* paper grain, cut to the outline of the medal or of the frame */
+.new-look .win-dove::after,
+.new-look .win-reptile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--grain);
+  mask: url(art/medal-dove.svg) 0 0/100% 100% no-repeat;
+}
+.new-look .win-reptile::after {
+  inset: 0.8% 0.8% 3.6%;
+  mask: none;
+}

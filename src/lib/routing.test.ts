@@ -1,6 +1,12 @@
 import { expect, test } from "@playwright/test"
 
-import { canAskForNickname, isGameRoute, needsVerifiedEmail, routeForPhase } from "$lib/routing"
+import {
+  canAskForNickname,
+  isGameRoute,
+  isStandalonePage,
+  needsVerifiedEmail,
+  routeForPhase,
+} from "$lib/routing"
 
 test.describe("routeForPhase", () => {
   test("sends players without a game home", () => {
@@ -30,6 +36,13 @@ test.describe("isGameRoute", () => {
     expect(isGameRoute("/history")).toBe(false)
     expect(isGameRoute(null)).toBe(false)
   })
+})
+
+test("only the design page does without an account and the server", () => {
+  expect(isStandalonePage("/design")).toBe(true)
+  for (const routeId of ["/", "/login", "/gameplay", "/watch/[code]", null]) {
+    expect(isStandalonePage(routeId)).toBe(false)
+  }
 })
 
 test.describe("canAskForNickname", () => {

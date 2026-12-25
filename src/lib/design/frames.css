@@ -1,0 +1,875 @@
+/* Frames and controls: buttons, menu rows, windows, banners, labels, fields, switches, seals and the
+   bottom bar. Everything sits under .new-look (see base.css).
+
+   A frame is one small SVG stretched with border-image: its corners stay whole and its teeth
+   repeat, so it fits any size. The thickness of the paper is in the SVG, soft shadows are CSS.
+   Each SVG is as large as it is drawn, in whole pixels: Safari cuts any other half a pixel off.
+
+     <button class="btn dark"><span class="e">Join game</span></button>
+
+   For a new framed piece: --fr is the picture, --cut and --wid its slices, --d its thickness, --face
+   and --in the colours of the frame and of the centre, --at how far in the centre starts, --ink the
+   text and --shade how dark the light gets towards the bottom.
+
+   .hovered, .down and .focused show a state without the mouse or the keyboard, on the design page. */
+
+/* ---------- framed pieces ---------- */
+.new-look .btn,
+.new-look .stamp,
+.new-look .row,
+.new-look .panel,
+.new-look .banner,
+.new-look .tag,
+.new-look .digit {
+  position: relative;
+  z-index: 0;
+  --cut: 24 24 32;
+  --wid: 24px 24px 32px;
+  --out: 2px 2px 10px;
+  --mid: 20px;
+  isolation: isolate;
+  box-sizing: border-box;
+  margin: 0;
+  border: 0 solid transparent;
+  /* the frame picture has a hole in the middle; colours lie under it and the centre is painted over the hole edge
+     (see ::before), so no hairline shows between two slices at 1.5x or 2.625x */
+  background: linear-gradient(var(--in), var(--in)) 50% 50% / calc(100% - var(--at))
+      calc(100% - var(--at)) no-repeat,
+    linear-gradient(var(--face), var(--face)) 50% 50% / calc(100% - 6px) calc(100% - 6px) no-repeat;
+  border-image: var(--fr) var(--cut) / var(--wid) / var(--out) round;
+  box-shadow: 0 calc(var(--d) + 5px) 8px rgba(0, 0, 0, 0.5),
+    0 calc(var(--d) + 1.5px) 2.6px rgba(0, 0, 0, 0.5);
+  color: var(--ink, var(--text));
+  font-family: var(--text-font);
+  font-weight: var(--weight);
+}
+/* light from the top left corner and paper grain, over the frame and under the text */
+.new-look .btn::before,
+.new-look .stamp::before,
+.new-look .row::before,
+.new-look .panel::before,
+.new-look .banner::before,
+.new-look .tag::before,
+.new-look .digit::before,
+.new-look .strip::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 2px;
+  pointer-events: none;
+  background: var(--spot, linear-gradient(transparent, transparent)),
+    linear-gradient(90deg, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.04)),
+    linear-gradient(rgba(0, 0, 0, 0) 22%, rgba(0, 0, 0, var(--shade, 0.16))), var(--grain),
+    linear-gradient(var(--in, transparent), var(--in, transparent)) 50% 50% /
+      calc(100% - var(--mid, 0px)) calc(100% - var(--mid, 0px)) no-repeat;
+}
+.new-look .btn,
+.new-look .stamp,
+.new-look .row,
+.new-look .toggle {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.new-look .btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 62px;
+  /* so that two lines keep away from the frame: one line never needs it */
+  padding: 12px 14px;
+  font-size: 27px;
+  text-align: center;
+  overflow-wrap: break-word;
+  --ink: var(--black);
+}
+.new-look .btn > * {
+  min-width: 0;
+}
+.new-look .btn.e,
+.new-look .banner {
+  font-family: var(--title-font);
+  line-height: 1.05;
+}
+.new-look .btn.big {
+  min-height: 68px;
+  font-size: 32px;
+}
+.new-look .btn.thin {
+  min-height: 58px;
+  font-size: 28px;
+}
+/* a little light at the top of the large cream ones */
+.new-look .btn:not(.dark, .mint, .scarlet, .small) {
+  --spot: radial-gradient(
+    ellipse 50% 90% at 50% 0,
+    rgba(255, 252, 226, 0.38),
+    rgba(255, 252, 226, 0)
+  );
+}
+/* the same frame at two thirds, for buttons inside a list or a message */
+.new-look .btn.small {
+  display: inline-flex;
+  width: auto;
+  min-height: 42px;
+  padding: 5px 16px;
+  font-size: 19px;
+  --wid: 16px 16px 21.4px;
+  --out: 1.4px 1.4px 6.7px;
+  /* the centre covers the edge of the hole in the picture */
+  --mid: 11.4px;
+}
+.new-look .btn.dark {
+  --ink: var(--text);
+  text-shadow: 0 1px 1px #000, 0 2px 6px rgba(0, 0, 0, 0.8);
+}
+/* the two lines and the diamond on each side: they shorten first when room is short */
+.new-look .lines {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: 1;
+  margin: 0 6px;
+}
+.new-look .lines::before,
+.new-look .lines::after {
+  content: "";
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 45px;
+  height: 10.4px;
+  background: var(--line, currentColor);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 45 10.4'%3E%3Cpath d='M0 2.15h34v1.3H0zM0 6.95h34v1.3H0zM41 0l4 5.2-4 5.2-4-5.2z'/%3E%3C/svg%3E")
+    100% 50%/45px 10.4px no-repeat;
+}
+.new-look .lines::after {
+  transform: scaleX(-1);
+}
+.new-look .btn.dark .lines {
+  --line: var(--sand);
+}
+.new-look .stamp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  --cut: 16 16 24;
+  --wid: 16px 16px 24px;
+  --ink: var(--cream);
+  --shade: 0.08;
+}
+.new-look .stamp.small {
+  width: 38px;
+  height: 38px;
+}
+.new-look .stamp.red,
+.new-look .stamp.blue {
+  width: 46px;
+  height: 46px;
+}
+.new-look .stamp.red {
+  --ink: var(--red-ink);
+}
+.new-look .stamp.blue {
+  --ink: var(--blue-ink);
+}
+.new-look .row {
+  display: flex;
+  align-items: center;
+  gap: min(14px, 5.4%);
+  width: 100%;
+  min-height: 66px;
+  padding: 10px min(20px, 6.6%) 10px min(22px, 7.3%);
+  font-size: 19px;
+  text-align: left;
+  --shade: 0.13;
+}
+/* a long menu, which has to fit above Safari's bar */
+.new-look .row.low {
+  gap: 10px;
+  min-height: 54px;
+  padding: 6px 13px 6px 16px;
+  font-size: 17px;
+}
+/* on a window already: no frame around the text and its switch */
+.new-look .row.plain {
+  min-height: 48px;
+  padding: 0 2px 0 4px;
+  border-image: none;
+  background: none;
+  box-shadow: none;
+}
+.new-look .row.plain::before {
+  display: none;
+}
+.new-look .row > span:first-of-type {
+  flex: 1;
+  min-width: 0;
+}
+.new-look .row > .i {
+  color: var(--amber);
+}
+.new-look .panel {
+  --shade: 0.08;
+  padding: 23px 24px;
+}
+/* nothing is drawn inside these frames, so the centre can start further out and cover the edge of the hole */
+.new-look .panel.red,
+.new-look .panel.blue {
+  --mid: 17px;
+}
+.new-look .panel > h2 {
+  margin: 0 -8px;
+  padding-bottom: 9px;
+  text-align: center;
+  font-size: 34px;
+}
+.new-look .dots {
+  height: 2px;
+  margin: 0;
+  border: 0;
+  background: radial-gradient(circle, var(--sand) 0.8px, rgba(205, 191, 152, 0) 1.15px) 50% 0/3.75px
+    2px repeat-x;
+}
+.new-look .banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 78px;
+  padding: 10px 18px;
+  text-align: center;
+  font-size: 42px;
+}
+.new-look .banner.red {
+  --ink: var(--red2);
+  --spot: radial-gradient(
+    ellipse 62% 95% at 50% 0,
+    rgba(255, 150, 100, 0.12),
+    rgba(255, 150, 100, 0)
+  );
+}
+.new-look .banner.blue {
+  --ink: var(--blue2);
+  --spot: radial-gradient(
+    ellipse 62% 95% at 50% 0,
+    rgba(150, 255, 255, 0.22),
+    rgba(150, 255, 255, 0)
+  );
+}
+.new-look .tag {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  height: 17px;
+  min-width: 64px;
+  box-sizing: border-box;
+  padding: 0 8px;
+  font-size: 9.7px;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  --cut: 8 16 16;
+  --wid: 8px 16px 16px;
+  --mid: 4px;
+  --shade: 0.08;
+}
+.new-look .tag.gold,
+.new-look .tag.silver {
+  height: 20px;
+  min-width: 64px;
+  font-size: 9.4px;
+  padding: 0 6px;
+}
+.new-look .tag.gold {
+  padding-top: 0.8px;
+  --ink: #2a1c06;
+}
+.new-look .tag.silver {
+  min-width: 66px;
+  padding: 0 5px 1.6px;
+  font-size: 8.8px;
+  letter-spacing: 0;
+  --ink: var(--black);
+}
+.new-look .tag {
+  border-image-repeat: round stretch;
+}
+.new-look .digit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 42px;
+  height: 52px;
+  font-size: 27px;
+  --ink: var(--black);
+}
+
+.new-look .btn {
+  --fr: url(art/frames/cream.svg);
+  --d: 6px;
+  --face: #fff3cf;
+  --in: #fff3cf;
+  --at: 8px;
+}
+.new-look .btn.thin {
+  --fr: url(art/frames/cream-thin.svg);
+  --d: 5px;
+}
+.new-look .btn.dark {
+  --fr: url(art/frames/dark.svg);
+  --d: 6px;
+  --face: #ddcfa5;
+  --in: var(--dark);
+  --at: 16.8px;
+}
+.new-look .row {
+  --fr: url(art/frames/row.svg);
+  --d: 5px;
+  --face: #ddcfa5;
+  --in: var(--dark);
+  --at: 16.8px;
+}
+.new-look .btn.small {
+  --d: 4px;
+  --at: 5.4px;
+}
+.new-look .btn.small.dark {
+  --at: 11.2px;
+}
+.new-look .panel.red {
+  --fr: url(art/frames/red.svg);
+  --d: 4px;
+  --face: var(--red-face);
+  --in: var(--red-in);
+  --at: 15.2px;
+}
+.new-look .panel.blue {
+  --fr: url(art/frames/blue.svg);
+  --d: 4px;
+  --face: var(--blue-face);
+  --in: var(--blue-in);
+  --at: 15.2px;
+}
+.new-look .panel.red.deep {
+  --fr: url(art/frames/red-deep.svg);
+  --d: 4px;
+  --face: var(--red-face);
+  --in: var(--red-deep);
+  --at: 15.2px;
+}
+.new-look .panel.blue.deep {
+  --fr: url(art/frames/blue-deep.svg);
+  --d: 4px;
+  --face: var(--blue-face);
+  --in: var(--blue-deep);
+  --at: 15.2px;
+}
+.new-look .panel {
+  --fr: url(art/frames/panel.svg);
+  --d: 7px;
+  --face: #ddcfa5;
+  --in: var(--dark);
+  --at: 19.2px;
+  --mid: 32px;
+}
+.new-look .banner.red {
+  --fr: url(art/frames/red-banner.svg);
+  --d: 7px;
+  --face: var(--red-face);
+  --in: var(--red-face);
+  --at: 8px;
+}
+.new-look .banner.blue {
+  --fr: url(art/frames/blue-banner.svg);
+  --d: 7px;
+  --face: var(--blue-face);
+  --in: var(--blue-face);
+  --at: 8px;
+}
+.new-look .stamp {
+  --fr: url(art/frames/black.svg);
+  --d: 4px;
+  --face: #35362f;
+  --in: #141413;
+  --at: 16px;
+}
+.new-look .stamp.red {
+  --fr: url(art/frames/red-icon.svg);
+  --d: 4px;
+  --face: var(--red-face);
+  --in: var(--red-in);
+  --at: 14px;
+}
+.new-look .stamp.blue {
+  --fr: url(art/frames/blue-icon.svg);
+  --d: 4px;
+  --face: var(--blue-face);
+  --in: var(--blue-in);
+  --at: 14px;
+}
+.new-look .digit {
+  --fr: url(art/frames/digit.svg);
+  --cut: 8 8 16;
+  --wid: 8px 8px 16px;
+  --d: 4px;
+  --face: #fff3cf;
+  --in: #fff3cf;
+  --at: 8px;
+  --mid: 5.2px;
+}
+.new-look .tag.red {
+  --fr: url(art/frames/red-tag.svg);
+  --d: 1.5px;
+  --face: var(--red-face);
+  --in: var(--red-in);
+  --at: 4.8px;
+}
+.new-look .tag.blue {
+  --fr: url(art/frames/blue-tag.svg);
+  --d: 1.5px;
+  --face: var(--blue-face);
+  --in: var(--blue-in);
+  --at: 4.8px;
+}
+.new-look .tag.gold {
+  --fr: url(art/frames/gold-tag.svg);
+  --d: 2.5px;
+  --face: #f7d68b;
+  --in: #f7d68b;
+  --at: 8px;
+}
+.new-look .tag.silver {
+  --fr: url(art/frames/silver-tag.svg);
+  --d: 2.5px;
+  --face: #f0eada;
+  --in: #f0eada;
+  --at: 8px;
+}
+
+/* ---------- drawn with CSS only ---------- */
+/* thickness of flat pieces: paper lines of half a pixel */
+.new-look .tag.grey,
+.new-look .toggle {
+  --e1: var(--edge);
+  --e2: #171919;
+}
+.new-look .tag.grey {
+  border-image: none;
+  border-radius: 3px;
+  background: var(--plate);
+  --in: transparent;
+  height: 19px;
+  min-width: 56px;
+  font-size: 9.2px;
+  padding: 0 7px;
+  --d: 2.5px;
+  --ink: var(--cream);
+  box-shadow: inset 0 0.7px 0 #6d6a60, 0 1.5px 0 #101110, 0 2px 0 #141514, 0 3px 0 #101110,
+    0 8px 8px rgba(0, 0, 0, 0.5), 0 4.5px 2.6px rgba(0, 0, 0, 0.5);
+}
+.new-look .tag.grey::after {
+  content: "";
+  position: absolute;
+  inset: 2.4px;
+  border: 0.5px solid #a19c8c;
+  border-radius: 2px;
+}
+.new-look .strip::after {
+  --in: transparent;
+}
+.new-look .field {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 60px;
+  background: var(--field);
+  border-radius: 3px;
+  color: var(--text);
+  font-family: var(--text-font);
+  box-shadow: inset 0 5px 9px rgba(0, 0, 0, 0.95), inset 0 0 0 1.5px #050505,
+    0 1.5px 0 rgba(255, 238, 200, 0.3);
+}
+.new-look .field::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1.5px dotted rgba(205, 191, 152, 0.3);
+  border-radius: 2px;
+  pointer-events: none;
+}
+.new-look .field input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 2px 20px 0;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: none;
+  color: inherit;
+  font: var(--weight) 30px var(--title-font);
+  appearance: none;
+}
+.new-look .field input:placeholder-shown {
+  font: var(--weight) 18px var(--text-font);
+}
+.new-look .field input::placeholder {
+  color: var(--mute);
+  opacity: 1;
+}
+.new-look .field.code {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 56px;
+  font-size: 27px;
+}
+.new-look .field.now {
+  outline: 2px solid rgba(240, 207, 134, 0.75);
+  outline-offset: 1px;
+}
+.new-look .field.now > i {
+  width: 2px;
+  height: 24px;
+  background: var(--amber);
+  animation: look-blink 1.1s steps(1) infinite;
+}
+.new-look .toggle {
+  position: relative;
+  z-index: 0;
+  isolation: isolate;
+  display: block;
+  flex: none;
+  box-sizing: border-box;
+  width: 66px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: linear-gradient(170deg, #ded1a8, #c3b58d);
+  box-shadow: inset 0.6px 0.7px 0.5px rgba(255, 255, 255, 0.6), 0 1.5px 0 var(--e1),
+    0 2px 0 var(--e2), 0 7px 8px rgba(0, 0, 0, 0.5), 0 3.5px 2.6px rgba(0, 0, 0, 0.5);
+}
+.new-look .toggle::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 3px;
+  border-radius: 2px;
+  border: 3px solid var(--bed, #1d1e1c);
+  background: radial-gradient(circle, var(--hole, #55524a) 0.55px, rgba(0, 0, 0, 0) 0.85px) 0 0/4px
+      4px,
+    radial-gradient(circle, var(--hole, #55524a) 0.55px, rgba(0, 0, 0, 0) 0.85px) 2px 2px/4px 4px,
+    var(--bed, #1d1e1c);
+}
+.new-look .toggle::after {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 5px;
+  box-sizing: border-box;
+  width: 27px;
+  height: 24px;
+  border: 3px solid var(--cream);
+  border-radius: 2px;
+  background: linear-gradient(170deg, #f7ebc8, #e3d6b2);
+  box-shadow: inset 0 0 0 1px var(--dark), inset 1px 1px 0 1px rgba(255, 255, 255, 0.25);
+  transition: transform 0.15s;
+}
+.new-look [aria-checked="true"] > .toggle,
+.new-look .toggle[aria-checked="true"],
+.new-look .toggle.on {
+  --bed: var(--on);
+  --hole: var(--amber);
+}
+.new-look [aria-checked="true"] > .toggle::after,
+.new-look .toggle[aria-checked="true"]::after,
+.new-look .toggle.on::after {
+  transform: translateX(29px);
+}
+
+/* round portrait frame: set --s, put an <img> inside */
+.new-look .coin {
+  --s: 60px;
+  --ring: url(art/frames/coin-cream.svg);
+  position: relative;
+  display: block;
+  flex: none;
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  box-shadow: 0 calc(var(--s) * 0.12) calc(var(--s) * 0.067) rgba(0, 0, 0, 0.5),
+    0 calc(var(--s) * 0.09) calc(var(--s) * 0.022) rgba(0, 0, 0, 0.5);
+}
+.new-look .coin::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 107.5%;
+  background: var(--ring) 0 0/100% 100% no-repeat;
+}
+.new-look .coin > img {
+  position: absolute;
+  left: 10.8%;
+  top: 10.8%;
+  width: 78.4%;
+  height: 78.4%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.new-look .coin.red {
+  --ring: url(art/frames/coin-red.svg);
+}
+.new-look .coin.blue {
+  --ring: url(art/frames/coin-blue.svg);
+}
+.new-look .coin.grey {
+  --ring: url(art/frames/coin-grey.svg);
+}
+
+/* bottom area with a toothed top edge, full width */
+.new-look .strip {
+  position: relative;
+  z-index: 0;
+  box-sizing: border-box;
+  padding-top: 16px;
+  --strip: url(art/frames/strip-dark.svg);
+  --bed: #2d2e2c;
+  --shade: 0.08;
+  background: var(--strip) 0 0/30px 16px repeat-x,
+    var(--pat, linear-gradient(transparent, transparent)),
+    linear-gradient(var(--bed), var(--bed)) 0 15.5px no-repeat;
+}
+.new-look .strip::after {
+  inset: 3px 0 0;
+}
+.new-look .strip.dotted {
+  --pat: radial-gradient(circle, #373834 0.7px, rgba(55, 56, 52, 0) 1.1px) 0 23.5px/9px 9px,
+    radial-gradient(circle, #373834 0.7px, rgba(55, 56, 52, 0) 1.1px) 4.5px 28px/9px 9px;
+}
+.new-look .strip.red {
+  --strip: url(art/frames/strip-red.svg);
+  --bed: var(--red-in);
+}
+.new-look .strip.blue {
+  --strip: url(art/frames/strip-blue.svg);
+  --bed: var(--blue-in);
+}
+
+/* team line of the info panel: <div class="team blue"><b class="word">LIBERAL</b>...</div> */
+.new-look .team {
+  --shade: 0.1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 7.6px 12px 7.6px 7.6px;
+  font-size: 27px;
+  color: var(--text);
+}
+.new-look .team > .word {
+  align-self: stretch;
+  flex: 0 0 94.6px;
+  margin: -0.6px 0 -0.6px -0.6px;
+  background: linear-gradient(rgba(0, 0, 0, 0) 10%, rgba(0, 0, 0, 0.075)), var(--grain),
+    var(--w) 7.6px calc(50% + 1.4px) / 79px auto no-repeat var(--face);
+}
+.new-look .word {
+  display: block;
+  font-size: 0;
+}
+.new-look .team.red {
+  --w: url(art/frames/word-fascist.svg);
+  --face: var(--red-face);
+}
+.new-look .team.blue {
+  --w: url(art/frames/word-liberal.svg);
+  --face: var(--blue-face);
+}
+
+/* ---------- states ---------- */
+@media (hover: hover) {
+  .new-look .btn:hover,
+  .new-look .stamp:hover,
+  .new-look .row:hover {
+    filter: brightness(1.1);
+  }
+}
+.new-look .hovered {
+  filter: brightness(1.1);
+}
+.new-look .btn:active,
+.new-look .stamp:active,
+.new-look .row:active,
+.new-look .btn.down,
+.new-look .stamp.down,
+.new-look .row.down {
+  transform: translateY(3px);
+  box-shadow: 0 calc(var(--d) + 2px) 5px rgba(0, 0, 0, 0.5),
+    0 calc(var(--d) - 0.5px) 2.6px rgba(0, 0, 0, 0.5);
+}
+.new-look .btn:disabled,
+.new-look .stamp:disabled,
+.new-look .row:disabled,
+.new-look .off {
+  filter: grayscale(0.6) brightness(0.62);
+  pointer-events: none;
+}
+.new-look .btn:focus-visible,
+.new-look .stamp:focus-visible,
+.new-look .row:focus-visible,
+.new-look .toggle:focus-visible,
+.new-look .focused {
+  outline: 3px solid var(--focus);
+  outline-offset: calc(var(--d, 2px) + 2px);
+}
+.new-look .field:focus-within {
+  outline: 2px solid rgba(240, 207, 134, 0.75);
+  outline-offset: 1px;
+}
+@keyframes look-blink {
+  50% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .new-look .btn,
+  .new-look .stamp,
+  .new-look .row,
+  .new-look .field i,
+  .new-look .toggle::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ---------- additions on a seal ---------- */
+.new-look .coin > img.laurel {
+  left: -16.7%;
+  top: -16.7%;
+  width: 133.4%;
+  max-width: none;
+  height: auto;
+  border-radius: 0;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.45));
+}
+.new-look .coin > img.lost {
+  left: 64.8%;
+  top: -9.5%;
+  width: 41.5%;
+  height: auto;
+  border-radius: 0;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.5));
+}
+/* where the ballot leaves it no room */
+.new-look .coin > img.lost.left {
+  left: -6.3%;
+}
+.new-look .coin > .card {
+  position: absolute;
+  z-index: 1;
+  right: -13%;
+  top: -6%;
+  transform: rotate(12deg);
+}
+/* a seat round the table: seal, title plate, name. A player to pick is in picking.css */
+.new-look .seat {
+  position: relative;
+  z-index: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+.new-look .seat > .name {
+  margin-top: 8px;
+}
+.new-look .seat > .hidden-name {
+  width: 48px;
+  height: 12px;
+  margin: 11px 0 3px;
+  background: var(--red-face);
+  filter: blur(2px);
+}
+.new-look .seat > .tag {
+  z-index: 1;
+  margin-top: -15px;
+}
+.new-look .seat > .tag + .name {
+  margin-top: 3px;
+}
+.new-look .seat > .place {
+  width: var(--s);
+  height: var(--s);
+  border: 1.5px dashed rgba(205, 191, 152, 0.45);
+  border-radius: 50%;
+}
+
+/* ---------- windows ---------- */
+.new-look .window {
+  padding-bottom: 28px;
+  animation: look-pop 0.2s ease-out;
+}
+.new-look .window > .close {
+  position: absolute;
+  right: -14px;
+  top: -14px;
+}
+@keyframes look-pop {
+  from {
+    transform: translateY(14px);
+  }
+}
+/* heads side by side, sliding under each other when the team is large */
+.new-look .heads {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+.new-look .heads > span {
+  flex: 0 1 37px;
+  min-width: 0;
+}
+.new-look .heads > span:last-child {
+  flex: 0 0 35px;
+}
+.new-look .heads .coin {
+  --s: 35px;
+}
+/* a small code, in a list: the same tile at half its size */
+.new-look .digit.small {
+  flex: none;
+  width: 21px;
+  height: 27px;
+  font-size: 15px;
+  --d: 2px;
+  --at: 4px;
+  --mid: 2.6px;
+  --wid: 4px 4px 8px;
+  --out: 1px 1px 5px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .new-look .window {
+    animation: none;
+  }
+}

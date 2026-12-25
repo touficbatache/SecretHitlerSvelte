@@ -1,0 +1,286 @@
+/* Boards, played cards, election tracker and the Hitler warning.
+
+   They take the width of their parent and everything follows. Board.svelte and Tracker.svelte write
+   the markup: one <i> per played card, from left to right, with "new" on the card just played.
+
+     <p class="alert" role="alert"><span>Fascists win if Hitler is elected Chancellor</span></p> */
+
+.new-look .board,
+.new-look .tracker,
+.new-look .alert {
+  position: relative;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  margin: 0;
+  container-type: inline-size;
+}
+/* one unit of the drawing. Safari 15 has no container units: it stays 1px there, right on a phone */
+.new-look :is(.board, .tracker) > *,
+.new-look :is(.board, .tracker)::before,
+.new-look :is(.board, .tracker)::after {
+  --u: 1px;
+}
+@supports (width: 1cqw) {
+  .new-look .board > *,
+  .new-look .board::before,
+  .new-look .board::after {
+    --u: calc(100cqw / 374);
+  }
+  .new-look .tracker > *,
+  .new-look .tracker::before,
+  .new-look .tracker::after {
+    --u: calc(100cqw / 366);
+  }
+}
+.new-look .board::before,
+.new-look .tracker::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--pic) 0 0/100% 100% no-repeat;
+  box-shadow: 0 calc(5 * var(--u)) calc(8 * var(--u)) rgba(0, 0, 0, 0.5),
+    0 calc(1.5 * var(--u)) calc(2.6 * var(--u)) rgba(0, 0, 0, 0.18);
+}
+/* paper grain: one small tile, no blending, above the cards too */
+.new-look .board::after,
+.new-look .tracker::after {
+  content: "";
+  position: absolute;
+  inset: 1.8% 0.7% 5%;
+  pointer-events: none;
+  background: var(--grain);
+  opacity: 0.65;
+}
+
+.new-look .liberal {
+  aspect-ratio: 374.1/148.35;
+  --pic: url(art/boards/liberal.svg);
+  --card: url(art/boards/card-liberal.svg);
+}
+.new-look .fascist {
+  aspect-ratio: 374/141.98;
+  --card: url(art/boards/card-fascist.svg);
+}
+.new-look .p56 {
+  --pic: url(art/boards/fascist-56.svg);
+}
+.new-look .p78 {
+  --pic: url(art/boards/fascist-78.svg);
+}
+.new-look .p910 {
+  --pic: url(art/boards/fascist-910.svg);
+}
+
+/* a played card, with its thickness in the picture */
+.new-look .board > i {
+  position: absolute;
+  background: var(--card) 0 0/100% 100% no-repeat;
+  border-radius: 6.45%/4.35%;
+  box-shadow: var(--glow, 0 0 0 calc(1.3 * var(--u)) var(--under, rgba(0, 0, 0, 0))),
+    0 calc(0.6 * var(--u)) calc(1.6 * var(--u)) rgba(0, 0, 0, 0.45);
+}
+/* The words printed on a square stick out beside its card by a pixel: the card brings a ring of the
+   square's colour, and the same colour under it, where Safari leaves half a pixel uncovered */
+.new-look .fascist > i {
+  background-color: var(--under, transparent);
+}
+.new-look .p56 > i:nth-child(3),
+.new-look .p78 > i:nth-child(2),
+.new-look .p78 > i:nth-child(3),
+.new-look .p910 > i:nth-child(-n + 3) {
+  --under: var(--red);
+}
+.new-look .fascist > i:nth-child(4),
+.new-look .fascist > i:nth-child(5) {
+  --under: #990200;
+}
+/* The dots of a space show above and below its card. A space with a power has none of its own, so
+   its card brings them: rows of 12, and rows of 11 in between */
+.new-look .p56 > i:nth-child(3)::before,
+.new-look .p78 > i:nth-child(2)::before,
+.new-look .p78 > i:nth-child(3)::before,
+.new-look .p910 > i:nth-child(-n + 3)::before,
+.new-look .p56 > i:nth-child(3)::after,
+.new-look .p78 > i:nth-child(2)::after,
+.new-look .p78 > i:nth-child(3)::after,
+.new-look .p910 > i:nth-child(-n + 3)::after {
+  --dot: radial-gradient(circle closest-side, rgba(254, 255, 172, 0.9) 52%, rgba(254, 255, 172, 0));
+  content: "";
+  position: absolute;
+  left: 0;
+  top: -5%;
+  width: 100%;
+  height: 108.65%;
+  pointer-events: none;
+  background: var(--dot) 0 0.1%/8.333% 1.12% repeat-x, var(--dot) 0 3.33%/8.333% 1.12% repeat-x,
+    var(--dot) 0 100%/8.333% 1.12% repeat-x;
+}
+.new-look .p56 > i:nth-child(3)::after,
+.new-look .p78 > i:nth-child(2)::after,
+.new-look .p78 > i:nth-child(3)::after,
+.new-look .p910 > i:nth-child(-n + 3)::after {
+  left: 4.167%;
+  width: 91.67%;
+  background: var(--dot) 0 1.72%/9.0909% 1.12% repeat-x, var(--dot) 0 98.5%/9.0909% 1.12% repeat-x;
+}
+.new-look .liberal > i {
+  top: 23.69%;
+  width: 13.419%;
+  height: 50.11%;
+}
+.new-look .fascist > i {
+  top: 24.62%;
+  width: 12.305%;
+  height: 48.1%;
+}
+.new-look .liberal > i:nth-child(1) {
+  left: 9.62%;
+}
+.new-look .liberal > i:nth-child(2) {
+  left: 26.41%;
+}
+.new-look .liberal > i:nth-child(3) {
+  left: 43.41%;
+}
+.new-look .liberal > i:nth-child(4) {
+  left: 60.4%;
+}
+.new-look .liberal > i:nth-child(5) {
+  left: 77.2%;
+}
+.new-look .fascist > i:nth-child(1) {
+  left: 8.2%;
+}
+.new-look .fascist > i:nth-child(2) {
+  left: 22.51%;
+}
+.new-look .fascist > i:nth-child(3) {
+  left: 36.82%;
+}
+.new-look .fascist > i:nth-child(4) {
+  left: 51.21%;
+}
+.new-look .fascist > i:nth-child(5) {
+  left: 65.7%;
+}
+.new-look .fascist > i:nth-child(6) {
+  left: 79.95%;
+}
+/* just played: gold edge and glow, like a chosen player */
+.new-look .board > i.new {
+  z-index: 1;
+  animation: look-played 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  --glow: 0 0 0 calc(1.3 * var(--u)) #ffe6a6,
+    0 0 calc(5 * var(--u)) calc(2 * var(--u)) rgba(255, 214, 130, 0.95),
+    0 0 calc(14 * var(--u)) calc(3 * var(--u)) rgba(255, 200, 100, 0.7);
+}
+@keyframes look-played {
+  from {
+    transform: translateY(-14%) scale(1.12);
+    opacity: 0;
+  }
+}
+
+.new-look .tracker {
+  aspect-ratio: 366/50.4;
+  --pic: url(art/boards/tracker.svg);
+}
+.new-look .tracker::after {
+  inset: 5.5% 1% 14%;
+}
+.new-look .tracker > i {
+  position: absolute;
+  z-index: 1;
+  left: 21.31%;
+  top: 9.7%;
+  width: 7.104%;
+  height: 51.59%;
+  border-radius: 50%;
+  transition: left 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  background: radial-gradient(
+      closest-side,
+      #68abe2 21%,
+      rgba(104, 171, 226, 0) 25%,
+      rgba(104, 171, 226, 0) 68%,
+      #64a7de 71%,
+      #64a7de 77%,
+      rgba(100, 167, 222, 0) 80%
+    ),
+    linear-gradient(165deg, #1263ad, #0e4f8a 45%, #0b4274);
+  box-shadow: inset 0 calc(0.7 * var(--u)) calc(0.5 * var(--u)) rgba(70, 160, 235, 0.55),
+    0 calc(1.5 * var(--u)) #08264a, 0 calc(2 * var(--u)) #0b3465, 0 calc(3 * var(--u)) #08264a,
+    0 calc(3.5 * var(--u)) #0b3465, 0 calc(4.5 * var(--u)) #08264a, 0 calc(5 * var(--u)) #0b3465,
+    0 calc(6 * var(--u)) #08264a, 0 calc(7.5 * var(--u)) calc(2.6 * var(--u)) rgba(0, 0, 0, 0.5),
+    0 calc(11 * var(--u)) calc(8 * var(--u)) rgba(0, 0, 0, 0.4);
+}
+.new-look .tracker[data-fails="1"] > i {
+  left: 36.885%;
+}
+.new-look .tracker[data-fails="2"] > i {
+  left: 52.459%;
+}
+.new-look .tracker[data-fails="3"] > i {
+  left: 68.033%;
+}
+
+.new-look .alert > span {
+  --u: min(1px, 0.256vw);
+  position: relative;
+  z-index: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: calc(32 * var(--u));
+  margin-bottom: calc(4 * var(--u));
+  padding: calc(5 * var(--u)) calc(10 * var(--u));
+  border-radius: calc(16 * var(--u));
+  background: var(--grain-soft), linear-gradient(170deg, #ffffc4, #fffbb8 45%, #f3ecac);
+  color: var(--red2);
+  font: var(--weight) calc(11.9 * var(--u)) / 1.25 var(--text-font);
+  letter-spacing: 0.02em;
+  text-align: center;
+  text-transform: uppercase;
+  box-shadow: inset 0 calc(0.6 * var(--u)) #fffde2, 0 calc(1.5 * var(--u)) #968046,
+    0 calc(2 * var(--u)) #c0a359, 0 calc(3 * var(--u)) #968046, 0 calc(3.5 * var(--u)) #c0a359,
+    0 calc(4 * var(--u)) #968046, 0 calc(5.5 * var(--u)) calc(2.6 * var(--u)) rgba(0, 0, 0, 0.5),
+    0 calc(9 * var(--u)) calc(8 * var(--u)) rgba(0, 0, 0, 0.5);
+}
+@supports (width: 1cqw) {
+  .new-look .alert > span {
+    --u: calc(100cqw / 348);
+  }
+}
+.new-look .alert > span::before {
+  content: "";
+  position: absolute;
+  inset: calc(2.9 * var(--u));
+  border: calc(1.2 * var(--u)) solid var(--red2);
+  border-radius: calc(13.1 * var(--u));
+}
+/* the pulse is a white veil whose opacity moves: no repaint */
+.new-look .alert > span::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: #fff;
+  opacity: 0;
+  animation: look-pulse 1.8s ease-in-out infinite;
+}
+@keyframes look-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .new-look .board > i.new,
+  .new-look .alert > span::after {
+    animation: none;
+  }
+  .new-look .tracker > i {
+    transition: none;
+  }
+}

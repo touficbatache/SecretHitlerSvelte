@@ -1,0 +1,81 @@
+/* The end screens and the top of the intro: banners and the panel of the team that lost. */
+
+/* "Liberals", then "won the game" in small letters */
+.new-look .banner.win {
+  flex-direction: column;
+  gap: 1px;
+  min-height: 96px;
+  padding: 10px 14px 13px;
+  font-size: 47px;
+  line-height: 1;
+}
+.new-look .banner > small {
+  font: var(--weight) 15px/1.2 var(--text-font);
+  letter-spacing: 0.17em;
+  text-indent: 0.17em;
+  text-transform: uppercase;
+}
+/* the red letters are too close to this red for a small text */
+.new-look .banner.red > small {
+  color: #3d0202;
+}
+/* why they won, under the banner */
+.new-look .why {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.25;
+  text-align: center;
+}
+/* your role, next to your two cards */
+.new-look .banner.role {
+  gap: 20px;
+  min-height: 72px;
+  padding: 8px 18px 10px;
+  font-size: 40px;
+  line-height: 1;
+}
+.new-look .banner > .own-cards {
+  display: flex;
+  flex: none;
+  padding: 0 3px;
+}
+.new-look .own-cards > .card {
+  transform: rotate(-13deg);
+}
+.new-look .own-cards > .card + .card {
+  z-index: -1;
+  margin-left: -9px;
+  transform: rotate(13deg);
+}
+
+/* Up to four players in a row, five and six in two rows of three */
+.new-look .defeated {
+  width: 100%;
+  padding: 15px 12px 20px;
+  text-align: center;
+}
+.new-look .defeated > h2 {
+  margin: 0;
+  padding: 0 0 6px;
+  font-size: 21px;
+}
+.new-look .defeated > ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 9px 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.new-look .defeated > ul > li {
+  flex: 0 0 25%;
+  min-width: 0;
+}
+.new-look .defeated > ul.many > li {
+  flex-basis: 33.33%;
+}
+/* the names of two neighbours never touch */
+.new-look .defeated .name {
+  max-width: calc(100% - 6px);
+}
