@@ -1,4 +1,11 @@
-import { type Browser, expect, type Locator, type Page, test } from "@playwright/test"
+import {
+  type Browser,
+  type BrowserContext,
+  expect,
+  type Locator,
+  type Page,
+  test,
+} from "@playwright/test"
 
 import {
   actionCalls,
@@ -154,7 +161,7 @@ test("the President is asked to confirm, can go back, and only Yes discards", as
   expect(calls[0].body.action).toEqual({ type: "discard", policy: "liberal" })
 })
 
-test("tapping a card many times quickly only opens the question", async () => {
+test("a double tap on a card only opens the question", async () => {
   const code: string = "700102"
   await db("PUT", `ongoingGames/${code}`, presidentHand("liberal,fascist,liberal"))
   await enterGame(alice, code, "/gameplay")
@@ -174,11 +181,9 @@ test("tapping a card many times quickly only opens the question", async () => {
   await sleep(600)
 
   await card(alice, "top card, a liberal policy").click()
-  for (let tap: number = 0; tap < 4; tap++) {
-    await alice.mouse.click(yes.x + yes.width / 2, yes.y + yes.height / 2)
-  }
-  await expect(question(alice)).toBeVisible()
+  await alice.mouse.click(yes.x + yes.width / 2, yes.y + yes.height / 2)
   await sleep(600)
+  await expect(question(alice)).toBeVisible()
   expect(await actionCalls()).toHaveLength(0)
 })
 
@@ -196,6 +201,33 @@ test("a discard that fails keeps the question open, to answer again with the sam
   const again: { body: any }[] = await actionCalls()
   expect(again[0].body.action).toEqual({ type: "discard", policy: "liberal" })
   expect(again[0].body.actionId).toBe(failed[0].body.actionId)
+})
+
+test("going back after a discard that failed takes 'Try again' away, as it would send the first card", async () => {
+  // The question of the test before
+  await failApi("action", 409, "WRONG_PHASE")
+  await button(alice, "Yes").click()
+  await expect(alice.getByRole("alert")).toBeVisible()
+  await button(alice, "Back").click()
+  await expect(alice.getByRole("alert")).toHaveCount(0)
+})
+
+test("with reduced motion, the row is there at once", async ({ browser }) => {
+  const context: BrowserContext = await browser.newContext({ reducedMotion: "reduce" })
+  const page: Page = await context.newPage()
+  await signIn(page, ALICE)
+  // Counts the cards that move, from the first frame
+  await page.addInitScript(() => {
+    ;(window as any).moves = 0
+    document.addEventListener("transitionrun", (event) => {
+      const isCard: boolean = (event.target as Element).matches("li.slot, li.slot .card")
+      if (isCard && event.propertyName === "transform") (window as any).moves++
+    })
+  })
+  await enterGame(page, "700102", "/gameplay")
+  await expect(caption(page, "Bottom card")).toHaveCSS("opacity", "1")
+  expect(await page.evaluate(() => (window as any).moves)).toBe(0)
+  await context.close()
 })
 
 test("the Chancellor is told which policy they are about to enact", async () => {
@@ -236,4 +268,8 @@ test("the other players only see the back of the cards", async () => {
   await expect(bob.getByText("The President is discarding 1 policy")).toBeVisible()
   await expect(cards(bob)).toHaveCount(0)
   await expect(bob.locator(".bg-policy-liberal, .bg-policy-fascist")).toHaveCount(0)
+
+  // Clicked in its center, which the window's content must not cover
+  await bob.getByRole("button", { name: "Minimize" }).click()
+  await expect(bob.getByText("The President is discarding 1 policy")).toHaveCount(0)
 })

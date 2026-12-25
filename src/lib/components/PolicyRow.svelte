@@ -25,25 +25,24 @@
   const dispatch: EventDispatcher<{ select: number }> = createEventDispatcher<{ select: number }>()
   const timers: Timers = createTimers()
 
-  let isOpen: boolean = isDealt
-  let dealtCount: number = isDealt ? cards.length : 0
-  let isCaptioned: boolean = isDealt
+  const startsDealt: boolean = isDealt || matchMedia("(prefers-reduced-motion: reduce)").matches
+  let isOpen: boolean = startsDealt
+  let dealtCount: number = startsDealt ? cards.length : 0
+  // The row is complete, so a card can be chosen
+  let isCaptioned: boolean = startsDealt
 
   $: captions = cardCaptions(cards.length)
   $: middle = (cards.length - 1) / 2
 
   onMount(async () => {
-    if (isDealt) return
-    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      await timers.sleep(PILE_MS)
-      isOpen = true
-      await timers.sleep(OPENING_MS)
-      while (dealtCount < cards.length) {
-        dealtCount++
-        await timers.sleep(CARD_MS)
-      }
+    if (startsDealt) return
+    await timers.sleep(PILE_MS)
+    isOpen = true
+    await timers.sleep(OPENING_MS)
+    while (dealtCount < cards.length) {
+      dealtCount++
+      await timers.sleep(CARD_MS)
     }
-    dealtCount = cards.length
     isCaptioned = true
   })
 </script>
@@ -58,8 +57,8 @@
     >
       <button
         aria-label="Discard the {captions[index].toLowerCase()}, a {card} policy"
-        class="group block w-full rounded-[6.5%] transition-transform duration-200 enabled:hover:-translate-y-2 enabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
-        disabled={index >= dealtCount}
+        class="group block w-full rounded-[6.5%] transition-transform duration-200 [@media(hover:hover)]:enabled:hover:-translate-y-2 [@media(hover:hover)]:enabled:active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+        disabled={!isCaptioned}
         on:click={() => dispatch("select", index)}
       >
         <div class="card">

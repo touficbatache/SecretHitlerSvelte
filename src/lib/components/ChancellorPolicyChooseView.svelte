@@ -45,6 +45,7 @@
       let:choose
       let:isReturning
       on:discard={({ detail }) => dispatch("click", detail)}
+      on:turn
       outcome="enact"
       {sending}
     >

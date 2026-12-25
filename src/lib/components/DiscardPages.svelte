@@ -19,8 +19,10 @@
   const PAGE_MS: number = 220
   const PAGE_SHIFT_PX: number = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 60
 
-  const dispatch: EventDispatcher<{ discard: string }> = createEventDispatcher<{
+  /** `turn`: the player went to the other page, so what they were doing there no longer counts. */
+  const dispatch: EventDispatcher<{ discard: string; turn: null }> = createEventDispatcher<{
     discard: string
+    turn: null
   }>()
 
   let chosenIndex: number | undefined
@@ -33,14 +35,17 @@
   let firstPageHeight: number = 0
 
   function choose(index: number) {
+    if (sending) return
     chosenIndex = index
     isReturning = true
     isTurning = true
+    dispatch("turn")
   }
 
   function goBack() {
     chosenIndex = undefined
     isTurning = true
+    dispatch("turn")
   }
 
   /** For keyboards and screen readers: what was focused is gone with its page. */
