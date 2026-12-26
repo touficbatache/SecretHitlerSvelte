@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from "@iconify/svelte"
   import { backInOut } from "svelte/easing"
   import { scale } from "svelte/transition"
 
@@ -252,7 +253,7 @@
                   inputName = savedName
                 }}
               >
-                <iconify-icon icon="fa:undo" />
+                <Icon icon="fa:undo" />
               </button>
               <button
                 aria-label="Save nickname"
@@ -260,7 +261,7 @@
                 disabled={inputName?.length === 0 || isUpdatingUserName}
                 on:click={saveName}
               >
-                <iconify-icon icon="fa:check" />
+                <Icon icon="fa:check" />
               </button>
             </div>
             {#if nameError.length > 0}

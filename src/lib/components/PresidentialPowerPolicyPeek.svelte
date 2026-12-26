@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Icon from "@iconify/svelte"
+
   import { browser } from "$app/environment"
   import * as ApiClient from "$lib/api_client"
   import CountDown from "$lib/components/CountDown.svelte"
@@ -206,7 +208,7 @@
             Done
           </PlayfulButton>
           <span class="text-sm text-center text-neutral-400">
-            <iconify-icon class="align-[-0.14rem]" icon="fa:info-circle" />&nbsp;&nbsp;Remember the
+            <Icon class="inline align-[-0.14rem]" icon="fa:info-circle" />&nbsp;&nbsp;Remember the
             policies' order!
           </span>
         {/if}

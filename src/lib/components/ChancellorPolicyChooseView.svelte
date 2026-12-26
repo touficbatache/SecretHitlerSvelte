@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from "@iconify/svelte"
   import { createEventDispatcher, type EventDispatcher } from "svelte"
 
   import Deck from "$lib/components/Deck.svelte"
@@ -179,42 +180,42 @@
             {#if isChancellor}
               <span class="text-sm text-center text-neutral-400">
                 {#if !isVetoRefused}
-                  <iconify-icon class="align-[-0.14rem]" icon="fa:info-circle" />&nbsp;&nbsp;The
+                  <Icon class="inline align-[-0.14rem]" icon="fa:info-circle" />&nbsp;&nbsp;The
                   President handed you 2&nbsp;policies,<br />you have to discard one and enact the
                   other
                   {#if canAskForVeto}
                     <br /> or you can ask for a veto
                   {/if}
                 {:else}
-                  <iconify-icon class="align-[-0.14rem]" icon="fa:info-circle" />&nbsp;&nbsp;The
+                  <Icon class="inline align-[-0.14rem]" icon="fa:info-circle" />&nbsp;&nbsp;The
                   President refused your veto request,<br />you're now forced to enact a policy
                 {/if}
               </span>
             {:else if isPresident}
               <span class="text-sm text-center text-neutral-400">
                 {#if !isVetoRefused}
-                  <iconify-icon class="align-[-0.14rem]" icon="fa:info-circle" />&nbsp;&nbsp;You
+                  <Icon class="inline align-[-0.14rem]" icon="fa:info-circle" />&nbsp;&nbsp;You
                   handed your Chancellor 2&nbsp;policies,<br />they have to discard one and enact
                   the other
                   {#if canAskForVeto}
                     <br /> or they can ask for a veto
                   {/if}
                 {:else}
-                  <iconify-icon class="align-[-0.14rem]" icon="fa:info-circle" />&nbsp;&nbsp;You
+                  <Icon class="inline align-[-0.14rem]" icon="fa:info-circle" />&nbsp;&nbsp;You
                   refused your Chancellor's veto request,<br />they're now forced to enact a policy
                 {/if}
               </span>
             {:else}
               <span class="text-sm text-center text-neutral-400">
                 {#if !isVetoRefused}
-                  <iconify-icon class="align-[-0.14rem]" icon="fa:info-circle" />&nbsp;&nbsp;The
+                  <Icon class="inline align-[-0.14rem]" icon="fa:info-circle" />&nbsp;&nbsp;The
                   Chancellor was handed 2&nbsp;policies,<br />they have to discard one and enact the
                   other
                   {#if canAskForVeto}
                     <br /> or they can ask for a veto
                   {/if}
                 {:else}
-                  <iconify-icon class="align-[-0.14rem]" icon="fa:info-circle" />&nbsp;&nbsp;The
+                  <Icon class="inline align-[-0.14rem]" icon="fa:info-circle" />&nbsp;&nbsp;The
                   President refused the Chancellor's veto request, they're now forced to enact a
                   policy
                 {/if}
