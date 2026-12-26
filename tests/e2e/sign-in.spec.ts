@@ -73,31 +73,26 @@ const field: (page: Page, label: string) => Locator = (page, label) =>
 test("on small phones, the login screens scroll down to their last button", async ({ browser }) => {
   const page: Page = await newPage(browser)
   await page.goto("/login")
-  const about: Locator = page.getByRole("button", { name: "About this game", exact: true })
-  await about.waitFor()
-  await expectFitsSmallPhones(page, about)
-
-  const back: Locator = playfulButton(page, "Back")
-  await playfulButton(page, "Continue with email").click()
-  await expectFitsSmallPhones(page, back)
-  await page.getByRole("button", { name: "Forgot password?" }).click()
-  await expectFitsSmallPhones(page, back)
-  await back.click()
-  await page.getByRole("button", { name: "Create account", exact: true }).click()
+  await phoneLink(page).waitFor()
   await expectFitsSmallPhones(page, phoneLink(page))
 
-  await requestSmsCode(page, BOB)
-  await expectFitsSmallPhones(page, back)
+  const back: Locator = playfulButton(page, "Back")
+  await page.getByRole("button", { name: "Forgot password?" }).click()
+  await expectFitsSmallPhones(page)
   await back.click()
-  await about.waitFor()
+  await page.getByRole("button", { name: "Create account", exact: true }).click()
+  await expectFitsSmallPhones(page, page.getByRole("button", { name: "Sign in", exact: true }))
+
+  await requestSmsCode(page, BOB)
+  await expectFitsSmallPhones(page)
+  await back.click()
+  await phoneLink(page).waitFor()
   await page.context().close()
 })
 
 test("a player signs in with their email, after a wrong password", async ({ browser }) => {
   const page: Page = await newPage(browser)
   await page.goto("/login")
-  await playfulButton(page, "Continue with email").click()
-  await expect(page.getByRole("heading", { name: "Sign in with email" })).toBeFocused()
   await field(page, "Email").fill(emailOf(BOB))
   await field(page, "Password").fill("not-the-password")
   await playfulButton(page, "Sign in").click()
@@ -118,7 +113,6 @@ test("a forgotten password can be replaced, and nobody learns which emails have 
   await createUsers([user])
   const page: Page = await newPage(browser)
   await page.goto("/login")
-  await playfulButton(page, "Continue with email").click()
 
   for (const email of ["nobody@example.com", emailOf(user)]) {
     await field(page, "Email").fill(email)

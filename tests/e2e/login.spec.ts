@@ -87,7 +87,6 @@ async function chooseNickname(page: Page, name: string): Promise<void> {
 }
 
 async function openCreateAccount(page: Page): Promise<void> {
-  await playfulButton(page, "Continue with email").click()
   await link(page, "Create account").click()
   await expect(screen(page, "Create an account")).toBeFocused()
 }
@@ -241,7 +240,7 @@ test("a taken email leads to the sign-in, with what was already typed", async ({
     "Error: This email already has an account. Sign in instead.",
   )
   await link(page, "Sign in").click()
-  await expect(screen(page, "Sign in with email")).toBeFocused()
+  await expect(screen(page, "Sign in")).toBeFocused()
   await expect(page.getByRole("alert")).toHaveCount(0)
   await playfulButton(page, "Sign in").click()
   await expect(nickname(page)).toHaveValue("rita")
@@ -366,7 +365,7 @@ test("the browser of a chat app gets the link to open elsewhere, and the other w
     page.getByText("To use Google, open this page in Safari or Chrome.", { exact: true }),
   ).toBeVisible()
   await expect(playfulButton(page, "Continue with Google")).toHaveCount(0)
-  await expect(playfulButton(page, "Continue with email")).toBeEnabled()
+  await expect(field(page, "Password")).toBeEnabled()
   await expect(phoneLink(page)).toBeEnabled()
 
   await page.evaluate(() => {
@@ -391,12 +390,13 @@ test("the browser of a chat app gets the link to open elsewhere, and the other w
   await page.context().close()
 })
 
-test("old phone players find their way from both screens, without scrolling on the first", async ({
+test("the sign-in page shows every way in, and a new account only asks for an email", async ({
   browser,
 }) => {
-  const page: Page = await newPage(browser, { viewport: { width: 375, height: 553 } })
+  const page: Page = await newPage(browser, { viewport: { width: 390, height: 661 } })
   await page.goto("/login")
-  await expect(page.getByText("Have an old account?")).toBeInViewport({ ratio: 1 })
+  // An iPhone in Safari shows all of it without scrolling
+  await expect(screen(page, "Sign in")).toBeInViewport({ ratio: 1 })
   await expect(phoneLink(page)).toBeInViewport({ ratio: 1 })
   // As high as a finger needs
   expect((await phoneLink(page).boundingBox())?.height).toBeGreaterThanOrEqual(44)
@@ -404,8 +404,15 @@ test("old phone players find their way from both screens, without scrolling on t
   await expect(playfulButton(page, "Send OTP")).toBeVisible()
   await playfulButton(page, "Back").click()
 
+  // What is typed stays from one screen to the other
+  await typeAccount(page, "cora@example.com")
   await openCreateAccount(page)
-  await phoneLink(page).click()
-  await expect(playfulButton(page, "Send OTP")).toBeVisible()
+  await expect(field(page, "Email")).toHaveValue("cora@example.com")
+  await expect(phoneLink(page)).toHaveCount(0)
+  await expect(playfulButton(page, "Continue with Google")).toHaveCount(0)
+  await expect(playfulButton(page, "Back")).toHaveCount(0)
+  await link(page, "Sign in").click()
+  await expect(phoneLink(page)).toBeVisible()
+  await expect(field(page, "Password")).toHaveValue(PASSWORD)
   await page.context().close()
 })

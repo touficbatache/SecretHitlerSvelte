@@ -22,7 +22,7 @@
   const dispatch: EventDispatcher<{ choose: Action }> = createEventDispatcher<{ choose: Action }>()
 </script>
 
-<Window canClose={false} title="My account">
+<Window canClose={false} canGoBack on:back={() => dispatch("choose", "back")} title="My account">
   <dl class="account">
     <div>
       <dt>Email:</dt>
@@ -73,8 +73,5 @@
         <span class="e">{doing === "resetPassword" ? "Sending..." : "Reset password"}</span>
       </button>
     {/if}
-    <button class="btn dark thin" on:click={() => dispatch("choose", "back")} type="button"
-      ><span class="e">Back</span></button
-    >
   </div>
 </Window>

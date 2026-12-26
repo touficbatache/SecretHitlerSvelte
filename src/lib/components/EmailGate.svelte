@@ -833,11 +833,7 @@
     }}
   />
 {:else if step === "confirm"}
-  <PhoneSignIn confirming={true} on:confirmed={retryChange}>
-    <PlayfulButton colors={DARK_BUTTON} extraClasses="w-full" on:click={cancelChange} type="button">
-      Back
-    </PlayfulButton>
-  </PhoneSignIn>
+  <PhoneSignIn confirming={true} on:back={cancelChange} on:confirmed={retryChange} />
 {:else}
   <AccountScreen title={step === "merged" ? "Your accounts are merged" : "Email verified"}>
     <p class="text-center [overflow-wrap:anywhere]">

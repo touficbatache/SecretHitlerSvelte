@@ -11,6 +11,8 @@
   export let error: string = ""
   export let isBusy: boolean = false
   export let phoneNumber: string
+  /** The button at the top left, which sends "back". */
+  export let hasBack: boolean = false
 
   const dispatch: EventDispatcher<{ no: null; yes: null }> = createEventDispatcher<{
     no: null
@@ -18,7 +20,7 @@
   }>()
 </script>
 
-<AccountScreen {error} title="Is this your number?">
+<AccountScreen {error} {hasBack} isBackEnabled={!isBusy} on:back title="Is this your number?">
   <p class="text-center">
     This account also opens with a phone number ending in <b>{phoneNumber.slice(-2)}</b>. An old
     number of yours counts too.

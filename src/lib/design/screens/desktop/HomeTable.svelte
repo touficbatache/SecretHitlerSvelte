@@ -13,11 +13,11 @@
   import Icon, { type IconName } from "$lib/design/Icon.svelte"
   import RoleCard from "$lib/design/RoleCard.svelte"
   import TextField from "$lib/design/TextField.svelte"
-  import { canInstall, currentDevice, needsInstallHint } from "$lib/install"
+  import { currentDevice, isInstallable, needsInstallHint } from "$lib/install"
   import { isInstallHintDismissed, rememberInstallHintDismissed } from "$lib/local_session"
   import { cleanNickname } from "$lib/nickname"
 
-  type MenuChoice = "history" | "rules" | "about" | "install" | "account" | "signOut"
+  type MenuChoice = "history" | "oldLook" | "rules" | "about" | "install" | "account" | "signOut"
 
   export let name: string = ""
   export let savedName: string | undefined
@@ -40,18 +40,13 @@
     choose: MenuChoice
   }>()
 
-  /** The menu, after its first two lines. */
+  /** The menu, after its first three lines. */
   const ENTRIES: { choice: MenuChoice; icon: IconName; text: string }[] = [
     { choice: "rules", icon: "help", text: "How to play" },
     { choice: "about", icon: "info", text: "About" },
-    { choice: "install", icon: "install", text: "Install app" },
     { choice: "account", icon: "account", text: "My account" },
     { choice: "signOut", icon: "leave", text: "Sign out" },
   ]
-  // The menu is always there, and the browser can say later that it can install the app
-  let isInstallable: boolean = canInstall()
-  $: entries = ENTRIES.filter(({ choice }) => choice !== "install" || isInstallable)
-
   // An iPad on its side has this layout too
   let isTipVisible: boolean = needsInstallHint(currentDevice(), isInstallHintDismissed())
 
@@ -62,15 +57,6 @@
   // The pieces come once all their pictures are there: a card without its picture is a blank one
   let table: HTMLElement
   let isDealt: boolean = false
-
-  onMount(() => {
-    // After app.html, which keeps the event for install.ts
-    const events: string[] = ["beforeinstallprompt", "appinstalled"]
-    for (const event of events) window.addEventListener(event, checkInstall)
-    return () => {
-      for (const event of events) window.removeEventListener(event, checkInstall)
-    }
-  })
 
   onMount(async () => {
     const styles: string[] = [...table.querySelectorAll("*")].flatMap((piece) =>
@@ -90,16 +76,6 @@
     await Promise.allSettled(pictures)
     isDealt = true
   })
-
-  function checkInstall() {
-    isInstallable = canInstall()
-  }
-
-  function choose(choice: MenuChoice) {
-    dispatch("choose", choice)
-    // The browser's window only opens once: the button goes away
-    checkInstall()
-  }
 
   function toggleStreamer() {
     if (isSavingStreamer) return
@@ -144,8 +120,18 @@
       <span class="mode">Streamer mode: {isStreamerShown ? "on" : "off"}</span>
       <span class="toggle" />
     </button>
-    {#each entries as { choice, icon, text } (choice)}
-      <button class="entry" on:click={() => choose(choice)} type="button">
+    <button
+      aria-checked="true"
+      class="entry"
+      on:click={() => dispatch("choose", "oldLook")}
+      role="switch"
+      type="button"
+    >
+      <Icon name="design" />New design (beta)
+      <span class="toggle" />
+    </button>
+    {#each ENTRIES as { choice, icon, text } (choice)}
+      <button class="entry" on:click={() => dispatch("choose", choice)} type="button">
         <Icon name={icon} />{text}
       </button>
     {/each}
@@ -173,6 +159,15 @@
     </button>
   </main>
 
+  {#if $isInstallable}
+    <button
+      class="btn small dark install"
+      on:click={() => dispatch("choose", "install")}
+      type="button"
+    >
+      <Icon name="install" size={20} /><span class="e">Install app</span>
+    </button>
+  {/if}
   {#if isTipVisible}
     <div class="tip">
       <span>Tap Share, then “Add to Home Screen”, to play it like an app.</span>
@@ -407,6 +402,11 @@
     justify-content: space-between;
     padding: 0 var(--left);
   }
+  @media (max-width: 1023px) {
+    nav {
+      padding: 0 24px;
+    }
+  }
   .band {
     position: absolute;
     z-index: -1;
@@ -459,6 +459,12 @@
     transform: translateX(calc(20 * var(--u)));
   }
 
+  .home > .install {
+    position: absolute;
+    z-index: 3;
+    right: calc(30 * var(--u));
+    bottom: calc(30 * var(--u));
+  }
   .tip {
     position: absolute;
     z-index: 3;

@@ -309,9 +309,9 @@ export async function sendSmsCode(within: Locator | Page, user: TestUser): Promi
   return code as string
 }
 
-/** What opens the phone form, on the login page. */
+/** What opens the phone form, at the bottom of the login page. */
 export const phoneLink: (page: Page) => Locator = (page) =>
-  page.getByRole("button", { name: "Sign in with your phone number", exact: true })
+  page.getByRole("button", { name: "Sign in with your phone number instead", exact: true })
 
 /**
  * Asks for a sign-in code on the login page, and returns the one the auth emulator "sent".
@@ -474,20 +474,30 @@ const SMALL_SCREENS: { width: number; height: number }[] = [
 
 /**
  * Checks that an account screen can be used on small phones: scrolled like a player does, it shows
- * all of its title at the top and all of its last button at the bottom, with nothing over them.
+ * all of its title and of its button "Back" at the top, and all of what is last at the bottom, with
+ * nothing over them.
+ *
+ * @param last what is last on the screen. Without it, that is the last button or text of its box, and
+ *   the screen must have the button "Back".
  */
-export async function expectFitsSmallPhones(page: Page, lastButton: Locator): Promise<void> {
+export async function expectFitsSmallPhones(page: Page, last?: Locator): Promise<void> {
   const initialSize: { width: number; height: number } | null = page.viewportSize()
   const title: Locator = page.getByRole("heading", { level: 1 })
+  const back: Locator = playfulButton(page, "Back")
+  const shownLast: Locator = last ?? page.locator("form :is(button, p)").last()
   for (const size of SMALL_SCREENS) {
     await page.setViewportSize(size)
     await page.mouse.move(size.width / 2, size.height / 2)
     // Scrolled with the wheel: a click would also scroll places that players can't
     await page.mouse.wheel(0, -5000)
     await expect(title).toBeInViewport({ ratio: 1 })
+    if (last === undefined || (await back.count()) > 0) {
+      await expect(back).toBeInViewport({ ratio: 1 })
+      await back.click({ trial: true })
+    }
     await page.mouse.wheel(0, 5000)
-    await expect(lastButton).toBeInViewport({ ratio: 1 })
-    await lastButton.click({ trial: true })
+    await expect(shownLast).toBeInViewport({ ratio: 1 })
+    if (await shownLast.isEnabled()) await shownLast.click({ trial: true })
   }
   if (initialSize !== null) await page.setViewportSize(initialSize)
 }

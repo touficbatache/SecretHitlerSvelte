@@ -31,7 +31,7 @@ export default defineConfig({
   use: {
     baseURL: APP_URL,
     viewport: { width: 1280, height: 800 },
-    // What opening the app with ?design=new leaves in the browser
+    // What "New design (beta)" in the menu leaves in the browser
     storageState: isNewLook
       ? {
           cookies: [],

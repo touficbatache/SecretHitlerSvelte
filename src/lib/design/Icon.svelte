@@ -5,6 +5,7 @@
     | "check"
     | "close"
     | "copy"
+    | "design"
     | "help"
     | "hidden"
     | "hide-avatars"

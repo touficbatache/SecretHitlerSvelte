@@ -103,7 +103,12 @@
   }
 </script>
 
-<AccountScreen {error} title={!isOTPSent ? firstTitle : `Enter OTP for ${phoneNumber}`}>
+<AccountScreen
+  {error}
+  hasBack
+  on:back
+  title={!isOTPSent ? firstTitle : `Enter OTP for ${phoneNumber}`}
+>
   {#if isOTPSent}
     <PinInput
       inactiveClass="bg-button-500 text-white text-opacity-80"
@@ -150,7 +155,7 @@
       {/if}
     </PlayfulButton>
 
-    <!-- Other buttons, such as the one to go back -->
+    <!-- What else the player can do -->
     <slot />
   </svelte:fragment>
 </AccountScreen>

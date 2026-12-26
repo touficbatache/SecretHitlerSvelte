@@ -7,6 +7,7 @@
   import type { GameplayApiResponse } from "$lib/api_client"
   import ElevatedText from "$lib/components/ElevatedText.svelte"
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
+  import PlayfulIconButton from "$lib/components/PlayfulIconButton.svelte"
   import PlayfulSpinner from "$lib/components/PlayfulSpinner.svelte"
   import { usesNewLook } from "$lib/new_look"
   import { createTimers, type Timers } from "$lib/timers"
@@ -65,13 +66,17 @@
   {/if}
 {:else if failure !== undefined}
   <div class="w-full h-full flex flex-col justify-center items-center gap-5 px-6 text-center">
-    <span role="alert">Couldn't create the game: {failure}</span>
-    <div class="flex gap-4">
-      <PlayfulButton on:click={() => goto("/", { replaceState: true })} size="small">
-        Back
-      </PlayfulButton>
-      <PlayfulButton on:click={createGame} size="small">Try again</PlayfulButton>
+    <div class="absolute top-0 left-0">
+      <PlayfulIconButton
+        aria-label="Back"
+        extraClasses="w-10 h-[36px] m-4 aspect-square"
+        icon="fa:arrow-left"
+        on:click={() => goto("/", { replaceState: true })}
+        type="button"
+      />
     </div>
+    <span role="alert">Couldn't create the game: {failure}</span>
+    <PlayfulButton on:click={createGame} size="small">Try again</PlayfulButton>
   </div>
 {:else if hasNickname && $page.data.gameCode === undefined}
   <div class="w-full h-full flex flex-col justify-center items-center gap-5 px-6">

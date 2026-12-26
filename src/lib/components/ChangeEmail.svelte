@@ -4,7 +4,6 @@
   import { isSameEmail } from "$lib/account"
   import type { GameInfo } from "$lib/api_client"
   import { authErrorCode, signInErrorText } from "$lib/auth_errors"
-  import { DARK_BUTTON } from "$lib/buttons"
   import AccountScreen from "$lib/components/AccountScreen.svelte"
   import GameWarning from "$lib/components/GameWarning.svelte"
   import PhoneSignIn from "$lib/components/PhoneSignIn.svelte"
@@ -19,10 +18,7 @@
 
   export let user: User
 
-  const dispatch: EventDispatcher<{ back: null; sent: string }> = createEventDispatcher<{
-    back: null
-    sent: string
-  }>()
+  const dispatch: EventDispatcher<{ sent: string }> = createEventDispatcher<{ sent: string }>()
 
   let step: "newEmail" | "inGame" | "confirm" | "sent" = "newEmail"
   let error: string = ""
@@ -85,18 +81,9 @@
     }}
   />
 {:else if step === "confirm"}
-  <PhoneSignIn confirming={true} on:confirmed={sendLink}>
-    <PlayfulButton
-      colors={DARK_BUTTON}
-      extraClasses="w-full"
-      on:click={() => (step = "newEmail")}
-      type="button"
-    >
-      Back
-    </PlayfulButton>
-  </PhoneSignIn>
+  <PhoneSignIn confirming={true} on:back={() => (step = "newEmail")} on:confirmed={sendLink} />
 {:else}
-  <AccountScreen {error} title="Change email">
+  <AccountScreen {error} hasBack on:back title="Change email">
     {#if step === "sent"}
       <div class="flex flex-col gap-3 text-center" role="status">
         <p class="[overflow-wrap:anywhere]">
@@ -127,14 +114,6 @@
           {isBusy ? "Sending..." : "Send the link"}
         </PlayfulButton>
       {/if}
-      <PlayfulButton
-        colors={DARK_BUTTON}
-        extraClasses="w-full"
-        on:click={() => dispatch("back")}
-        type="button"
-      >
-        Back
-      </PlayfulButton>
     </svelte:fragment>
   </AccountScreen>
 {/if}

@@ -11,7 +11,7 @@
   /** Some browsers can't install the app, and it may be installed already. */
   export let canInstall: boolean = true
 
-  type Line = "history" | "rules" | "about" | "install" | "account" | "signOut"
+  type Line = "history" | "oldLook" | "rules" | "about" | "install" | "account" | "signOut"
   const dispatch: EventDispatcher<{ close: void; choose: Line; toggleStreamer: null }> =
     createEventDispatcher<{ close: void; choose: Line; toggleStreamer: null }>()
 </script>
@@ -29,6 +29,9 @@
       on:click={() => dispatch("toggleStreamer")}
     >
       Streamer mode: {isStreamer ? "on" : "off"}
+    </MenuRow>
+    <MenuRow class="low" icon="design" on on:click={() => dispatch("choose", "oldLook")}>
+      New design (beta)
     </MenuRow>
     <hr class="dots" />
     <MenuRow class="low" icon="help" on:click={() => dispatch("choose", "rules")}>

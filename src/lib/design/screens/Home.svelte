@@ -26,7 +26,7 @@
   import { isInstallHintDismissed, rememberInstallHintDismissed } from "$lib/local_session"
   import { cleanNickname } from "$lib/nickname"
 
-  type MenuChoice = "history" | "rules" | "about" | "install" | "account" | "signOut"
+  type MenuChoice = "history" | "oldLook" | "rules" | "about" | "install" | "account" | "signOut"
 
   export let name: string = ""
   export let savedName: string | undefined
