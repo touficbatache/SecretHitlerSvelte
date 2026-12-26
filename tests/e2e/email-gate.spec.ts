@@ -41,6 +41,7 @@ import {
   until,
   updateUser,
   useNewGoogleAccount,
+  confirmEmail,
 } from "./helpers"
 
 /*
@@ -65,6 +66,7 @@ async function addVerifiedEmail(page: Page, email: string): Promise<void> {
   await screen(page, "Verify your email").waitFor()
   await openVerificationLink(email)
   await playfulButton(page, "I've verified my email").click()
+  await confirmEmail(page, email)
   await screen(page, "Email verified").waitFor()
   await playfulButton(page, "Continue").click()
 }
@@ -214,6 +216,9 @@ test("adding an email keeps the account, its nickname, settings and game, and si
   // Back from their emails, the player doesn't have to tap anything
   await openVerificationLink(emailOf(user))
   await comeBack(page)
+  await expect(screen(page, "Is this your email?")).toBeFocused()
+  await expectNoEmail(user)
+  await confirmEmail(page, emailOf(user))
   await expect(screen(page, "Email verified")).toBeFocused()
   await expect(page.getByText(`From now on, sign in with ${emailOf(user)}.`)).toBeVisible()
   // The app's data has reloaded by then, which must not close this screen
@@ -264,6 +269,7 @@ test("an email verified while the app was closed only needs the password again",
   await expect(page.getByLabel("Email", { exact: true })).toHaveValue(emailOf(user))
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD)
   await playfulButton(page, "Continue").click()
+  await confirmEmail(page, emailOf(user))
   await screen(page, "Email verified").waitFor()
   expect(await accountOf(user.uid)).toMatchObject({ email: emailOf(user), emailVerified: true })
   await playfulButton(page, "Continue").click()
@@ -291,6 +297,7 @@ test("the link can be opened in another browser, while the player looks at their
   await expectNoEmail(user)
 
   await page.goBack()
+  await confirmEmail(page, emailOf(user))
   await screen(page, "Email verified").waitFor()
   expect(await accountOf(user.uid)).toMatchObject({
     email: emailOf(user),
@@ -349,6 +356,39 @@ test("a stranger whose address was typed by mistake gets their own account, not 
   await stranger.context().close()
   await page.context().close()
 })
+
+for (const reloads of [false, true]) {
+  test(`when a stranger opens the link, the player sees the mistyped address before anything${
+    reloads ? ", also after a reload" : ""
+  }`, async ({ browser }) => {
+    const user: TestUser = await createPhoneUser("mira")
+    const page: Page = await newPage(browser)
+    await signIn(page, user)
+    const mistyped: string = `mistyped-${emailOf(user)}`
+    await typeEmail(page, mistyped)
+    await page.getByText(`We sent a link to ${mistyped}.`).waitFor()
+    await openVerificationLink(mistyped)
+    if (reloads) {
+      await page.reload()
+      await typeEmail(page, mistyped)
+    } else {
+      await comeBack(page)
+    }
+    await expect(screen(page, "Is this your email?")).toBeFocused()
+    await expect(page.getByText(mistyped, { exact: true })).toBeVisible()
+    await expectFitsSmallPhones(page, playfulButton(page, "No, use another email"))
+    await playfulButton(page, "No, use another email").click()
+    await screen(page, "Add your email").waitFor()
+    await expect(page.getByLabel("Email", { exact: true })).toHaveValue(mistyped)
+    expect(await callsTo("mergeAccounts")).toEqual([])
+    await expectNoEmail(user)
+
+    await addVerifiedEmail(page, emailOf(user))
+    await expect(nickname(page)).toHaveValue("mira")
+    expect(await accountOf(user.uid)).toMatchObject({ email: emailOf(user), emailVerified: true })
+    await page.context().close()
+  })
+}
 
 /** A phone player who typed a stranger's address. The stranger opened the link, then used Google. */
 async function typeStrangersEmail(
@@ -435,6 +475,7 @@ test("an unverified email left on a phone account is taken off, and verified aga
   await expectNoEmail(user)
   await openVerificationLink(emailOf(user))
   await playfulButton(page, "I've verified my email").click()
+  await confirmEmail(page, emailOf(user))
   await screen(page, "Email verified").waitFor()
   expect(await accountOf(user.uid)).toMatchObject({
     email: emailOf(user),
@@ -484,6 +525,7 @@ test("after a merge whose answer was lost and a reload, a new link is sent", asy
     { times: 1 },
   )
   await playfulButton(page, "I've verified my email").click()
+  await confirmEmail(page, emailOf(user))
   await expect(page.getByRole("alert")).toContainText("Couldn't reach the server.")
   expect(await accountWithEmail(emailOf(user))).toBeUndefined()
 
@@ -492,6 +534,7 @@ test("after a merge whose answer was lost and a reload, a new link is sent", asy
   await page.getByText(`We sent a link to ${emailOf(user)}.`).waitFor()
   await openVerificationLink(emailOf(user))
   await playfulButton(page, "I've verified my email").click()
+  await confirmEmail(page, emailOf(user))
   await screen(page, "Email verified").waitFor()
   expect(await accountOf(user.uid)).toMatchObject({ email: emailOf(user), emailVerified: true })
   await page.context().close()
@@ -522,6 +565,7 @@ test("a player in an unfinished game adds their email, and goes on with it", asy
   await page.goto("/")
   await typeEmail(page, emailOf(user))
   await page.getByRole("button", { name: "I'm not playing it any more" }).click()
+  await confirmEmail(page, emailOf(user))
   await screen(page, "Email verified").waitFor()
   expect(await accountOf(user.uid)).toMatchObject({
     email: emailOf(user),
@@ -668,6 +712,7 @@ test("when the answer to creating the new account is lost, the next try goes on 
   await expectNoEmail(user)
   await openVerificationLink(emailOf(user))
   await playfulButton(page, "I've verified my email").click()
+  await confirmEmail(page, emailOf(user))
   await screen(page, "Email verified").waitFor()
   await page.context().close()
 })
@@ -686,6 +731,7 @@ for (const isSessionOver of [false, true]) {
     // The emulator ends the sessions that started before the second in which an email is added
     await sleep(1100)
     await playfulButton(page, "I've verified my email").click()
+    await confirmEmail(page, emailOf(user))
     await expect(screen(page, "One last step")).toBeFocused()
     await expect(page.getByText("Your email is verified.")).toBeVisible()
     await expect(page.getByRole("alert")).toHaveText(
@@ -797,6 +843,7 @@ test("when Firebase wants a recent sign-in, a code by SMS is enough and the emai
   await openVerificationLink(emailOf(user))
   await refuseOnce()
   await playfulButton(page, "I've verified my email").click()
+  await confirmEmail(page, emailOf(user))
   await expect(screen(page, "Confirm it's you")).toBeFocused()
   await expectFitsSmallPhones(page)
 
@@ -942,6 +989,7 @@ test("on small phones, every email screen scrolls down to its last button", asyn
   await screen(page, "Verify your email").waitFor()
   await openVerificationLink(emailOf(user))
   await playfulButton(page, "I've verified my email").click()
+  await confirmEmail(page, emailOf(user))
   await screen(page, "Email verified").waitFor()
   await expectFitsSmallPhones(page, playfulButton(page, "Continue"))
   await page.context().close()

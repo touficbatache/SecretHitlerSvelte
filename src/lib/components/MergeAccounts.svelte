@@ -65,10 +65,10 @@
   // helped: the first time an account is opened with Google, Firebase gives it the Google name.
   // If its email wasn't verified, it also loses its password and phone number.
   //
-  // An account that has no game is merged without asking: there is nothing to choose. It is mostly
-  // the one that EmailGate.svelte has just created to verify the email. If the email was mistyped, its
-  // owner may have signed in to that account with Google meanwhile. The password is the player's
-  // then, and proves nothing: only Google does.
+  // With an account that has no game, there is nothing to choose. It is mostly the one that
+  // EmailGate.svelte has just created to verify the email. If the email was mistyped, its owner may
+  // have opened the link, or signed in to that account with Google meanwhile. The password is the
+  // player's then, and proves nothing: they are asked if the email is theirs, or to use Google.
 
   /** The email to add, or the one of the Google account to add. */
   export let email: string
@@ -110,6 +110,7 @@
     | "signIn"
     | "forgotPassword"
     | "phoneQuestion"
+    | "emailQuestion"
     | "merge"
     | "sharedGame"
     | "delete"
@@ -133,7 +134,9 @@
   let isGoogleUsed: boolean = false
   $: otherEmail = otherUser?.email ?? email
   let preview: MergePreview | undefined
-  /** Whether a merge was already sent without asking. */
+  /** Whether the player said that this account, or its email, is theirs. */
+  let isSaidTheirs: boolean = false
+  /** Whether a merge was already sent without asking what to keep. */
   let isMergeTried: boolean = false
   /** With a shared game, the account to keep. */
   let keep: "this" | "other" = "this"
@@ -232,6 +235,12 @@
   function confirmPhone() {
     // Not to be asked again if they keep that account
     rememberPasswordReset(undefined)
+    isSaidTheirs = true
+    run(showPreview)
+  }
+
+  function confirmEmail() {
+    isSaidTheirs = true
     run(showPreview)
   }
 
@@ -327,6 +336,10 @@
         error = "This account also opens with Google. If it's yours, continue with Google."
         return
       }
+      if (mustAskEmail()) {
+        step = "emailQuestion"
+        return
+      }
       isMergeTried = true
       await merge("both")
       // Still here: it was refused. The player can try again from the next screen.
@@ -343,6 +356,11 @@
   function mustProveGoogle(): boolean {
     const hasGoogle: boolean = otherUser?.signInMethods.includes("google.com") === true
     return hasGoogle && !isGoogleUsed && !isGoogleProven
+  }
+
+  /** Whether only a password that they have just chosen opened the account (see the top). */
+  function mustAskEmail(): boolean {
+    return !isSaidTheirs && !isGoogleUsed && !isGoogleProven && !isOtherPassword
   }
 
   /** What to say of the merge, once the email is added. */
@@ -530,6 +548,35 @@
       >
     {/if}
   </PhoneQuestion>
+{:else if step === "emailQuestion"}
+  <AccountScreen {error} title="Is this your email?">
+    <div class="flex flex-col gap-3 text-center">
+      <p class="[overflow-wrap:anywhere]"><b>{otherEmail}</b></p>
+      <p>Check every letter: whoever reads this inbox can get into your account.</p>
+    </div>
+
+    <svelte:fragment slot="buttons">
+      <PlayfulButton
+        enabled={!isBusy}
+        extraClasses="w-full"
+        on:click={confirmEmail}
+        size="small"
+        type="button"
+      >
+        {isBusy ? "Checking..." : "Yes, it's mine"}
+      </PlayfulButton>
+      <PlayfulButton
+        colors={DARK_BUTTON}
+        enabled={!isBusy}
+        extraClasses="w-full"
+        on:click={() => dispatch("cancel")}
+        size="small"
+        type="button"
+      >
+        No, use another email
+      </PlayfulButton>
+    </svelte:fragment>
+  </AccountScreen>
 {:else if step === "confirm"}
   <PhoneSignIn confirming={true} on:back={cancelConfirm} on:confirmed={retryRefused}>
     <div class="flex flex-col text-center">
