@@ -157,7 +157,7 @@
       <div class="contents md:flex md:flex-1 md:self-stretch md:flex-col">
         <form
           class="w-full {logoOnPhones ? 'md:mt-auto' : 'mt-auto'} {$$slots.footer
-            ? ''
+            ? '[@media(max-width:767px)_and_(max-height:660px)]:gap-2.5'
             : 'mb-auto'} flex flex-col gap-4 px-10"
           novalidate
           on:submit|preventDefault

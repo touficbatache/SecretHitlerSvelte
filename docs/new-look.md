@@ -23,10 +23,16 @@ Safari's bar takes a good part of the height, so the same phone has two sizes. F
 | Where                       | Size of the page |
 | --------------------------- | ---------------- |
 | Opened from the Home Screen | 390x797          |
-| In Safari                   | 390x661          |
+| In Safari                   | 390x645          |
 
 Heights use `dvh`, and what is at the edges respects `env(safe-area-inset-…)`. The smallest phone the
 tests check is 320 px wide.
+
+The Safari size was measured on a real iPhone. The other sizes to check: 375x553, 320x568, 430x885 and 412x915.
+
+A screen adapts with one unit that grows with the room it has (`--g`, `--k`, `--logo`, `--q`), and every size
+in it is a multiple of that unit. Fixed steps ("under 600 px, use this size") leave heights between two steps
+where something overlaps or scrolls.
 
 ## Windows
 

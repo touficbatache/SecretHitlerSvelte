@@ -682,7 +682,7 @@ test("on small phones, the page and the home menu show their last button", async
     [320, 454],
     [360, 640],
     [375, 553],
-    [390, 661],
+    [390, 645],
   ]) {
     await page.setViewportSize({ width, height })
     await playfulButton(page, "How to play").hover()

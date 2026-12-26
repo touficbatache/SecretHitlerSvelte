@@ -30,7 +30,7 @@ import {
 
 test.skip(!isNewLook, "only for the new look")
 
-const PHONE: { width: number; height: number } = { width: 390, height: 661 }
+const PHONE: { width: number; height: number } = { width: 390, height: 645 }
 const COMPUTER: { width: number; height: number } = { width: 1280, height: 800 }
 
 let alice: Page

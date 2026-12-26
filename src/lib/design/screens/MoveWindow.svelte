@@ -140,7 +140,9 @@
     display: flex;
     justify-content: center;
     gap: 12px;
-    padding: 24px var(--side) calc(22px + env(safe-area-inset-bottom));
+    /* smaller on phones less than 640px high */
+    padding: clamp(18px, 10dvh - 40px, 24px) var(--side)
+      calc(clamp(14px, 10dvh - 42px, 22px) + env(safe-area-inset-bottom));
   }
   .foot :global(.btn) {
     flex: 0 1 300px;

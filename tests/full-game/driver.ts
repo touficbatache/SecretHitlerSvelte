@@ -55,7 +55,7 @@ const DESKTOP: { width: number; height: number } = isNewLook
   ? { width: 1440, height: 900 }
   : { width: 1280, height: 720 }
 const PHONE: { width: number; height: number } = isNewLook
-  ? { width: 390, height: 661 }
+  ? { width: 390, height: 645 }
   : { width: 375, height: 667 }
 
 // How long a move, or the pause after it, may take to show. Only reached when something is wrong:
