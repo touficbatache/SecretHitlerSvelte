@@ -349,11 +349,14 @@ test("without a phone number, a used Google account comes with an explanation", 
 
 test("Google added in another tab isn't taken for someone else's", async ({ browser }) => {
   const { page, user } = await start(browser, "paul")
+  // Opened first: this tab soon notices what the other one added, and has no button any more
+  const googleWindow: Page = await openGoogle(page, "Add Google")
   const tab: Page = await page.context().newPage()
   await tab.goto(PATH)
   await useNewGoogleAccount(await openGoogle(tab, "Add Google"), googleOf(user))
   await tab.getByText("Google added.").waitFor()
-  await chooseGoogleAccount(await openGoogle(page, "Add Google"), googleOf(user))
+  await googleWindow.reload()
+  await chooseGoogleAccount(googleWindow, googleOf(user))
   await page.getByText("Google added.").waitFor()
   await expect(page.getByText(`Google: ${googleOf(user)}`)).toBeVisible()
   await page.context().close()
