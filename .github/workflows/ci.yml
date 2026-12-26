@@ -13,10 +13,41 @@ concurrency:
 
 permissions:
   contents: read
+  # To know what a pull request changes, and whether its checks have passed
+  actions: read
+  pull-requests: read
 
 jobs:
+  # Code that a pull request was already tested with isn't tested again once it is merged. If this
+  # job fails, everything runs.
+  what-to-run:
+    name: What has to run
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      tests: ${{ steps.answer.outputs.tests }}
+      deploy: ${{ steps.answer.outputs.deploy }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: answer
+        run: .github/scripts/what-to-run.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
+          WORKFLOWS: ci.yml full-games.yml
+
   check:
     name: Lint, type check, build and unit tests
+    needs: what-to-run
+    # Prettier also reads the documentation
+    if: >-
+      !cancelled() &&
+      (github.event_name == 'pull_request' || needs.what-to-run.outputs.tests != 'false')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -54,6 +85,8 @@ jobs:
 
   e2e:
     name: End-to-end tests (${{ matrix.design }} look, part ${{ matrix.part }})
+    needs: what-to-run
+    if: ${{ !cancelled() && needs.what-to-run.outputs.tests != 'false' }}
     # Playwright 1.56 can't install Chromium on Ubuntu 26.04, which ubuntu-latest now is
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -110,12 +143,16 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # Every push to master that passes both jobs goes live. See "Deploy" in the README for the
-  # one-time setup.
+  # Every push to master goes live once its code has passed both jobs, here or on its pull request.
+  # Unless it only changes documentation. See "Deploy" in the README for the one-time setup.
   deploy:
     name: Deploy to Firebase
-    needs: [check, e2e]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    needs: [what-to-run, check, e2e]
+    if: >-
+      !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/master' &&
+      needs.what-to-run.outputs.deploy != 'false' &&
+      ((needs.check.result == 'success' && needs.e2e.result == 'success') ||
+      (needs.what-to-run.result == 'success' && needs.what-to-run.outputs.tests == 'false'))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: production

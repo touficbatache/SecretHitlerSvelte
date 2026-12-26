@@ -1,12 +1,8 @@
-name: Full games
+name: Play full games
 
-# Plays full games with one browser per player, against the real game API. The API lives in its own
-# repository, so both are needed: this workflow can be called from either one. It isn't part of
-# ci.yml, where a slow game would hold back the next deploy: a run on master waits for the one before.
+# The full games: see full-games.yml, here and in the API's repository. Both are needed to play, so
+# this workflow can be called from either one.
 on:
-  push:
-    branches: [master]
-  pull_request:
   workflow_call:
     inputs:
       server-ref:
@@ -30,11 +26,23 @@ permissions:
   contents: read
 
 jobs:
+  # One machine for each long game. The last one plays whatever the others don't, so a new test
+  # always runs somewhere.
   full-game:
-    name: One browser per player
+    name: One browser per player (${{ matrix.part }})
     # Playwright 1.56 can't install Chromium on Ubuntu 26.04, which ubuntu-latest now is
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: chaos and vetoes
+            tests: --grep "5 players. chaos"
+          - part: 7 players
+            tests: --grep "7 players"
+          - part: the others
+            tests: --grep-invert "5 players. chaos|7 players"
     defaults:
       run:
         working-directory: SecretHitlerSvelte
@@ -85,13 +93,15 @@ jobs:
 
       - name: Full games
         run: npm run test:full
+        env:
+          TESTS: ${{ matrix.tests }}
 
       # A screenshot of every player's page when a game failed
       - name: Upload the screenshots
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: full-game-results
+          name: full-game-results-${{ strategy.job-index }}
           path: SecretHitlerSvelte/test-results/
           if-no-files-found: ignore
           retention-days: 7

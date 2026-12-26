@@ -554,13 +554,31 @@ test("an ending without a new policy opens the end screen at once", async () => 
   await enterGame(alice, code, "/gameplay")
   await alice.getByText("Vote", { exact: true }).first().waitFor()
 
+  // Measured in the page, between the news and the window, so that a slow computer doesn't count
+  await alice.evaluate(() => {
+    const seen: { news?: number; window?: number } = {}
+    const look: () => void = () => {
+      if (document.querySelector('[data-phase="gameEnded_fascist"]')) seen.news ??= Date.now()
+      if (document.body.textContent?.includes("won the game")) seen.window ??= Date.now()
+    }
+    new MutationObserver(look).observe(document.body, {
+      attributes: true,
+      childList: true,
+      subtree: true,
+    })
+    ;(window as any).endSeen = seen
+  })
+
   // The last vote elects Hitler as Chancellor: the game ends, the board doesn't change
   await db("PATCH", `ongoingGames/${code}`, {
     status: "gameEnded",
     subStatus: "gameEnded_fascist",
     currentSession: null,
   })
-  await expect(endScreen(alice)).toBeVisible({ timeout: 2000 })
+  await expect(endScreen(alice)).toBeVisible()
+  const { news, window: end } = await alice.evaluate(() => (window as any).endSeen)
+  // After a new policy, it waits 3 seconds
+  expect(end - news).toBeLessThan(2000)
   // No card is missing from the board: the window says why the game ended
   await expect(alice.getByText("Hitler was elected Chancellor")).toBeVisible()
 })
@@ -713,15 +731,15 @@ test("a policy peek ignores another game's cached cards and asks the server", as
       ).some((call) => call.endpoint === "action" && call.body.action?.type === "usePower"),
     "the peek request",
   )
-  await sleep(500)
-  const peeks: Record<string, string | null> = await alice.evaluate(() =>
-    Object.fromEntries(
-      Object.keys(sessionStorage)
-        .filter((key) => key.startsWith("policyPeek"))
-        .map((key) => [key, sessionStorage.getItem(key)]),
-    ),
-  )
-  expect(peeks).toEqual({ [`policyPeek:${code}:3`]: "liberal,fascist,liberal" })
+  const peeks: () => Promise<Record<string, string | null>> = () =>
+    alice.evaluate(() =>
+      Object.fromEntries(
+        Object.keys(sessionStorage)
+          .filter((key) => key.startsWith("policyPeek"))
+          .map((key) => [key, sessionStorage.getItem(key)]),
+      ),
+    )
+  await expect.poll(peeks).toEqual({ [`policyPeek:${code}:3`]: "liberal,fascist,liberal" })
 })
 
 /** Alice picks Ja and presses Vote, in a game where carol nominated dave. */
