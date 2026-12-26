@@ -857,16 +857,64 @@
 /* ---------- windows ---------- */
 .new-look .window {
   padding-bottom: 28px;
-  animation: look-pop 0.2s ease-out;
 }
 .new-look .window > .close {
   position: absolute;
   right: -14px;
   top: -14px;
 }
-@keyframes look-pop {
-  from {
-    transform: translateY(14px);
+/* how Over.svelte holds one over the page: a window higher than the screen scrolls */
+.new-look.over-page {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));
+  overflow: hidden auto;
+}
+.new-look.over-page > .veil {
+  position: fixed;
+  z-index: 0;
+}
+.new-look.over-page > .box {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  margin: auto;
+  outline: none;
+}
+/* the window stays inside the screen, and what is in it scrolls */
+.new-look.over-page.fitted {
+  grid-template-rows: minmax(0, 1fr);
+}
+.new-look.over-page.fitted > .box {
+  display: flex;
+  flex-direction: column;
+  max-height: 100%;
+}
+@media (max-width: 899px) {
+  .new-look.over-page {
+    padding-inline: 16px;
+  }
+  .new-look.over-page .window:not(.page) > .close {
+    right: -8px;
+  }
+  .new-look.over-page .window:not(.page) > .back {
+    left: -8px;
+    top: -14px;
+  }
+}
+/* how MoveWindow.svelte holds one over the game: on a computer it is the panel of Table.svelte, and
+   the boards can still be used */
+@media (min-width: 900px) and (orientation: landscape) {
+  .new-look.over-table {
+    pointer-events: none;
+  }
+  .new-look.over-table > .hand-panel {
+    --gap: max(16px, 2.6dvh);
+    inset: var(--gap) var(--gap) var(--gap) auto;
+    width: clamp(358px, 30vw, 100dvh * 0.56);
+    pointer-events: auto;
   }
 }
 /* heads side by side, sliding under each other when the team is large */
@@ -896,9 +944,4 @@
   --mid: 2.6px;
   --wid: 4px 4px 8px;
   --out: 1px 1px 5px;
-}
-@media (prefers-reduced-motion: reduce) {
-  .new-look .window {
-    animation: none;
-  }
 }

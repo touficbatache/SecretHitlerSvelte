@@ -28,6 +28,24 @@ Safari's bar takes a good part of the height, so the same phone has two sizes. F
 Heights use `dvh`, and what is at the edges respects `env(safe-area-inset-…)`. The smallest phone the
 tests check is 320 px wide.
 
+## Windows
+
+Every window over a page, in both looks, is made with
+[`Overlay.svelte`](../src/lib/components/Overlay.svelte): mostly through `Over` (new look), `MoveWindow` (new
+look, during a game) or `FloatingWindow` (today's look). It gives them all the movement of the home page's menu:
+200 ms to open, and the same to close. A unit test fails when a window is made without it.
+
+- What closes is a copy of the window, which takes its place and only plays the movement (`playClosing` in
+  [`overlay_transitions.ts`](../src/lib/overlay_transitions.ts)). The window itself goes at once, so what it
+  shows can't change while it closes, and a click can't reach it.
+- Don't use Svelte's `out:` or `transition:` for a window. By default they are only played when the block right
+  around the element goes, and ours often go with something larger: an `{#await import(…)}` or a phase of the
+  game. With `|global` they are always played, but Svelte then keeps the whole page until they end. When something
+  else changes meanwhile, Svelte 4 can lose track of that page, and it stays on the screen for good, over the
+  next one: "Play again" and the sign-in window did that when this was tried.
+- Nothing moves when the page changes, except between the home page and the sign-in window, which share a layout
+  (see [`page_groups.ts`](../src/lib/page_groups.ts)), nor for people who asked their device to reduce motion.
+
 ## Installing the app
 
 Chrome tells the page when it can install the app, and the page then shows a button. iPhones and iPads

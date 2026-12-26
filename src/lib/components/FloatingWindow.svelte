@@ -1,9 +1,8 @@
 <script lang="ts">
   import { createEventDispatcher, type EventDispatcher } from "svelte"
-  import { quartOut } from "svelte/easing"
-  import { fade } from "svelte/transition"
 
   import { clickOutside } from "$lib/click_outside"
+  import Overlay from "$lib/components/Overlay.svelte"
   import SimpleButton from "$lib/components/SimpleButton.svelte"
 
   export let allowDismiss: boolean = true
@@ -17,13 +16,13 @@
 {#if open}
   <!-- On phones, a window higher than the screen scrolls. It is centered by its margins: with
     items-center, its top would be out of reach. -->
-  <div
-    class="absolute inset-0 z-max flex justify-center md:items-center max-md:overflow-y-auto"
-    transition:fade={{ duration: 300, easing: quartOut }}
+  <Overlay
+    classes="absolute inset-0 flex justify-center md:items-center max-md:overflow-y-auto"
+    veilClasses="-z-10 absolute max-md:fixed inset-0 bg-black bg-opacity-60"
+    windowClasses="relative max-md:my-auto {classes}"
   >
-    <div class="-z-10 absolute max-md:fixed inset-0 bg-black bg-opacity-60" />
     <div
-      class="relative max-md:my-auto {classes}"
+      class="contents"
       use:clickOutside={allowDismiss ? { callback: () => (open = false) } : undefined}
     >
       {#if allowMinimize}
@@ -40,5 +39,5 @@
       {/if}
       <slot />
     </div>
-  </div>
+  </Overlay>
 {/if}
