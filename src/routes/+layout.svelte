@@ -1,6 +1,5 @@
 <script lang="ts">
   import "../app.postcss"
-  import "iconify-icon"
   import { onDestroy, setContext } from "svelte"
   import { type Readable, writable, type Writable } from "svelte/store"
 

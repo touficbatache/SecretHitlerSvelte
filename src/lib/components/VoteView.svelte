@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from "@iconify/svelte"
   import { createEventDispatcher, type EventDispatcher } from "svelte"
 
   import { hasElectionSucceeded } from "$lib/ballots"
@@ -80,7 +81,7 @@
         >
           <div class="w-full rounded-lg aspect-[7/10] bg-contain bg-center bg-card-ballot-ja" />
           {#if vote === true}
-            <iconify-icon
+            <Icon
               class="absolute -left-3 -top-3 -rotate-90 text-2xl text-white bg-black rounded-full"
               icon="fa:check-circle"
             />
@@ -96,7 +97,7 @@
         >
           <div class="w-full rounded-lg aspect-[7/10] bg-contain bg-center bg-card-ballot-nein" />
           {#if vote === false}
-            <iconify-icon
+            <Icon
               class="absolute -left-3 -top-3 -rotate-90 text-2xl text-white bg-black rounded-full"
               icon="fa:check-circle"
             />
@@ -129,13 +130,13 @@
         {:else}
           <span>
             {#if hasElectionSucceeded(currentSession, players?.alive().length ?? 0)}
-              The Government has succeeded&nbsp;&nbsp;<iconify-icon
-                class="text-white align-[-0.16rem]"
+              The Government has succeeded&nbsp;&nbsp;<Icon
+                class="inline text-white align-[-0.16rem]"
                 icon="fa:check-circle"
               />
             {:else}
-              The Government has failed&nbsp;&nbsp;<iconify-icon
-                class="text-white align-[-0.16rem]"
+              The Government has failed&nbsp;&nbsp;<Icon
+                class="inline text-white align-[-0.16rem]"
                 icon="fa:times-circle"
               />
             {/if}

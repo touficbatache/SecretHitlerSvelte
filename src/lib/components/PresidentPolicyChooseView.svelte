@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from "@iconify/svelte"
   import { createEventDispatcher, type EventDispatcher } from "svelte"
 
   import Deck from "$lib/components/Deck.svelte"
@@ -157,24 +158,24 @@
             {/if}
             {#if isPresident}
               <span class="text-sm text-center text-neutral-400">
-                <iconify-icon
-                  class="align-[-0.14rem]"
+                <Icon
+                  class="inline align-[-0.14rem]"
                   icon="fa:info-circle"
                 />&nbsp;&nbsp;Next,&nbsp;your&nbsp;Chancellor&nbsp;will
                 choose&nbsp;which&nbsp;policy&nbsp;to&nbsp;enact
               </span>
             {:else if isChancellor}
               <span class="text-sm text-center text-neutral-400">
-                <iconify-icon
-                  class="align-[-0.14rem]"
+                <Icon
+                  class="inline align-[-0.14rem]"
                   icon="fa:info-circle"
                 />&nbsp;&nbsp;Next,&nbsp;you&nbsp;will&nbsp;choose
                 which&nbsp;policy&nbsp;to&nbsp;enact
               </span>
             {:else}
               <span class="text-sm text-center text-neutral-400">
-                <iconify-icon
-                  class="align-[-0.14rem]"
+                <Icon
+                  class="inline align-[-0.14rem]"
                   icon="fa:info-circle"
                 />&nbsp;&nbsp;Next,&nbsp;the&nbsp;Chancellor&nbsp;will
                 choose&nbsp;which&nbsp;policy&nbsp;to&nbsp;enact
