@@ -6,8 +6,8 @@
    */
   import "$lib/design/new_look.css"
   import { createEventDispatcher, type EventDispatcher } from "svelte"
-  import { fade } from "svelte/transition"
 
+  import Overlay from "$lib/components/Overlay.svelte"
   import type { Character } from "$lib/design/characters"
   import Icon from "$lib/design/Icon.svelte"
   import Seat from "$lib/design/Seat.svelte"
@@ -40,7 +40,7 @@
   }
 </script>
 
-<div class="new-look over absolute inset-0 z-max" transition:fade={{ duration: 200 }}>
+<Overlay classes="new-look over-table absolute inset-0" windowClasses="hand-panel absolute inset-0">
   <!-- The panel, on a computer. Apart from what it holds, so that its edge doesn't scroll away -->
   <div class="panel frame" class:blue={team === "liberal"} class:red={team === "fascist"} />
   <div class="move quilt">
@@ -82,7 +82,7 @@
       </div>
     {/if}
   </div>
-</div>
+</Overlay>
 
 <style>
   .move {
@@ -154,19 +154,12 @@
 
   /* A computer: the boards stay in sight on the left */
   @media (min-width: 900px) and (orientation: landscape) {
-    .over {
-      /* the panel of Table.svelte */
-      --gap: max(16px, 2.6dvh);
-      pointer-events: none;
-    }
     .move,
     .frame.frame {
       position: absolute;
-      inset: var(--gap) var(--gap) var(--gap) auto;
+      inset: 0;
       display: flex;
-      width: clamp(358px, 30vw, 100dvh * 0.56);
       height: auto;
-      pointer-events: auto;
     }
     .move.move {
       background: none;

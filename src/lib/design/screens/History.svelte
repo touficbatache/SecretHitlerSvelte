@@ -23,12 +23,11 @@
 <script lang="ts">
   /** The player's games. What its buttons do is in routes/history. */
   import { createEventDispatcher, type EventDispatcher } from "svelte"
-  import { fade } from "svelte/transition"
 
-  import { clickOutside } from "$lib/click_outside"
   import Card from "$lib/design/Card.svelte"
   import GameTicket from "$lib/design/GameTicket.svelte"
   import Icon from "$lib/design/Icon.svelte"
+  import Over from "$lib/design/screens/Over.svelte"
   import Screen from "$lib/design/screens/Screen.svelte"
 
   export let list: Promise<HistoryList>
@@ -142,15 +141,14 @@
   </div>
 
   {#if isErrorOpen}
-    <div class="over" transition:fade={{ duration: 150 }}>
-      <div class="veil" />
-      <div class="panel oops" use:clickOutside={{ callback: () => (isErrorOpen = false) }}>
+    <Over label="An error occurred" on:close={() => (isErrorOpen = false)} width={400}>
+      <div class="panel oops">
         <p role="alert">An error occurred: {error}</p>
         <button class="btn small" on:click={() => (isErrorOpen = false)} type="button">
           <span class="e">Close</span>
         </button>
       </div>
-    </div>
+    </Over>
   {/if}
 </Screen>
 
@@ -223,20 +221,10 @@
     width: 100%;
     margin-top: 12px;
   }
-  .over {
-    position: fixed;
-    z-index: 5;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    padding: 24px;
-  }
   .oops {
-    z-index: 2;
     display: grid;
     justify-items: center;
     gap: 16px;
-    max-width: 400px;
     text-align: center;
   }
   .oops p {

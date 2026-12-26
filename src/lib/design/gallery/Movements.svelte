@@ -12,6 +12,7 @@
   import Tracker from "$lib/design/Tracker.svelte"
   import TurningCard from "$lib/design/TurningCard.svelte"
   import Window from "$lib/design/Window.svelte"
+  import { pop } from "$lib/overlay_transitions"
 
   const HAND: CardKind[] = ["policy-fascist", "policy-liberal", "policy-fascist"]
   const INTRO_LINES: string[] = [
@@ -21,13 +22,13 @@
   ]
 
   // These play again when their number changes
-  let windowRound: number = 0
   let messageRound: number = 0
   let introRound: number = 0
   let countRound: number = 0
   let policies: number = 2
   let fails: 0 | 1 | 2 | 3 = 1
 
+  let isWindowOpen: boolean = true
   let isOpen: boolean = true
 
   let isDealing: boolean = false
@@ -79,11 +80,15 @@
 
 <Variant name="window pops in">
   <div class="scene">
-    {#key windowRound}
-      <Window canClose={false} title="Menu"><p class="hello">Hello</p></Window>
-    {/key}
+    {#if isWindowOpen}
+      <div transition:pop>
+        <Window canClose={false} title="Menu"><p class="hello">Hello</p></Window>
+      </div>
+    {/if}
   </div>
-  <button class="btn dark small" on:click={() => windowRound++}><span class="e">Play</span></button>
+  <button class="btn dark small" on:click={() => (isWindowOpen = !isWindowOpen)}
+    ><span class="e">Play</span></button
+  >
 </Variant>
 
 <Variant name="cards are dealt from the pile">

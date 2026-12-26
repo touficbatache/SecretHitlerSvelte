@@ -6,6 +6,7 @@
   import "$lib/design/new_look.css"
   import { createEventDispatcher, type EventDispatcher } from "svelte"
 
+  import Overlay from "$lib/components/Overlay.svelte"
   import { type Character, CHARACTERS } from "$lib/design/characters"
   import { fitWidth } from "$lib/fit_width"
   import type { Player, PlayerMembership } from "$lib/player"
@@ -36,7 +37,7 @@
   $: isLong = hasNextGame && !isJoining && !watching
 </script>
 
-<div class="new-look absolute inset-0 z-max">
+<Overlay classes="new-look absolute inset-0" windowClasses="absolute inset-0">
   <div class="rays end" class:blue={isLiberal} class:long={isLong} class:red={!isLiberal}>
     <div class="poster">
       <div class="hero">
@@ -125,14 +126,12 @@
       </div>
     </div>
   </div>
-</div>
+</Overlay>
 
 <style>
-  .new-look {
-    background: var(--page);
-  }
   /* --q is one pixel of the 390 x 844 mockup: every size follows the screen */
   .end.end {
+    background-color: var(--page);
     --st: env(safe-area-inset-top, 0px);
     --sb: env(safe-area-inset-bottom, 0px);
     --q: clamp(0.6px, min(100vw / 390, (100dvh - var(--st)) / 844), 1.7px);

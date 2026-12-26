@@ -1,21 +1,22 @@
 <script lang="ts">
   /**
-   * What the window to sign in is made of: /design/signIn, and ?step=code. The real steps are in
-   * components/SignIn.svelte, which needs the server.
+   * /design/signIn: the real form, which really signs in. ?step=code: what it is made of for the
+   * code, since that step needs a phone number first.
    */
   import { page } from "$app/stores"
-  import { DARK_BUTTON } from "$lib/buttons"
   import AccountScreen from "$lib/components/AccountScreen.svelte"
-  import GoogleButton from "$lib/components/GoogleButton.svelte"
   import PinInput from "$lib/components/PinInput.svelte"
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
-  import PlayfulTextField from "$lib/components/PlayfulTextField.svelte"
-  import TextButton from "$lib/components/TextButton.svelte"
+  import SignIn from "$lib/components/SignIn.svelte"
+  import { readConfig } from "$lib/config"
   import { openPreview } from "$lib/design/screens/previews/open"
   import Screen from "$lib/design/screens/Screen.svelte"
   import SignInWindow from "$lib/design/screens/SignInWindow.svelte"
+  import { initializeFirebase } from "$lib/firebase"
 
-  let email: string = ""
+  // The other previews do without it
+  initializeFirebase(readConfig())
+
   let pin: string = "281"
 </script>
 
@@ -33,17 +34,6 @@
       </svelte:fragment>
     </AccountScreen>
   {:else}
-    <AccountScreen title="Sign in to create a game">
-      <PlayfulTextField bind:value={email} label="Email" type="email" />
-      <svelte:fragment slot="buttons">
-        <PlayfulButton enabled={email !== ""} type="submit">Sign in</PlayfulButton>
-        <GoogleButton colors={DARK_BUTTON}>Continue with Google</GoogleButton>
-      </svelte:fragment>
-      <svelte:fragment slot="footer">
-        <TextButton on:click={() => openPreview("signIn?step=code")}>
-          Sign in with your phone number instead
-        </TextButton>
-      </svelte:fragment>
-    </AccountScreen>
+    <SignIn title="Sign in to create a game" />
   {/if}
 </SignInWindow>

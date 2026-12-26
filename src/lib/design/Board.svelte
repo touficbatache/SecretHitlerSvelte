@@ -3,7 +3,9 @@
    * A policy board with its played cards. It takes the width of its parent. A tap opens it as large
    * as the screen allows: on a phone held upright it lies on its side, to use the whole height.
    */
+  import Overlay from "$lib/components/Overlay.svelte"
   import Icon from "$lib/design/Icon.svelte"
+  import { overlayMs } from "$lib/overlay_transitions"
 
   export let team: "liberal" | "fascist"
   export let policies: number = 0
@@ -12,7 +14,21 @@
   /** The last card was just played: it drops onto the board and keeps a golden edge. */
   export let isNew: boolean = false
 
+  // The browser puts it over everything, wherever the board is, keeps the keyboard in it, and gives
+  // it back to the button that opened it
   let dialog: HTMLDialogElement
+  let isLarge: boolean = false
+
+  function enlarge() {
+    isLarge = true
+    if (!dialog.open) dialog.showModal()
+  }
+
+  function shrink() {
+    isLarge = false
+    // It holds the window until it has closed. A tap may have opened it again by then.
+    setTimeout(() => !isLarge && dialog?.close(), overlayMs())
+  }
 
   $: spaces = team === "liberal" ? 5 : 6
   $: size = players <= 6 ? "p56" : players <= 8 ? "p78" : "p910"
@@ -27,12 +43,7 @@
   }))
 </script>
 
-<button
-  aria-label="{label}. Enlarge"
-  class="open"
-  on:click={() => dialog.showModal()}
-  type="button"
->
+<button aria-label="{label}. Enlarge" class="open" on:click={enlarge} type="button">
   <span class="board {look}">
     {#each cards as card (card.key)}<i class:new={card.isNew} />{/each}
   </span>
@@ -40,13 +51,28 @@
 
 <!-- A tap anywhere closes it. From the keyboard: Escape, or the button -->
 <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-noninteractive-element-interactions -->
-<dialog aria-label={label} bind:this={dialog} on:click={() => dialog.close()}>
-  <div class="large {team}-large">
-    <div class="board {look}">
-      {#each cards as card (card.key)}<i />{/each}
-    </div>
-  </div>
-  <button aria-label="Close" class="stamp" type="button"><Icon name="close" size={22} /></button>
+<dialog
+  aria-label={label}
+  bind:this={dialog}
+  on:cancel|preventDefault={shrink}
+  on:click={shrink}
+  on:close={() => (isLarge = false)}
+>
+  {#if isLarge}
+    <Overlay
+      classes="absolute inset-0"
+      veilClasses="absolute inset-0 bg-black/[0.85]"
+      windowClasses="absolute inset-0"
+    >
+      <div class="large {team}-large">
+        <div class="board {look}">
+          {#each cards as card (card.key)}<i />{/each}
+        </div>
+      </div>
+      <button aria-label="Close" class="stamp" type="button"><Icon name="close" size={22} /></button
+      >
+    </Overlay>
+  {/if}
 </dialog>
 
 <style>
@@ -75,8 +101,9 @@
     cursor: zoom-out;
   }
 
+  /* Overlay darkens the page */
   dialog::backdrop {
-    background: rgba(0, 0, 0, 0.85);
+    background: none;
   }
 
   /* --long and --short: the room along and across the board */

@@ -455,7 +455,6 @@
 }
 .new-look .window.page {
   padding: 23px 17px 24px;
-  animation: none;
 }
 .new-look .window.page > h2 {
   font-size: min(34px, 9.2vw);
@@ -557,6 +556,11 @@
 }
 
 /* ---------- a menu under the button that opens it ---------- */
+@keyframes look-pop {
+  from {
+    transform: translateY(14px);
+  }
+}
 .new-look .panel.drop {
   width: 100%;
   padding: 18px 20px 20px;
