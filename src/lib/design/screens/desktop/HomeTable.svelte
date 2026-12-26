@@ -10,15 +10,17 @@
 
   import roleBack from "$lib/design/art/desktop/table-role-back.webp"
   import logo from "$lib/design/art/logo.svg"
-  import Icon, { type IconName } from "$lib/design/Icon.svelte"
+  import type { HomeChoice } from "$lib/design/home_menu"
+  import Icon from "$lib/design/Icon.svelte"
+  import MenuRow from "$lib/design/MenuRow.svelte"
+  import { picturesLoaded } from "$lib/design/pictures"
   import RoleCard from "$lib/design/RoleCard.svelte"
   import TextField from "$lib/design/TextField.svelte"
   import { currentDevice, isInstallable, needsInstallHint } from "$lib/install"
-  import { isInstallHintDismissed, rememberInstallHintDismissed } from "$lib/local_session"
+  import { setNewLook } from "$lib/new_look"
   import { cleanNickname } from "$lib/nickname"
 
-  type MenuChoice = "history" | "oldLook" | "rules" | "about" | "install" | "account" | "signOut"
-
+  export let isSignedIn: boolean
   export let name: string = ""
   export let savedName: string | undefined
   export let nameError: string
@@ -31,24 +33,17 @@
     toggleStreamer: null
     create: null
     join: null
-    choose: MenuChoice
+    choose: HomeChoice
   }> = createEventDispatcher<{
     save: null
     toggleStreamer: null
     create: null
     join: null
-    choose: MenuChoice
+    choose: HomeChoice
   }>()
 
-  /** The menu, after its first three lines. */
-  const ENTRIES: { choice: MenuChoice; icon: IconName; text: string }[] = [
-    { choice: "rules", icon: "help", text: "How to play" },
-    { choice: "about", icon: "info", text: "About" },
-    { choice: "account", icon: "account", text: "My account" },
-    { choice: "signOut", icon: "leave", text: "Sign out" },
-  ]
-  // An iPad on its side has this layout too
-  let isTipVisible: boolean = needsInstallHint(currentDevice(), isInstallHintDismissed())
+  // An iPad on its side has this layout too: there, the button opens the steps
+  const hasInstallSteps: boolean = needsInstallHint(currentDevice(), false)
 
   // The switch turns at once, before the server knows, and back if saving failed
   let isStreamerShown: boolean
@@ -59,35 +54,33 @@
   let isDealt: boolean = false
 
   onMount(async () => {
-    const styles: string[] = [...table.querySelectorAll("*")].flatMap((piece) =>
-      [undefined, "::before", "::after"].map((part) => {
-        const { backgroundImage, content }: CSSStyleDeclaration = getComputedStyle(piece, part)
-        return backgroundImage + content
-      }),
-    )
-    const urls: Set<string> = new Set(
-      styles.flatMap((style) => [...style.matchAll(/url\("(.+?)"\)/g)].map(([, url]) => url)),
-    )
-    const pictures: Promise<void>[] = [...urls].map((url) => {
-      const picture: HTMLImageElement = new Image()
-      picture.src = url
-      return picture.decode()
-    })
-    await Promise.allSettled(pictures)
+    await picturesLoaded(table)
     isDealt = true
   })
+
+  let accountButton: HTMLButtonElement
+  let isAccountOpen: boolean = false
+  // Signed out from another tab, for example: it has nothing to show any more
+  $: if (!isSignedIn) isAccountOpen = false
+
+  function closeAccount() {
+    isAccountOpen = false
+    accountButton.focus()
+  }
+
+  function choose(choice: HomeChoice) {
+    isAccountOpen = false
+    dispatch("choose", choice)
+  }
 
   function toggleStreamer() {
     if (isSavingStreamer) return
     isStreamerShown = !isStreamerShown
     dispatch("toggleStreamer")
   }
-
-  function hideTip() {
-    isTipVisible = false
-    rememberInstallHintDismissed()
-  }
 </script>
+
+<svelte:window on:keydown={({ key }) => key === "Escape" && isAccountOpen && closeAccount()} />
 
 <div class="new-look desktop home">
   <!-- Only to look at. The size of a piece is --n, in the units of desktop.css -->
@@ -105,52 +98,93 @@
 
   <nav aria-label="Menu">
     <div class="band"><div class="strip" /></div>
-    <button class="entry" on:click={() => dispatch("choose", "history")} type="button">
-      <Icon name="list" />Game history
+    <button class="entry" on:click={() => choose("rules")} type="button">
+      <Icon name="help" />How to play
     </button>
-    <button
-      aria-checked={isStreamerShown}
-      aria-disabled={isSavingStreamer}
-      class="entry"
-      on:click={toggleStreamer}
-      role="switch"
-      type="button"
-    >
-      <Icon name="streamer" />
-      <span class="mode">Streamer mode: {isStreamerShown ? "on" : "off"}</span>
-      <span class="toggle" />
-    </button>
+    {#if isSignedIn}
+      <span class="explained">
+        <button
+          aria-checked={isStreamerShown}
+          aria-describedby="streamer-hint"
+          aria-disabled={isSavingStreamer}
+          class="entry"
+          on:click={toggleStreamer}
+          role="switch"
+          type="button"
+        >
+          <Icon name="streamer" />
+          <span>Streamer mode: {isStreamerShown ? "on" : "off"}</span>
+          <span class="toggle" />
+        </button>
+        <span class="hint" id="streamer-hint" role="tooltip">Hides the game code</span>
+      </span>
+    {/if}
+    <!-- Beta switch: goes away with today's look -->
     <button
       aria-checked="true"
       class="entry"
-      on:click={() => dispatch("choose", "oldLook")}
+      on:click={() => setNewLook(false)}
       role="switch"
       type="button"
     >
       <Icon name="design" />New design (beta)
       <span class="toggle" />
     </button>
-    {#each ENTRIES as { choice, icon, text } (choice)}
-      <button class="entry" on:click={() => dispatch("choose", choice)} type="button">
-        <Icon name={icon} />{text}
+    <!-- End of the beta switch -->
+    {#if isSignedIn}
+      <button
+        bind:this={accountButton}
+        aria-expanded={isAccountOpen}
+        class="entry last"
+        on:click={() => (isAccountOpen = !isAccountOpen)}
+        type="button"
+      >
+        <Icon name="account" />My account<i aria-hidden="true" class="caret" />
       </button>
-    {/each}
+      {#if isAccountOpen}
+        <div aria-label="My account" class="panel drop" role="group">
+          <MenuRow class="plain" icon="list" on:click={() => choose("history")}>
+            Game history
+          </MenuRow>
+          <MenuRow class="plain" icon="account" on:click={() => choose("account")}>
+            Account settings
+          </MenuRow>
+          <hr class="dots" />
+          <MenuRow class="plain" icon="leave" on:click={() => choose("signOut")}>Sign out</MenuRow>
+        </div>
+      {/if}
+    {:else}
+      <button class="entry last" on:click={() => choose("signIn")} type="button">
+        <Icon name="account" />Sign in
+      </button>
+    {/if}
   </nav>
+
+  {#if isAccountOpen}
+    <div class="behind" on:click={closeAccount} role="presentation" />
+  {/if}
 
   <main>
     <h1><img alt="Secret Hitler" height="308" src={logo} width="438" /></h1>
-    <div class="nickname">
-      <label class="ts" for="nickname">Your nickname</label>
-      <TextField
-        bind:value={name}
-        clean={cleanNickname}
-        disabled={isSavingName}
-        error={nameError}
-        id="nickname"
-        on:save={() => dispatch("save")}
-        saved={savedName ?? ""}
-      />
-    </div>
+    {#if isSignedIn}
+      <div class="nickname">
+        <label class="ts" for="nickname">Your nickname</label>
+        <TextField
+          bind:value={name}
+          clean={cleanNickname}
+          disabled={isSavingName}
+          error={nameError}
+          id="nickname"
+          on:save={() => dispatch("save")}
+          saved={savedName ?? ""}
+        />
+      </div>
+    {:else}
+      <p class="pitch ts">
+        The social deduction board game, online with your friends!
+        <span>From 5 to 10 players</span>
+      </p>
+    {/if}
     <button class="btn big create" on:click={() => dispatch("create")} type="button">
       <span class="lines e">Create game</span>
     </button>
@@ -159,7 +193,7 @@
     </button>
   </main>
 
-  {#if $isInstallable}
+  {#if $isInstallable || hasInstallSteps}
     <button
       class="btn small dark install"
       on:click={() => dispatch("choose", "install")}
@@ -167,14 +201,6 @@
     >
       <Icon name="install" size={20} /><span class="e">Install app</span>
     </button>
-  {/if}
-  {#if isTipVisible}
-    <div class="tip">
-      <span>Tap Share, then “Add to Home Screen”, to play it like an app.</span>
-      <button aria-label="Hide this tip" on:click={hideTip} type="button">
-        <Icon name="close" size={18} />
-      </button>
-    </div>
   {/if}
 </div>
 
@@ -343,6 +369,18 @@
     font-size: calc(20 * var(--u));
     line-height: 1.25;
   }
+  .pitch {
+    margin: calc(4 * var(--u)) 0 calc(6 * var(--u));
+    font-size: calc(23 * var(--u));
+    line-height: 1.32;
+    text-wrap: balance;
+  }
+  .pitch > span {
+    display: block;
+    margin-top: calc(7 * var(--u));
+    color: var(--amber);
+    font-size: calc(18 * var(--u));
+  }
   .nickname :global(.field) {
     height: calc(62 * var(--u));
   }
@@ -392,14 +430,15 @@
   /* ---------- menu ---------- */
   nav {
     position: absolute;
-    z-index: 3;
+    /* over .behind: while the menu of the account is open, the bar still works */
+    z-index: 5;
     left: 0;
     right: 0;
     top: 0;
     height: var(--bar);
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    gap: calc(44 * var(--u));
     padding: 0 var(--left);
   }
   @media (max-width: 1023px) {
@@ -441,9 +480,62 @@
   .entry:hover {
     color: var(--amber);
   }
-  .entry:focus-visible,
-  .tip > button:focus-visible {
+  .entry:focus-visible {
     outline: 3px solid var(--focus);
+  }
+  .last {
+    margin-left: auto;
+  }
+  .entry[aria-expanded="true"] {
+    color: var(--amber);
+  }
+  .caret {
+    width: calc(10 * var(--u));
+    height: calc(10 * var(--u));
+    margin: calc(-5 * var(--u)) calc(2 * var(--u)) 0 calc(3 * var(--u));
+    border: solid var(--amber);
+    border-width: 0 calc(2.4 * var(--u)) calc(2.4 * var(--u)) 0;
+    transform: rotate(45deg);
+    transition: transform 0.15s;
+  }
+  [aria-expanded="true"] > .caret {
+    margin-top: calc(5 * var(--u));
+    transform: rotate(225deg);
+  }
+  nav > .panel.drop {
+    position: absolute;
+    right: calc(var(--left) - 18 * var(--u));
+    top: calc(74 * var(--u));
+    width: max(230px, 286 * var(--u));
+    padding: calc(20 * var(--u)) calc(22 * var(--u)) calc(24 * var(--u));
+  }
+  nav > .drop > :global(.row.plain) {
+    min-height: calc(48 * var(--u));
+    font-size: max(14px, 18 * var(--u));
+  }
+  .explained {
+    position: relative;
+    display: flex;
+  }
+  .hint {
+    position: absolute;
+    left: 50%;
+    top: calc(100% + 16 * var(--u));
+    transform: translateX(-50%);
+    padding: calc(8 * var(--u)) calc(14 * var(--u));
+    border-radius: 4px;
+    background: var(--dark);
+    box-shadow: inset 0 0 0 1.5px #ddcfa5, 0 3px 0 var(--edge), 0 7px 9px rgba(0, 0, 0, 0.6);
+    font-size: max(13px, 15 * var(--u));
+    line-height: 1.3;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s;
+  }
+  .explained:hover > .hint,
+  .explained:focus-within > .hint {
+    opacity: 1;
   }
   .toggle {
     width: calc(50 * var(--u));
@@ -465,33 +557,14 @@
     right: calc(30 * var(--u));
     bottom: calc(30 * var(--u));
   }
-  .tip {
-    position: absolute;
-    z-index: 3;
-    right: calc(30 * var(--u));
-    bottom: calc(30 * var(--u));
-    display: flex;
-    align-items: center;
-    padding: 3px 0 3px 16px;
-    border-radius: 4px;
-    background: var(--dark);
-    box-shadow: inset 0 0 0 1.5px #ddcfa5, 0 3px 0 var(--edge), 0 7px 9px rgba(0, 0, 0, 0.6);
-    font-size: max(15px, 16 * var(--u));
-  }
-  .tip > button {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    color: var(--amber);
-  }
-
   @media (prefers-reduced-motion: reduce) {
     .piece {
       animation: none;
     }
     .piece > :global(.card),
     .entry,
+    .caret,
+    .hint,
     main > .btn {
       transition: none;
     }

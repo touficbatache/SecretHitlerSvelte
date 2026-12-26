@@ -1,54 +1,58 @@
 <script lang="ts">
-  /** The menu of the home page. */
+  /** The menu of the home page on a phone. A computer has these lines at the top of its page. */
   import { createEventDispatcher, type EventDispatcher } from "svelte"
 
+  import type { HomeChoice } from "$lib/design/home_menu"
   import MenuRow from "$lib/design/MenuRow.svelte"
-  import Window from "$lib/design/Window.svelte"
+  import { setNewLook } from "$lib/new_look"
 
+  export let isSignedIn: boolean = true
   export let isStreamer: boolean = false
   /** The new setting is on its way. */
   export let isSavingStreamer: boolean = false
-  /** Some browsers can't install the app, and it may be installed already. */
-  export let canInstall: boolean = true
 
-  type Line = "history" | "oldLook" | "rules" | "about" | "install" | "account" | "signOut"
-  const dispatch: EventDispatcher<{ close: void; choose: Line; toggleStreamer: null }> =
-    createEventDispatcher<{ close: void; choose: Line; toggleStreamer: null }>()
+  const dispatch: EventDispatcher<{ choose: HomeChoice; toggleStreamer: null }> =
+    createEventDispatcher<{ choose: HomeChoice; toggleStreamer: null }>()
 </script>
 
-<Window on:close title="Menu">
-  <div class="menu">
-    <MenuRow class="low" icon="list" on:click={() => dispatch("choose", "history")}>
+<div aria-label="Menu" class="panel drop" role="group">
+  {#if !isSignedIn}
+    <MenuRow class="plain" icon="account" on:click={() => dispatch("choose", "signIn")}>
+      Sign in
+    </MenuRow>
+  {/if}
+  <MenuRow class="plain" icon="help" on:click={() => dispatch("choose", "rules")}>
+    How to play
+  </MenuRow>
+  {#if isSignedIn}
+    <MenuRow class="plain" icon="list" on:click={() => dispatch("choose", "history")}>
       Game history
     </MenuRow>
+    <MenuRow class="plain" icon="account" on:click={() => dispatch("choose", "account")}>
+      My account
+    </MenuRow>
+  {/if}
+  <hr class="dots" />
+  {#if isSignedIn}
     <MenuRow
       bind:on={isStreamer}
-      class="low"
+      class="plain"
       disabled={isSavingStreamer}
       icon="streamer"
       on:click={() => dispatch("toggleStreamer")}
     >
-      Streamer mode: {isStreamer ? "on" : "off"}
+      Streamer mode
     </MenuRow>
-    <MenuRow class="low" icon="design" on on:click={() => dispatch("choose", "oldLook")}>
-      New design (beta)
-    </MenuRow>
+  {/if}
+  <!-- Beta switch: goes away with today's look -->
+  <MenuRow class="plain" icon="design" on on:click={() => setNewLook(false)}>
+    New design (beta)
+  </MenuRow>
+  <!-- End of the beta switch -->
+  {#if isSignedIn}
     <hr class="dots" />
-    <MenuRow class="low" icon="help" on:click={() => dispatch("choose", "rules")}>
-      How to play
-    </MenuRow>
-    <MenuRow class="low" icon="info" on:click={() => dispatch("choose", "about")}>About</MenuRow>
-    {#if canInstall}
-      <MenuRow class="low" icon="install" on:click={() => dispatch("choose", "install")}>
-        Install app
-      </MenuRow>
-    {/if}
-    <hr class="dots" />
-    <MenuRow class="low" icon="account" on:click={() => dispatch("choose", "account")}>
-      My account
-    </MenuRow>
-    <MenuRow class="low" icon="leave" on:click={() => dispatch("choose", "signOut")}>
+    <MenuRow class="plain" icon="leave" on:click={() => dispatch("choose", "signOut")}>
       Sign out
     </MenuRow>
-  </div>
-</Window>
+  {/if}
+</div>

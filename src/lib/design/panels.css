@@ -555,3 +555,51 @@
     animation: none;
   }
 }
+
+/* ---------- a menu under the button that opens it ---------- */
+.new-look .panel.drop {
+  width: 100%;
+  padding: 18px 20px 20px;
+  animation: look-pop 0.15s ease-out;
+}
+.new-look .drop > .row.plain {
+  gap: 14px;
+  min-height: 48px;
+  padding: 0 8px;
+  border-radius: 3px;
+  font-size: 18px;
+  white-space: nowrap;
+}
+.new-look .drop > .row > .toggle {
+  width: 50px;
+  height: 27px;
+  margin-left: auto;
+}
+.new-look .drop > .row > .toggle::after {
+  width: 20px;
+  height: 17px;
+}
+.new-look .drop > [aria-checked="true"] > .toggle::after {
+  transform: translateX(20px);
+}
+.new-look .drop > .dots {
+  margin: 8px 6px;
+}
+@media (hover: hover) {
+  .new-look .drop > .row.plain:hover {
+    background: rgba(0, 0, 0, 0.35);
+    color: var(--amber);
+    filter: none;
+  }
+}
+/* over the page, which only closes the menu meanwhile */
+.new-look .behind {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .new-look .panel.drop {
+    animation: none;
+  }
+}

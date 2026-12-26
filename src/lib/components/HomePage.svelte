@@ -6,7 +6,6 @@
   import { page } from "$app/stores"
   import { DIMMED_BUTTON, ORANGE_BUTTON } from "$lib/buttons"
   import { clickOutside } from "$lib/click_outside"
-  import About from "$lib/components/About.svelte"
   import InstallHint from "$lib/components/InstallHint.svelte"
   import LoadFailed from "$lib/components/LoadFailed.svelte"
   import Logo from "$lib/components/Logo.svelte"
@@ -15,13 +14,19 @@
   import SimpleIconButton from "$lib/components/SimpleIconButton.svelte"
   import TwoPaneView from "$lib/components/TwoPaneView.svelte"
   import { isDesktop } from "$lib/design/desktop"
+  import type { HomeChoice } from "$lib/design/home_menu"
   import { rtdb, setUserName, signOut } from "$lib/firebase"
   import { install, isInstallable } from "$lib/install"
   import { setNewLook, usesNewLook } from "$lib/new_look"
   import { cleanNickname, isComposing } from "$lib/nickname"
   import { saveUserSetting } from "$lib/user_settings"
 
+  // The home page, for everybody: signed out, it says what the game is, and its two buttons ask to
+  // sign in. Its address is in routes/(home).
+
   const isNewLook: boolean = usesNewLook()
+
+  $: isSignedIn = $page.data.user !== undefined
 
   let btnMenu: HTMLButtonElement
   let inputName: string | undefined
@@ -29,7 +34,6 @@
   let isUpdatingUserName: boolean = false
   let isMenuOpen: boolean = false
   let isRulesOpen: boolean = false
-  let isAboutOpen: boolean = false
   let isModifyingStreamerMode: boolean = false
 
   // The field starts from the saved name, and shows a new one when it's saved, here or in the
@@ -70,15 +74,21 @@
     isModifyingStreamerMode = false
   }
 
-  /** What the lines of the new look's menu do. */
-  const MENU_ACTIONS: Record<string, () => unknown> = {
-    history: () => goto("/history"),
-    oldLook: () => setNewLook(false),
+  // On iPhones and iPads, only the player can add the app to the Home Screen
+  let isInstallStepsOpen: boolean = false
+
+  /** What the lines of the new look's menus do. */
+  const MENU_ACTIONS: Record<HomeChoice, () => unknown> = {
+    signIn: () => goto("/login"),
     rules: () => (isRulesOpen = true),
-    about: () => (isAboutOpen = true),
-    install,
+    history: () => goto("/history"),
     account: () => goto("/account"),
+    install: () => ($isInstallable ? install() : (isInstallStepsOpen = true)),
     signOut,
+  }
+
+  function chooseInMenu({ detail }: CustomEvent<HomeChoice>) {
+    MENU_ACTIONS[detail]()
   }
 </script>
 
@@ -89,9 +99,10 @@
       bind:name={inputName}
       isSavingName={isUpdatingUserName}
       isSavingStreamer={isModifyingStreamerMode}
+      {isSignedIn}
       isStreamer={$page.data.streamerModeEnabled}
       {nameError}
-      on:choose={({ detail }) => MENU_ACTIONS[detail]()}
+      on:choose={chooseInMenu}
       on:create={() => goto("/createGame")}
       on:join={() => goto("/joinGame")}
       on:save={saveName}
@@ -103,7 +114,11 @@
   {/await}
 
   <Rules bind:open={isRulesOpen} />
-  <About bind:open={isAboutOpen} />
+  {#if isInstallStepsOpen}
+    {#await import("$lib/design/screens/InstallSteps.svelte") then { default: InstallSteps }}
+      <InstallSteps on:close={() => (isInstallStepsOpen = false)} />
+    {/await}
+  {/if}
 {:else}
   <div class="relative w-full h-full">
     <InstallHint />
@@ -119,23 +134,31 @@
           transition:scale={{ duration: 200, easing: backInOut, start: 0.9 }}
           use:clickOutside={{ callback: () => (isMenuOpen = false), excluded: [btnMenu] }}
         >
-          <PlayfulButton icon="fa:th-list" on:click={() => goto("/history")} size="small"
-            >Game history</PlayfulButton
-          >
-          <PlayfulButton
-            colors={!$page.data.streamerModeEnabled ? DIMMED_BUTTON : ORANGE_BUTTON}
-            enabled={!isModifyingStreamerMode}
-            icon="fa:video-camera"
-            on:click={toggleStreamerMode}
-            size="small"
-            >Streamer mode: {!$page.data.streamerModeEnabled ? "off" : "on"}</PlayfulButton
-          >
+          {#if isSignedIn}
+            <PlayfulButton icon="fa:th-list" on:click={() => goto("/history")} size="small"
+              >Game history</PlayfulButton
+            >
+            <PlayfulButton
+              colors={!$page.data.streamerModeEnabled ? DIMMED_BUTTON : ORANGE_BUTTON}
+              enabled={!isModifyingStreamerMode}
+              icon="fa:video-camera"
+              on:click={toggleStreamerMode}
+              size="small"
+              >Streamer mode: {!$page.data.streamerModeEnabled ? "off" : "on"}</PlayfulButton
+            >
+          {:else}
+            <PlayfulButton icon="fa:user" on:click={() => goto("/login")} size="small"
+              >Sign in</PlayfulButton
+            >
+          {/if}
+          <!-- Beta switch: goes away with this look -->
           <PlayfulButton
             colors={DIMMED_BUTTON}
             icon="fa:paint-brush"
             on:click={() => setNewLook(true)}
             size="small">New design (beta): off</PlayfulButton
           >
+          <!-- End of the beta switch -->
           <div class="shrink-0 h-0.25 mt-1 mx-2 bg-neutral-50/30" />
           <PlayfulButton
             icon="fa:question-circle"
@@ -145,30 +168,32 @@
             }}
             size="small">How to play</PlayfulButton
           >
-          <PlayfulButton
-            icon="fa:info-circle"
-            on:click={() => {
-              isMenuOpen = false
-              isAboutOpen = true
-            }}
-            size="small">About</PlayfulButton
-          >
-          {#if $isInstallable && !$isDesktop}
-            <!-- On a computer, it is at the bottom of the page -->
+          {#if isSignedIn}
+            {#if $isInstallable && !$isDesktop}
+              <!-- On a computer, it is at the bottom of the page -->
+              <PlayfulButton
+                icon="fa:download"
+                on:click={() => {
+                  isMenuOpen = false
+                  install()
+                }}
+                size="small">Install app</PlayfulButton
+              >
+            {/if}
+            <div class="shrink-0 h-0.25 mt-1 mx-2 bg-neutral-50/30" />
+            <PlayfulButton icon="fa:user" on:click={() => goto("/account")} size="small"
+              >My account</PlayfulButton
+            >
             <PlayfulButton
-              icon="fa:download"
+              icon="fa:sign-out"
               on:click={() => {
+                // The page stays, for signed-out visitors
                 isMenuOpen = false
-                install()
+                signOut()
               }}
-              size="small">Install app</PlayfulButton
+              size="small">Sign out</PlayfulButton
             >
           {/if}
-          <div class="shrink-0 h-0.25 mt-1 mx-2 bg-neutral-50/30" />
-          <PlayfulButton icon="fa:user" on:click={() => goto("/account")} size="small"
-            >My account</PlayfulButton
-          >
-          <PlayfulButton icon="fa:sign-out" on:click={signOut} size="small">Sign out</PlayfulButton>
         </div>
       {/if}
       <SimpleIconButton
@@ -195,52 +220,59 @@
         class="w-full h-full flex flex-col justify-end gap-16 [@media(max-width:767px)_and_(max-height:720px)]:gap-7 md:justify-around md:gap-5 items-center px-10"
         slot="second"
       >
-        <div class="w-full flex flex-col gap-0.5">
-          <label class="px-4" for="nickname">Your nickname</label>
-          <div class="relative w-full flex gap-3">
-            <input
-              id="nickname"
-              bind:value={inputName}
-              class="z-20 w-full bg-[#5b5b5b] focus:bg-[#2c2c2c] disabled:bg-[#434343] border-2 border-opacity-50 focus:border-opacity-70 disabled:border-opacity-30 rounded-md text-2xl font-bold text-white text-opacity-70 focus:text-opacity-90 disabled:text-opacity-50 px-4 py-2 outline-none transition-all duration-200 ease-material-deceleration"
-              class:mr-32={hasModifiedName && (inputName?.length ?? 0) > 0}
-              class:mr-16={hasModifiedName && inputName?.length === 0}
-              class:border-white={(inputName?.length ?? 0) > 0}
-              class:border-red-500={inputName?.length === 0}
-              autocapitalize="none"
-              dir="auto"
-              disabled={isUpdatingUserName}
-              on:compositionend={() => (inputName = cleanNickname(inputName ?? ""))}
-              on:input={(event) => {
-                nameError = ""
-                if (!isComposing(event)) inputName = cleanNickname(inputName ?? "")
-              }}
-            />
-            <button
-              aria-label="Undo"
-              class="z-10 absolute flex justify-center items-center w-[52px] h-[52px] aspect-square bg-[#5b5b5b] enabled:hover:bg-[#2c2c2c] disabled:bg-[#434343] border-2 border-white border-opacity-50 enabled:hover:border-opacity-70 disabled:border-opacity-30 text-white text-opacity-90 disabled:text-opacity-50 rounded-md transition-all duration-200 ease-material-deceleration"
-              class:right-16={(inputName?.length ?? 0) > 0}
-              class:right-0={inputName?.length === 0}
-              disabled={isUpdatingUserName}
-              on:click={() => {
-                nameError = ""
-                inputName = savedName
-              }}
-            >
-              <iconify-icon icon="fa:undo" />
-            </button>
-            <button
-              aria-label="Save nickname"
-              class="absolute right-0 flex justify-center items-center w-[52px] h-[52px] aspect-square bg-white bg-opacity-30 enabled:hover:bg-opacity-10 disabled:bg-opacity-20 border-2 border-white border-opacity-50 enabled:hover:border-opacity-70 disabled:border-opacity-30 text-white text-opacity-90 disabled:text-opacity-50 rounded-md transition duration-200 ease-material-deceleration"
-              disabled={inputName?.length === 0 || isUpdatingUserName}
-              on:click={saveName}
-            >
-              <iconify-icon icon="fa:check" />
-            </button>
+        {#if isSignedIn}
+          <div class="w-full flex flex-col gap-0.5">
+            <label class="px-4" for="nickname">Your nickname</label>
+            <div class="relative w-full flex gap-3">
+              <input
+                id="nickname"
+                bind:value={inputName}
+                class="z-20 w-full bg-[#5b5b5b] focus:bg-[#2c2c2c] disabled:bg-[#434343] border-2 border-opacity-50 focus:border-opacity-70 disabled:border-opacity-30 rounded-md text-2xl font-bold text-white text-opacity-70 focus:text-opacity-90 disabled:text-opacity-50 px-4 py-2 outline-none transition-all duration-200 ease-material-deceleration"
+                class:mr-32={hasModifiedName && (inputName?.length ?? 0) > 0}
+                class:mr-16={hasModifiedName && inputName?.length === 0}
+                class:border-white={(inputName?.length ?? 0) > 0}
+                class:border-red-500={inputName?.length === 0}
+                autocapitalize="none"
+                dir="auto"
+                disabled={isUpdatingUserName}
+                on:compositionend={() => (inputName = cleanNickname(inputName ?? ""))}
+                on:input={(event) => {
+                  nameError = ""
+                  if (!isComposing(event)) inputName = cleanNickname(inputName ?? "")
+                }}
+              />
+              <button
+                aria-label="Undo"
+                class="z-10 absolute flex justify-center items-center w-[52px] h-[52px] aspect-square bg-[#5b5b5b] enabled:hover:bg-[#2c2c2c] disabled:bg-[#434343] border-2 border-white border-opacity-50 enabled:hover:border-opacity-70 disabled:border-opacity-30 text-white text-opacity-90 disabled:text-opacity-50 rounded-md transition-all duration-200 ease-material-deceleration"
+                class:right-16={(inputName?.length ?? 0) > 0}
+                class:right-0={inputName?.length === 0}
+                disabled={isUpdatingUserName}
+                on:click={() => {
+                  nameError = ""
+                  inputName = savedName
+                }}
+              >
+                <iconify-icon icon="fa:undo" />
+              </button>
+              <button
+                aria-label="Save nickname"
+                class="absolute right-0 flex justify-center items-center w-[52px] h-[52px] aspect-square bg-white bg-opacity-30 enabled:hover:bg-opacity-10 disabled:bg-opacity-20 border-2 border-white border-opacity-50 enabled:hover:border-opacity-70 disabled:border-opacity-30 text-white text-opacity-90 disabled:text-opacity-50 rounded-md transition duration-200 ease-material-deceleration"
+                disabled={inputName?.length === 0 || isUpdatingUserName}
+                on:click={saveName}
+              >
+                <iconify-icon icon="fa:check" />
+              </button>
+            </div>
+            {#if nameError.length > 0}
+              <span class="px-4 text-[#B71C1C]" role="alert">Error: {nameError}</span>
+            {/if}
           </div>
-          {#if nameError.length > 0}
-            <span class="px-4 text-[#B71C1C]" role="alert">Error: {nameError}</span>
-          {/if}
-        </div>
+        {:else}
+          <p class="text-lg text-center [text-wrap:balance]">
+            The social deduction board game, online with your friends!
+            <span class="block text-sh-yellow-500">From 5 to 10 players</span>
+          </p>
+        {/if}
         <div class="w-full flex flex-col gap-5">
           <PlayfulButton extraClasses="w-full" on:click={() => goto("/createGame")}>
             Create game
@@ -260,6 +292,5 @@
     {/if}
 
     <Rules bind:open={isRulesOpen} />
-    <About bind:open={isAboutOpen} />
   </div>
 {/if}

@@ -1,21 +1,42 @@
 <script lang="ts">
   /** A long text in a window (How to play, About): it scrolls, its title and its cross stay. */
-  import { createEventDispatcher, type EventDispatcher } from "svelte"
+  import { afterUpdate, createEventDispatcher, type EventDispatcher } from "svelte"
 
   import Over from "$lib/design/screens/Over.svelte"
   import Window from "$lib/design/Window.svelte"
 
   export let title: string
+  /** This text was opened from another one. */
+  export let hasBack: boolean = false
 
-  const dispatch: EventDispatcher<{ close: null }> = createEventDispatcher<{ close: null }>()
+  const dispatch: EventDispatcher<{ back: null; close: null }> = createEventDispatcher<{
+    back: null
+    close: null
+  }>()
+
+  // Another text in the same window starts from its first line. The button that opened it may be
+  // gone, so the keyboard goes to the text.
+  let text: HTMLElement
+  let shownTitle: string = title
+  afterUpdate(() => {
+    if (title === shownTitle) return
+    shownTitle = title
+    text.scrollTop = 0
+    text.focus()
+  })
 </script>
 
 <Over isFitted label={title} on:close={() => dispatch("close")} width={680}>
   <div class="frame">
-    <Window on:close={() => dispatch("close")} {title}>
+    <Window
+      canGoBack={hasBack}
+      on:back={() => dispatch("back")}
+      on:close={() => dispatch("close")}
+      {title}
+    >
       <!-- It can be scrolled from the keyboard -->
       <!-- svelte-ignore a11y-no-noninteractive-tabindex -->
-      <div aria-label={title} class="reading text" role="region" tabindex="0">
+      <div bind:this={text} aria-label={title} class="reading text" role="region" tabindex="0">
         <slot />
       </div>
     </Window>
@@ -51,6 +72,14 @@
   .text > :global(p) {
     margin: 0;
   }
+  @media (max-width: 899px) {
+    .frame > :global(.window) {
+      padding-inline: 20px;
+    }
+    .text {
+      font-size: 17px;
+    }
+  }
   /* The texts are the same as in today's look, which gives them its own colours */
   .text :global(h3) {
     color: var(--amber);
@@ -63,6 +92,15 @@
   .text :global(a) {
     color: var(--amber);
     text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .text :global(.last) {
+    padding-top: 18px;
+    border-top: 1.5px dotted rgba(205, 191, 152, 0.6);
+  }
+  .text :global(.last > button) {
+    min-height: 44px;
+    color: var(--amber);
     text-underline-offset: 3px;
   }
   .text :global(th) {

@@ -326,9 +326,10 @@ test("/logout signs the player out and ends on the login page", async ({ browser
   await page.waitForURL("**/login", { timeout: 15_000 })
   await expect(phoneLink(page)).toBeVisible()
 
-  // Signed out for good: the home page sends back to the login page
+  // Signed out for good
   await page.goto("/")
-  await page.waitForURL("**/login", { timeout: 15_000 })
+  await expect(page.getByText("From 5 to 10 players")).toBeVisible()
+  await expect(page.locator("#nickname")).toHaveCount(0)
 
   // With nobody signed in, /logout doesn't stay blank either
   await page.goto("/logout")
@@ -341,7 +342,7 @@ test("a signed-out visitor who opens /createGame is sent to the login page", asy
 }) => {
   const visitor: Page = await (await browser.newContext()).newPage()
   await visitor.goto("/createGame")
-  await visitor.waitForURL("**/login", { timeout: 15_000 })
+  await visitor.waitForURL((url) => url.pathname === "/login", { timeout: 15_000 })
   await visitor.context().close()
 })
 

@@ -25,7 +25,7 @@ export function canAskForNickname(routeId: string | null | undefined): boolean {
  * page about their account starts with it too.
  */
 const EMAIL_ROUTE_IDS: string[] = [
-  "/",
+  "/(home)",
   "/createGame",
   "/joinGame",
   "/join/[code]",

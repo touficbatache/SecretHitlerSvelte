@@ -20,6 +20,7 @@ import {
   latestEmailLink,
   openGoogle,
   isNewLook,
+  openAccount,
   openMenu,
   openVerificationLink,
   PASSWORD,
@@ -111,8 +112,7 @@ test("the menu opens the page, and adding Google keeps the account as it is", as
   await db("PUT", `users/${user.uid}/settings`, { streamerMode: true })
   const page: Page = await (await browser.newContext()).newPage()
   await signInWithEmail(page, user)
-  await openMenu(page)
-  await playfulButton(page, TITLE).click()
+  await openAccount(page)
   await page.waitForURL("**/account")
   await expect(screen(page, TITLE)).toBeFocused()
   await expect(page.getByText(`Phone: ${user.phoneNumber}`)).toBeVisible()
@@ -631,28 +631,37 @@ test("without a verified email, the page starts with it, and signed out with the
   await page.context().close()
 })
 
-test("the home menu keeps the account and the way out together, at the end", async ({
-  browser,
-}) => {
+test("the home menu has every line of the account, and no nickname", async ({ browser }) => {
   const { page } = await start(browser, "zoe")
   // On a computer, the new look has no menu to open
   if (isNewLook) await page.setViewportSize({ width: 390, height: 797 })
   await playfulButton(page, "Back").click()
   await openMenu(page)
   const menu: Locator = playfulButton(page, "Sign out").locator("..")
-  const entries: Locator = menu.locator("> *")
   // A playful button has its text twice, and a divider none
-  await expect(entries).toHaveText([
-    /Game history/,
-    /Streamer mode: off/,
-    /New design \(beta\)/,
-    /^$/,
-    /How to play/,
-    /About/,
-    /^$/,
-    /My account/,
-    /Sign out/,
-  ])
+  await expect(menu.locator("> *")).toHaveText(
+    isNewLook
+      ? [
+          "How to play",
+          "Game history",
+          "My account",
+          "",
+          "Streamer mode",
+          "New design (beta)",
+          "",
+          "Sign out",
+        ]
+      : [
+          /Game history/,
+          /Streamer mode: off/,
+          /New design \(beta\)/,
+          /^$/,
+          /How to play/,
+          /^$/,
+          /My account/,
+          /Sign out/,
+        ],
+  )
   await page.context().close()
 })
 
@@ -672,7 +681,10 @@ test("on small phones, the page and the home menu show their last button", async
     await page.setViewportSize({ width, height })
     await playfulButton(page, "How to play").hover()
     await page.mouse.wheel(0, -5000)
-    await expect(streamerMode(page, "off")).toBeInViewport({ ratio: 1 })
+    const first: Locator = isNewLook
+      ? playfulButton(page, "How to play")
+      : streamerMode(page, "off")
+    await expect(first).toBeInViewport({ ratio: 1 })
     await page.mouse.wheel(0, 5000)
     await expect(playfulButton(page, "Sign out")).toBeInViewport({ ratio: 1 })
   }

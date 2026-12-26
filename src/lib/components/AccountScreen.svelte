@@ -3,32 +3,27 @@
 
   import Logo from "$lib/components/Logo.svelte"
   import PlayfulIconButton from "$lib/components/PlayfulIconButton.svelte"
-  import { startAccountLook } from "$lib/design/account_look"
+  import { closeAccountWindow, startAccountLook } from "$lib/design/account_look"
   import logo from "$lib/design/art/logo.svg"
+  import { isDesktop } from "$lib/design/desktop"
   import Icon from "$lib/design/Icon.svelte"
 
   // The frame of every screen about the player's account: the logo, a title, the fields, what
-  // went wrong, then the buttons. It scrolls when it doesn't fit. Its slot "footer" is just
-  // under the box, outside it.
+  // went wrong, then the buttons. It scrolls when it doesn't fit. Its slot "footer" is the last
+  // thing on the sign-in screen. In the new look, that one is a window over the home page.
 
   export let error: string = ""
-  /** Phones have little room, above all under a keyboard: a screen has to ask for the logo. */
+  /** Today's look on phones, which have little room: a screen has to ask for the logo. */
   export let logoOnPhones: boolean = false
-  /** Leaves room on phones for the tip about installing the app, which is over the top. */
-  export let hasTipOnTop: boolean = false
   /** The button at the top left, which sends "back". */
   export let hasBack: boolean = false
   export let isBackEnabled: boolean = true
-  /** The button at the top right, which sends "about". */
-  export let hasAbout: boolean = false
   export let title: string
 
-  const dispatch: EventDispatcher<{ about: null; back: null }> = createEventDispatcher<{
-    about: null
-    back: null
-  }>()
+  const dispatch: EventDispatcher<{ back: null }> = createEventDispatcher<{ back: null }>()
 
   const isNewLook: boolean = startAccountLook()
+  const closeWindow: (() => void) | undefined = closeAccountWindow()
 
   // Loaded only then: nobody else downloads it. The screen is there at once, because its fields and
   // its buttons are used as soon as it opens, but it can't be seen before its styles are.
@@ -46,9 +41,45 @@
   }
 </script>
 
-{#if isNewLook}
+{#if closeWindow !== undefined}
+  <form class="panel window step" novalidate on:submit|preventDefault>
+    {#if hasBack}
+      <button
+        aria-label="Back"
+        class="stamp back"
+        disabled={!isBackEnabled}
+        on:click={() => dispatch("back")}
+        type="button"
+      >
+        <Icon name="back" size={22} />
+      </button>
+    {/if}
+    {#key title}
+      <h1 class="e ts" tabindex="-1" use:takeFocus>{title}</h1>
+    {/key}
+    <hr class="dots" />
+    <div class="says">
+      <slot />
+      {#if error.length > 0}
+        <p class="error" role="alert">Error: {error}</p>
+      {/if}
+    </div>
+    <div class="choices">
+      <slot name="buttons" />
+    </div>
+    {#if $$slots.footer && !$isDesktop}
+      <footer class="inside"><slot name="footer" /></footer>
+    {/if}
+    <button aria-label="Close" class="stamp close" on:click={closeWindow} type="button">
+      <Icon name="close" size={22} />
+    </button>
+  </form>
+  {#if $$slots.footer && $isDesktop}
+    <footer><slot name="footer" /></footer>
+  {/if}
+{:else if isNewLook}
   <div class="new-look account-page" class:unstyled={!isStyled}>
-    <div class="quilt page" class:full={$$slots.footer}>
+    <div class="quilt page">
       {#if hasBack}
         <button
           aria-label="Back"
@@ -60,46 +91,23 @@
           <Icon name="back" size={22} />
         </button>
       {/if}
-      {#if hasAbout}
-        <button
-          aria-label="About this game"
-          class="stamp about"
-          on:click={() => dispatch("about")}
-          type="button"
-        >
-          <Icon name="info" size={24} />
-        </button>
-      {/if}
-      <div class="sides" class:tipped={hasTipOnTop} class:under-back={hasBack}>
-        <img
-          class="logo"
-          class:on-phones={logoOnPhones}
-          alt="Secret Hitler"
-          height="308"
-          src={logo}
-          width="438"
-        />
-        <!-- On phones, as if it weren't there: the logo, the box and the footer follow each other -->
-        <div class="beside">
-          <form class="panel" class:after-logo={logoOnPhones} novalidate on:submit|preventDefault>
-            {#key title}
-              <h1 class="e ts" tabindex="-1" use:takeFocus>{title}</h1>
-            {/key}
-            <hr class="dots" />
-            <div class="says">
-              <slot />
-              {#if error.length > 0}
-                <p class="error" role="alert">Error: {error}</p>
-              {/if}
-            </div>
-            <div class="choices">
-              <slot name="buttons" />
-            </div>
-          </form>
-          {#if $$slots.footer}
-            <footer><slot name="footer" /></footer>
-          {/if}
-        </div>
+      <div class="sides" class:under-back={hasBack}>
+        <img class="logo" alt="Secret Hitler" height="308" src={logo} width="438" />
+        <form class="panel" novalidate on:submit|preventDefault>
+          {#key title}
+            <h1 class="e ts" tabindex="-1" use:takeFocus>{title}</h1>
+          {/key}
+          <hr class="dots" />
+          <div class="says">
+            <slot />
+            {#if error.length > 0}
+              <p class="error" role="alert">Error: {error}</p>
+            {/if}
+          </div>
+          <div class="choices">
+            <slot name="buttons" />
+          </div>
+        </form>
       </div>
     </div>
   </div>
@@ -119,24 +127,13 @@
         />
       </div>
     {/if}
-    {#if hasAbout}
-      <div class="absolute z-10 top-0 right-0">
-        <PlayfulIconButton
-          aria-label="About this game"
-          extraClasses="w-10 h-[36px] m-4 aspect-square"
-          icon="fa:info"
-          on:click={() => dispatch("about")}
-          type="button"
-        />
-      </div>
-    {/if}
     <div
       class="flex-1 shrink-0 basis-auto flex flex-col md:flex-row items-center {$$slots.footer
         ? 'gap-3 py-2'
-        : 'gap-6 py-4'} md:gap-0 md:py-4 md:px-12 {hasTipOnTop
-        ? '[@media(max-width:767px)_and_(orientation:portrait)]:pt-[5.5rem]'
+        : 'gap-6 py-4'} md:gap-0 md:py-4 md:px-12 {hasBack && logoOnPhones
+        ? '[@media(max-width:767px)_and_(max-height:500px)]:pt-16'
         : ''}"
-      class:max-md:pt-16={hasBack}
+      class:max-md:pt-16={hasBack && !logoOnPhones}
     >
       <!-- On phones, as wide as the height leaves room for, and not on the shortest ones -->
       <div
@@ -213,60 +210,28 @@
     left: 20px;
     top: 16px;
   }
-  .page > .about {
-    left: auto;
-    right: 20px;
-  }
   .sides {
     flex: 1 0 auto;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: calc(14px + 14 * var(--g));
     padding: calc(16px + 12 * var(--g)) 18px calc(24px + 8 * var(--g) + env(safe-area-inset-bottom));
-  }
-  .beside {
-    display: contents;
   }
   .sides.under-back {
     padding-top: 76px;
   }
-  footer {
-    display: flex;
-    flex: none;
-    flex-direction: column;
-    align-items: center;
-    margin-bottom: auto;
-    font-size: min(1em, 4.4vw);
-  }
-  .tipped {
-    padding-top: 88px;
-  }
   .logo {
     display: none;
-    width: auto;
-    height: max(100px, 88px + 92 * var(--g), min(200px, 100dvh - 700px));
   }
-  .logo.on-phones {
-    display: block;
-    margin-top: auto;
-  }
-  /* in the middle of the height, together with the logo */
   .account-page form {
     width: min(100%, 440px);
     margin-block: auto;
   }
-  .account-page form.after-logo {
-    margin-top: 0;
-  }
-  .full form.panel {
-    margin-bottom: 0;
-  }
   .account-page form.panel {
     padding: calc(15px + 6 * var(--g)) 22px calc(20px + 6 * var(--g));
   }
-  .account-page h1 {
+  .panel > h1 {
     margin: 0 -6px;
     padding-bottom: 9px;
     outline: 0;
@@ -283,7 +248,7 @@
   }
   /* here rather than on .says, which is empty on a screen that only has buttons */
   .says > :global(:first-child) {
-    margin-top: calc(12px + 6 * var(--g));
+    margin-top: calc(12px + 6 * var(--g, 0.6px));
   }
   .says :global(b) {
     color: var(--amber);
@@ -296,53 +261,77 @@
   .choices {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: calc(13px + 3 * var(--g));
-    margin-top: calc(14px + 6 * var(--g));
+    gap: calc(13px + 3 * var(--g, 0.6px));
+    margin-top: calc(14px + 6 * var(--g, 1px));
   }
 
-  /* the sign-in page has the most on it, and has to fit an iPhone in Safari (390 x 661) */
+  /* ---------- a step of the sign-in window ---------- */
+  .step > h1 {
+    /* beside the two buttons at the top */
+    margin: 0;
+    padding: 0 20px 10px;
+    font-size: min(27px, 6.93vw);
+    line-height: 1.15;
+  }
+  .step :global(.labelled > label) {
+    font-size: 17px;
+  }
+  .step :global(.labelled input) {
+    font-size: 20px;
+  }
+  .step :global(.btn.thin.fit) {
+    font-size: clamp(17.5px, 6.2vw, 24px);
+  }
+  /* a question under a button, and "or" between two ways to sign in */
+  .step :global(.question) {
+    margin-top: 8px;
+    font-size: 16px;
+  }
+  .step :global(.choices > .question:last-child) {
+    margin-block: 0 -10px;
+  }
+  .step :global(.or) {
+    margin: 9px 4px 1px;
+    color: var(--sand);
+  }
+  .step :global(.or::before),
+  .step :global(.or::after) {
+    height: 2px;
+    opacity: 1;
+    background: radial-gradient(circle, var(--sand) 0.8px, rgba(205, 191, 152, 0) 1.15px) 50% 0/3.75px
+      2px repeat-x;
+  }
+  .step :global(.small-print) {
+    margin: 4px 4px 0;
+    padding: 0;
+    color: var(--sand);
+    font-size: 15px;
+    opacity: 1;
+  }
+  footer {
+    display: flex;
+    justify-content: center;
+    margin-top: 16px;
+    font-size: 17px;
+  }
+  footer.inside {
+    margin: 12px -6px -14px;
+    padding-top: 8px;
+    border-top: 1.5px dotted rgba(205, 191, 152, 0.6);
+    font-size: min(16px, 4.1vw);
+    white-space: nowrap;
+  }
   @media (max-width: 899px) {
-    .full > .sides {
-      gap: calc(4px + 16 * var(--g));
-      padding-block: calc(5px + 17 * var(--g))
-        calc(4px + 11 * var(--g) + env(safe-area-inset-bottom));
+    .step.panel {
+      padding-inline: 20px;
     }
-    .full > .tipped {
-      padding-top: 88px;
-    }
-    .full form.panel {
-      padding-block: calc(9px + 8 * var(--g)) calc(13px + 9 * var(--g));
-    }
-    .full .says > :global(:first-child) {
-      margin-top: calc(4px + 12 * var(--g));
-    }
-    .full .choices {
-      gap: calc(6px + 8 * var(--g));
-      margin-top: calc(1px + 6 * var(--g));
-    }
-    .full .says :global(.field) {
-      height: calc(44px + 10 * var(--g));
-    }
-    .full .choices :global(.btn) {
-      min-height: calc(42px + 14 * var(--g));
+  }
+  @media (min-width: 900px) {
+    .step > h1 {
+      font-size: 30px;
     }
   }
 
-  /* a phone held sideways, or its keyboard open: the fields come first */
-  @media (max-width: 899px) and (max-height: 500px) {
-    .logo.on-phones {
-      display: none;
-    }
-    .account-page form.after-logo {
-      margin-top: auto;
-    }
-  }
-  /* the box reaches the corner of the button at the top right */
-  @media (min-width: 900px) and (max-width: 1171px) {
-    .page.full > .sides {
-      padding-top: 90px;
-    }
-  }
   /* a computer: the logo on the left */
   @media (min-width: 900px) {
     .sides {
@@ -355,28 +344,11 @@
       left: 30px;
       top: 28px;
     }
-    .page > .about {
-      left: auto;
-      right: 30px;
-    }
-    .beside {
-      flex: none;
-      display: flex;
-      flex-direction: column;
-      align-self: stretch;
-      gap: 14px;
-      width: 440px;
-    }
-    .logo,
-    .logo.on-phones {
+    .logo {
       display: block;
       flex: 0 1 480px;
       min-width: 0;
       height: auto;
-      margin: 0;
-    }
-    .account-page form.after-logo {
-      margin-top: auto;
     }
   }
 </style>

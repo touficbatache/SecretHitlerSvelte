@@ -11,7 +11,6 @@ import {
   gameInProgress,
   isNewLook,
   openMenu,
-  phoneLink,
   pickingPlace,
   playerToPick,
   playfulButton,
@@ -47,6 +46,7 @@ const windowTitled: (page: Page, title: string) => Locator = (page, title) =>
   page.locator(".z-max").filter({ has: page.getByRole("heading", { name: title, exact: true }) })
 
 const rules: (page: Page) => Locator = (page) => windowTitled(page, "How to play")
+const about: (page: Page) => Locator = (page) => windowTitled(page, "About this game")
 
 async function close(window: Locator): Promise<void> {
   await window.getByRole("button", { name: "Close" }).click()
@@ -57,19 +57,27 @@ async function close(window: Locator): Promise<void> {
 const aliceNominates: () => Record<string, unknown> = () =>
   gameInProgress({ currentSession: { presidentId: ALICE.uid } })
 
-test("the rules and About open from the home page's menu", async () => {
+test("the rules open from the home page's menu, and About from their last line", async () => {
   await alice.goto("/")
   await openMenu(alice)
   await playfulButton(alice, "How to play").click()
   await expect(rules(alice).getByText("win when 5 liberal policies are enacted")).toBeVisible()
   // Nothing to point out: there is no game
-  await expect(rules(alice).getByText("This game")).toHaveCount(0)
-  await close(rules(alice))
+  await expect(rules(alice).getByText("This game", { exact: true })).toHaveCount(0)
+  await rules(alice).getByRole("button", { name: "About this game" }).click()
+  await expect(about(alice).getByText("Goat, Wolf, & Cabbage")).toBeVisible()
+  await expect(rules(alice)).toHaveCount(0)
+  // Its arrow goes back to the rules, from their first line
+  await about(alice).getByRole("button", { name: "Back" }).click()
+  await expect(rules(alice).getByText("Everyone gets a secret role.")).toBeInViewport()
+  await expect(rules(alice).getByRole("button", { name: "Back" })).toHaveCount(0)
 
+  // Closed from About, they open on the rules the next time
+  await rules(alice).getByRole("button", { name: "About this game" }).click()
+  await close(about(alice))
   await openMenu(alice)
-  await playfulButton(alice, "About").click()
-  await expect(windowTitled(alice, "About").getByText("Goat, Wolf, & Cabbage")).toBeVisible()
-  await close(windowTitled(alice, "About"))
+  await playfulButton(alice, "How to play").click()
+  await close(rules(alice))
 })
 
 test("the rules open from the waiting room", async () => {
@@ -163,11 +171,12 @@ test("About can be read signed out, and links to the game, the licence and the s
   browser,
 }) => {
   const visitor: Page = await (await browser.newContext()).newPage()
-  await visitor.goto("/login")
+  await visitor.goto("/")
+  if (!isNewLook) await playfulButton(visitor, "Menu").click()
+  await playfulButton(visitor, "How to play").click()
   await visitor.getByRole("button", { name: "About this game" }).click()
-  const about: Locator = windowTitled(visitor, "About")
-  await expect(about).toBeVisible()
-  const links: { href: string | null; target: string | null }[] = await about
+  await expect(about(visitor)).toBeVisible()
+  const links: { href: string | null; target: string | null }[] = await about(visitor)
     .getByRole("link")
     .evaluateAll((all) =>
       all.map((link) => ({ href: link.getAttribute("href"), target: link.getAttribute("target") })),
@@ -180,7 +189,7 @@ test("About can be read signed out, and links to the game, the licence and the s
   ])
   // They open beside the app, which stays where it is
   expect(links.every(({ target }) => target === "_blank")).toBe(true)
-  await close(about)
-  await expect(phoneLink(visitor)).toBeVisible()
+  await close(about(visitor))
+  await expect(playfulButton(visitor, "Create game")).toBeVisible()
   await visitor.context().close()
 })

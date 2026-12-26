@@ -416,18 +416,26 @@ export const executedPlayers: (page: Page) => Locator = (page) =>
         .filter({ has: page.getByAltText("Executed").or(page.getByText("executed")) })
     : page.locator(".opacity-30:visible")
 
-/** Shows the home page's menu. On a computer, the new look always has it at the top. */
+/** On a computer, the new look has the lines of the menu at the top, and the account's under a button. */
+const hasMenuBar: (page: Page) => boolean = (page) =>
+  isNewLook && (page.viewportSize()?.width ?? 0) >= 900
+
+/** Shows every line of the home page's menu, for a signed-in player. */
 export async function openMenu(page: Page): Promise<void> {
-  if (isNewLook && (page.viewportSize()?.width ?? 0) >= 900) {
-    await page.getByRole("navigation", { name: "Menu" }).waitFor()
-  } else {
-    await page.getByRole("button", { name: "Menu" }).click()
-  }
+  await playfulButton(page, hasMenuBar(page) ? "My account" : "Menu").click()
+}
+
+/** Goes from the home page to the page about the account. */
+export async function openAccount(page: Page): Promise<void> {
+  await openMenu(page)
+  await playfulButton(page, hasMenuBar(page) ? "Account settings" : "My account").click()
 }
 
 /** The home menu's line that turns streamer mode on and off. */
 export const streamerMode: (page: Page, state: "on" | "off") => Locator = (page, state) =>
-  page.getByRole(isNewLook ? "switch" : "button", { name: `Streamer mode: ${state}` })
+  isNewLook
+    ? page.getByRole("switch", { name: /^Streamer mode/, checked: state === "on" })
+    : page.getByRole("button", { name: `Streamer mode: ${state}` })
 
 /** The button beside the home page's nickname field. */
 export const saveNickname: (page: Page) => Locator = (page) =>
@@ -491,7 +499,9 @@ export async function expectFitsSmallPhones(page: Page, last?: Locator): Promise
   const initialSize: { width: number; height: number } | null = page.viewportSize()
   const title: Locator = page.getByRole("heading", { level: 1 })
   const back: Locator = playfulButton(page, "Back")
-  const shownLast: Locator = last ?? page.locator("form :is(button, p)").last()
+  const shownLast: Locator =
+    last ??
+    page.locator('form :is(button:not([aria-label="Close"], [aria-label="Back"]), p)').last()
   for (const size of SMALL_SCREENS) {
     await page.setViewportSize(size)
     await page.mouse.move(size.width / 2, size.height / 2)

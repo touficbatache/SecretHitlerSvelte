@@ -5,6 +5,10 @@ export function setSignOutReason(text: string): void {
   reason = text
 }
 
+export function hasSignOutReason(): boolean {
+  return reason !== ""
+}
+
 export function takeSignOutReason(): string {
   const text: string = reason
   reason = ""

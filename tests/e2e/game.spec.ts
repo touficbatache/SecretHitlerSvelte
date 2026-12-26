@@ -23,6 +23,7 @@ import {
   pickingPlace,
   pinBoxes,
   playerToPick,
+  playfulButton,
   problem,
   rawDb,
   reconnectBanner,
@@ -1292,12 +1293,17 @@ test("every path serves the app, so /logout and /login load", async () => {
   expect((await alice.request.get("/login")).status()).toBe(200)
 })
 
-test("a signed-out visitor is sent to the login page", async ({ browser }) => {
+test("a signed-out visitor is sent to the login page, except from the home page", async ({
+  browser,
+}) => {
   const visitor: Page = await (await browser.newContext()).newPage()
-  for (const path of ["/", "/history", "/joinGame"]) {
+  for (const path of ["/history", "/joinGame", "/account"]) {
     await visitor.goto(path)
-    await visitor.waitForURL("**/login")
+    await visitor.waitForURL((url) => url.pathname === "/login")
   }
+  await visitor.goto("/")
+  await expect(playfulButton(visitor, "Create game")).toBeVisible()
+  expect(new URL(visitor.url()).pathname).toBe("/")
   await visitor.close()
 })
 

@@ -20,10 +20,15 @@
   // [What the list says, its address]
   const SCREENS: [string, string][] = [
     ["Home", "home"],
+    ["Home, signed out", "home?out"],
+    ["Install app, on an iPhone", "install"],
+    ["Sign in", "signIn"],
+    ["Sign in: code", "signIn?step=code"],
     ["Join game", "join"],
     ["Create game", "create"],
     ["Nickname", "nickname"],
-    ["About", "about"],
+    ["How to play", "rules"],
+    ["About this game", "rules?about"],
     ["My account", "account"],
     ["Game history", "history"],
     ["Waiting room, owner", "waitingRoom"],

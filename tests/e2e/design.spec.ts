@@ -37,7 +37,7 @@ for (const [device, viewport] of Object.entries({
     await expect(newLook(page)).not.toHaveCount(0)
 
     if (device === "phone") {
-      // Its menu is a window, which Escape closes
+      // Escape closes its menu
       await menu.click()
       await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible()
       await page.keyboard.press("Escape")

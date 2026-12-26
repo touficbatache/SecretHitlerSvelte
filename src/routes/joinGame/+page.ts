@@ -4,6 +4,7 @@ import type { PageLoad } from "./$types"
 
 import * as ApiClient from "$lib/api_client"
 import { type GameInfo, type GameInfoApiResponse } from "$lib/api_client"
+import { loginPath } from "$lib/join_link"
 
 interface JoinGameResponse {
   joinableGames: GameInfo[]
@@ -41,7 +42,7 @@ export const load: PageLoad = async ({ parent }) => {
   const { apiURL, user } = await parent()
 
   if (!user) {
-    redirect(302, "/login")
+    redirect(302, loginPath("/joinGame"))
   }
 
   // Never rejects: the page shows nothing at all while this is pending or if it fails, and the

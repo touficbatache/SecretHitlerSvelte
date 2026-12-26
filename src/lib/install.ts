@@ -1,8 +1,8 @@
 /**
  * Installing the app on the player's device. Where the browser can do it (Chrome, on phones and
  * computers), it says so with an event that app.html keeps, and the home page has a button for it:
- * in its menu, or at the bottom right on a computer. Safari has nothing of the kind: iPhones and
- * iPads get a hint instead.
+ * in its menu, or at the bottom right on a computer. Safari has nothing of the kind: on iPhones and
+ * iPads, the button of the new look opens a window with the steps, and today's look shows a hint.
  *
  * There is no service worker, on purpose: the game needs a connection anyway, and a cache could
  * keep an old version of the app alive after a deploy.
