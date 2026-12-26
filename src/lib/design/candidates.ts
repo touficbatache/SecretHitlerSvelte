@@ -35,7 +35,9 @@ export function candidates(
     .map((player) => ({
       id: player.id,
       name: player.name,
-      character: knownCharacter(player, players),
+      character: player.self
+        ? (player.assetReference as Character | undefined)
+        : knownCharacter(player, players),
       obstacle: obstacleOf(player),
       isReconnecting: !player.isConnected,
       isSelf: player.self,

@@ -106,6 +106,7 @@
         <Seal
           character={player.character}
           isReconnecting={player.isReconnecting}
+          isSelf={player.isSelf}
           look={player.obstacle === undefined ? "flat" : "blocked"}
         />
         {#if player.obstacle !== undefined}

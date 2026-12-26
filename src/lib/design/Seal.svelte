@@ -9,6 +9,8 @@
   /** "flat" when somebody else picks. */
   export let look: "raised" | "picked" | "flat" | "blocked" = "raised"
   export let isReconnecting: boolean = false
+  /** The player who looks: the whole frame takes the colour of their team. */
+  export let isSelf: boolean = false
   /** Its width, in pixels. In the bar, the screen gives it. */
   export let size: number | undefined = undefined
   let classes: string = ""
@@ -20,6 +22,7 @@
 
 <span
   class="seal {look} {known} {classes}"
+  class:own={isSelf}
   style={size === undefined ? undefined : `--s: ${size}px`}
 >
   <img alt="" src={character === undefined ? unknown : CHARACTERS[character].portrait} />

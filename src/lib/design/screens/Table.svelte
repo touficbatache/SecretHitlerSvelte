@@ -653,8 +653,15 @@
   .wide .bar :global(.picking) {
     width: 100%;
     --W: calc(var(--side) - 24px);
-    --s: max(44px, min(100px, (var(--W) - 60px) / 3, (100vh - 420px) / 3 - 30px));
     --name-line: 22px;
+    --gap: 12px;
+    /* the seals take what the title, the button and the role card leave: 373px */
+    --s: clamp(
+      36px,
+      (100vh - 373px - var(--rows) * (10px + var(--name-line)) - (var(--rows) - 1) * var(--gap)) /
+        (var(--rows) * 1.12),
+      min(100px, (var(--W) - 60px) / 3)
+    );
     --row: calc(var(--s) * 1.12 + 10px + var(--name-line));
     --hang: calc(var(--s) * 1.1186 - 24px);
     flex: 1;
@@ -681,15 +688,17 @@
   .wide .bar :global(.choices) {
     flex: 1;
     align-content: center;
-    gap: 12px 0;
+    gap: var(--gap) 0;
   }
   .wide .bar :global(.choice) {
     flex-basis: 33.33%;
   }
   .wide .bar :global(.choice > .tag) {
-    width: max(76px, var(--s) * 0.98);
+    width: max-content;
+    min-width: max(64px, var(--s) * 0.98);
     height: 23px;
-    font-size: 11.5px;
+    padding: 0 9px;
+    font-size: clamp(9.8px, var(--s) * 0.145, 11.5px);
   }
   .wide .bar :global(.choice > .name) {
     font-size: 14.5px;
@@ -698,6 +707,12 @@
     width: calc(100% - 20px);
     min-height: 58px;
     margin-top: 10px;
+  }
+  @media (max-height: 640px) {
+    .wide .bar :global(.picking) {
+      --name-line: 18px;
+      --gap: 4px;
+    }
   }
   .wide > .own.foot {
     z-index: 1;
