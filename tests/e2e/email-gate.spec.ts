@@ -741,7 +741,7 @@ for (const isSessionOver of [false, true]) {
 
     await playfulButton(page, "Try again").click()
     if (isSessionOver) {
-      await page.waitForURL("**/login")
+      await expect(page.getByText("From 5 to 10 players")).toBeVisible()
       await signIn(page, user)
     }
     await screen(page, "Email verified").waitFor()
@@ -1001,7 +1001,6 @@ test("a player can sign out instead of adding an email", async ({ browser }) => 
   await signIn(page, user)
   await screen(page, "Add your email").waitFor()
   await page.getByRole("button", { name: "Sign out" }).click()
-  await page.waitForURL("**/login")
-  await page.getByLabel("Password", { exact: true }).waitFor()
+  await expect(page.getByText("From 5 to 10 players")).toBeVisible()
   await page.context().close()
 })

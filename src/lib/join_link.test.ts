@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 
-import { appLink, isGameCode, joinLink, loginPathToJoin, pathAfterLogin } from "./join_link"
+import { appLink, isGameCode, joinLink, joinPath, loginPath, pathAfterLogin } from "./join_link"
 
 test("a game code is 6 digits, and 0 is one of them", () => {
   for (const code of ["123456", "012345", "000000"]) {
@@ -26,11 +26,11 @@ test("the live app shares its own domain, whichever address the player opened", 
   }
 })
 
-test("the login page goes on to the join link it was opened for", () => {
-  for (const code of ["123456", "012345"]) {
-    const login: URL = new URL(loginPathToJoin(code), "https://example.web.app")
+test("the login page goes on to the join link or the button it was opened for", () => {
+  for (const next of [joinPath("123456"), joinPath("012345"), "/createGame", "/joinGame"]) {
+    const login: URL = new URL(loginPath(next), "https://example.web.app")
     expect(login.pathname).toBe("/login")
-    expect(pathAfterLogin(login.searchParams.get("next"))).toBe(`/join/${code}`)
+    expect(pathAfterLogin(login.searchParams.get("next"))).toBe(next)
   }
 })
 
@@ -40,6 +40,16 @@ test("the login page goes home for anything else", () => {
     "",
     "/",
     "/history",
+    "/createGame/",
+    "/createGame?x=//evil.com",
+    "/createGame#x",
+    "/createGame\n",
+    "/creategame",
+    "createGame",
+    "/joinGame/x",
+    "/joinGame\\@evil.com",
+    "//evil.com/createGame",
+    "https://evil.com/joinGame",
     "/join",
     "/join/",
     "/join/12",

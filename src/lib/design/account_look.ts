@@ -19,3 +19,15 @@ export function startAccountLook(): boolean {
 export function isInNewAccountScreen(): boolean {
   return getContext<boolean | undefined>(ACCOUNT_LOOK) === true
 }
+
+const ACCOUNT_WINDOW: string = "closeAccountWindow"
+
+/** The AccountScreens inside this component are the steps of one window, which `close` closes. */
+export function startAccountWindow(close: () => void): void {
+  setContext(ACCOUNT_WINDOW, close)
+}
+
+/** What closes the window that this AccountScreen is a step of, or undefined for a whole page. */
+export function closeAccountWindow(): (() => void) | undefined {
+  return getContext<(() => void) | undefined>(ACCOUNT_WINDOW)
+}

@@ -1,33 +1,29 @@
 <script lang="ts">
   /**
    * The home page, laid out for phones. A computer gets desktop/HomeTable.svelte. What the buttons do
-   * is in routes/+page.svelte, for both looks.
+   * is in components/HomePage.svelte, for both looks.
    */
   import "$lib/design/new_look.css"
-  import { createEventDispatcher, type EventDispatcher } from "svelte"
-  import { fade } from "svelte/transition"
+  import { createEventDispatcher, type EventDispatcher, onMount } from "svelte"
 
-  import { clickOutside } from "$lib/click_outside"
   import logo from "$lib/design/art/logo.svg"
   import frog from "$lib/design/art/portrait-fascist-frog.webp"
-  import fascist from "$lib/design/art/portrait-fascist-lizard.webp"
   import snake from "$lib/design/art/portrait-fascist-snake.webp"
   import hitler from "$lib/design/art/portrait-hitler.webp"
   import liberal1 from "$lib/design/art/portrait-liberal-1.webp"
-  import liberal3 from "$lib/design/art/portrait-liberal-3.webp"
-  import liberal4 from "$lib/design/art/portrait-liberal-4.webp"
   import liberal5 from "$lib/design/art/portrait-liberal-5.webp"
   import liberal6 from "$lib/design/art/portrait-liberal-6.webp"
   import { isDesktop } from "$lib/design/desktop"
+  import type { HomeChoice } from "$lib/design/home_menu"
+  import HomeBanner from "$lib/design/HomeBanner.svelte"
   import HomeMenu from "$lib/design/HomeMenu.svelte"
   import Icon from "$lib/design/Icon.svelte"
+  import { picturesLoaded } from "$lib/design/pictures"
   import TextField from "$lib/design/TextField.svelte"
-  import { canInstall, currentDevice, needsInstallHint } from "$lib/install"
-  import { isInstallHintDismissed, rememberInstallHintDismissed } from "$lib/local_session"
+  import { currentDevice, isInstallable, needsInstallHint } from "$lib/install"
   import { cleanNickname } from "$lib/nickname"
 
-  type MenuChoice = "history" | "oldLook" | "rules" | "about" | "install" | "account" | "signOut"
-
+  export let isSignedIn: boolean
   export let name: string = ""
   export let savedName: string | undefined
   export let nameError: string
@@ -40,49 +36,46 @@
     toggleStreamer: null
     create: null
     join: null
-    choose: MenuChoice
+    choose: HomeChoice
   }> = createEventDispatcher<{
     save: null
     toggleStreamer: null
     create: null
     join: null
-    choose: MenuChoice
+    choose: HomeChoice
   }>()
-
-  /** From the left. On a phone, only those in the middle. */
-  const FACES: { portrait: string; size: number }[] = [
-    { portrait: snake, size: 58 },
-    { portrait: liberal1, size: 68 },
-    { portrait: liberal5, size: 82 },
-    { portrait: fascist, size: 100 },
-    { portrait: liberal6, size: 126 },
-    { portrait: hitler, size: 100 },
-    { portrait: liberal3, size: 82 },
-    { portrait: frog, size: 68 },
-    { portrait: liberal4, size: 58 },
-  ]
 
   let menuButton: HTMLButtonElement
   let isMenuOpen: boolean = false
-  // The layout for computers has no such window: it mustn't be open when this one comes back
+  // The layout for computers has no such menu: it mustn't be open when this one comes back
   $: if ($isDesktop) isMenuOpen = false
-  let isTipVisible: boolean = needsInstallHint(currentDevice(), isInstallHintDismissed())
+  // On an iPhone, the button opens the steps
+  const hasInstallSteps: boolean = needsInstallHint(currentDevice(), false)
 
   // The row of the menu turns at once, before the server knows, and back if it couldn't be saved
   let isStreamerShown: boolean
   $: if (!isSavingStreamer) isStreamerShown = isStreamer
 
-  function hideTip() {
-    isTipVisible = false
-    rememberInstallHintDismissed()
-  }
+  // The banners only slide in once their pictures are there
+  let banners: HTMLElement | undefined
+  let isReady: boolean = false
+
+  onMount(async () => {
+    if (banners !== undefined) await picturesLoaded(banners)
+    isReady = true
+  })
 
   function closeMenu() {
     isMenuOpen = false
     menuButton.focus()
   }
 
-  function choose({ detail }: CustomEvent<MenuChoice>) {
+  function install() {
+    isMenuOpen = false
+    dispatch("choose", "install")
+  }
+
+  function choose({ detail }: CustomEvent<HomeChoice>) {
     isMenuOpen = false
     dispatch("choose", detail)
   }
@@ -97,6 +90,7 @@
       bind:name
       {isSavingName}
       {isSavingStreamer}
+      {isSignedIn}
       {isStreamer}
       {nameError}
       on:choose
@@ -108,40 +102,49 @@
     />
   {/await}
 {:else}
-  <div class="new-look">
-    <div class="home quilt" class:tipped={isTipVisible}>
-      <header>
-        <h1><img alt="Secret Hitler" height="308" src={logo} width="438" /></h1>
-        <div aria-hidden="true" class="faces">
-          {#each FACES as { portrait, size }, index}
-            <span class="coin" style="--f: {size}; z-index: {5 - Math.abs(4 - index)}">
-              <img alt="" src={portrait} />
-            </span>
-          {/each}
-        </div>
-      </header>
-
-      {#if isTipVisible}
-        <div class="tip">
-          <span>Tap Share, then “Add to Home Screen”, to play it like an app.</span>
-          <button aria-label="Hide this tip" on:click={hideTip} type="button">
-            <Icon name="close" size={18} />
-          </button>
-        </div>
-      {/if}
-      <button
-        bind:this={menuButton}
-        aria-expanded={isMenuOpen}
-        aria-label="Menu"
-        class="stamp open-menu"
-        on:click={() => (isMenuOpen = !isMenuOpen)}
-        type="button"
-      >
-        <Icon name="menu" size={24} />
+  <div class="new-look home">
+    {#if $isInstallable || hasInstallSteps}
+      <button aria-label="Install app" class="stamp install" on:click={install} type="button">
+        <Icon name="install" size={21} />
+        <span>Install app</span>
       </button>
+    {/if}
+    <button
+      bind:this={menuButton}
+      aria-expanded={isMenuOpen}
+      aria-label="Menu"
+      class="stamp open-menu"
+      on:click={() => (isMenuOpen = !isMenuOpen)}
+      type="button"
+    >
+      <Icon name={isMenuOpen ? "close" : "menu"} size={isMenuOpen ? 22 : 24} />
+    </button>
+    {#if isMenuOpen}
+      <div class="behind" on:click={closeMenu} role="presentation" />
+      <div class="menu">
+        <HomeMenu
+          bind:isStreamer={isStreamerShown}
+          {isSavingStreamer}
+          {isSignedIn}
+          on:choose={choose}
+          on:toggleStreamer
+        />
+      </div>
+    {/if}
 
-      <div class="strip dotted foot">
-        <div>
+    <div class="stage">
+      <div class="light" />
+      <div bind:this={banners} aria-hidden="true" class="banners" class:waiting={!isReady}>
+        <HomeBanner portraits={[liberal1, liberal6, liberal5]} side="blue" />
+        <HomeBanner portraits={[snake, hitler, frog]} side="red" />
+      </div>
+      <h1><img alt="Secret Hitler" height="308" src={logo} width="438" /></h1>
+    </div>
+
+    <div class="play">
+      <div class="bed"><div class="strip" /></div>
+      {#if isSignedIn}
+        <div class="nickname">
           <label class="ts" for="nickname">Your nickname</label>
           <TextField
             bind:value={name}
@@ -153,205 +156,283 @@
             saved={savedName ?? ""}
           />
         </div>
-        <button class="btn big" on:click={() => dispatch("create")} type="button">
-          <span class="lines e">Create game</span>
-        </button>
-        <button class="btn dark big" on:click={() => dispatch("join")} type="button">
-          <span class="lines e">Join game</span>
-        </button>
-      </div>
-
-      {#if isMenuOpen}
-        <div class="over" transition:fade={{ duration: 150 }}>
-          <div class="veil" />
-          <div
-            class="menu-window"
-            use:clickOutside={{ callback: () => (isMenuOpen = false), excluded: [menuButton] }}
-          >
-            <HomeMenu
-              bind:isStreamer={isStreamerShown}
-              canInstall={canInstall()}
-              {isSavingStreamer}
-              on:choose={choose}
-              on:close={closeMenu}
-              on:toggleStreamer
-            />
-          </div>
-        </div>
+      {:else}
+        <p class="pitch ts">
+          The social deduction board game, online with your friends!
+          <span>From 5 to 10 players</span>
+        </p>
       {/if}
+      <button class="btn big" on:click={() => dispatch("create")} type="button">
+        <span class="lines e">Create game</span>
+      </button>
+      <button class="btn dark big" on:click={() => dispatch("join")} type="button">
+        <span class="lines e">Join game</span>
+      </button>
     </div>
   </div>
 {/if}
 
 <style>
-  .new-look {
-    width: 100%;
-    height: 100%;
-    background: var(--page);
-  }
-  /* --g goes from 0 on the smallest phones (568px high) to 1px (780px or more) */
   .home {
-    --g: clamp(0px, (100dvh - 568px) * 0.0047, 1px);
     position: relative;
-    display: grid;
-    grid-template-rows: minmax(0, 1fr) auto;
-    width: 100%;
-    height: 100%;
-    min-height: 480px;
-    overflow: hidden;
-  }
-
-  header {
+    isolation: isolate;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    justify-content: space-evenly;
-    min-height: 0;
-    padding: calc(22px + 42 * var(--g)) 20px 6px;
-    background: radial-gradient(closest-side, rgba(255, 224, 180, 0.22), rgba(255, 224, 180, 0));
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--page) url($lib/design/art/frames/quilt.svg) center top/135px 135px;
   }
-  .tipped header {
-    padding-top: calc(66px + 20 * var(--g));
+
+  /* ---------- logo and banners ---------- */
+  .stage {
+    position: relative;
+    z-index: 0;
+    flex: 1 1 0;
+    min-height: 0;
+    container-type: size;
+  }
+  .light {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+      75% 48% at 50% 60%,
+      rgba(255, 214, 150, 0.2),
+      rgba(255, 214, 150, 0)
+    );
   }
   h1 {
-    flex: 0 1 218px;
-    min-height: 0;
+    position: absolute;
+    z-index: 2;
+    left: 0;
+    right: 0;
+    top: 76px;
     line-height: 0;
+    text-align: center;
   }
   h1 img {
-    width: auto;
-    max-width: 100%;
-    height: 100%;
-    object-fit: contain;
+    display: inline-block;
+    width: 244px;
+    height: auto;
+    margin-left: 16px;
   }
-  .faces {
-    isolation: isolate;
-    flex: none;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .faces .coin {
-    --s: calc(var(--f) * 0.6px);
-    margin: 0 -1px;
-  }
-
-  .open-menu {
-    position: absolute;
-    right: max(20px, env(safe-area-inset-right));
-    top: calc(14px + 6 * var(--g));
-  }
-  .tip {
+  /* Drawn for a width of 390 px, then --k times that size. --more: what is left on each side */
+  .banners {
+    --k: 1;
+    --more: max(0px, 50cqw / var(--k) - 195px);
     position: absolute;
     z-index: 1;
-    left: 20px;
-    top: calc(14px + 6 * var(--g));
-    width: calc(100% - 100px);
-    max-width: 300px;
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    padding: 3px 0 3px 12px;
-    border-radius: 4px;
-    background: var(--dark);
-    box-shadow: inset 0 0 0 1.5px #ddcfa5, 0 3px 0 var(--edge), 0 7px 9px rgba(0, 0, 0, 0.6);
-    font-size: 13.5px;
-    line-height: 17px;
+    left: 50%;
+    bottom: 0;
+    width: 390px;
+    height: 340px;
+    margin-left: -195px;
+    transform: scale(var(--k));
+    transform-origin: 50% 100%;
   }
-  .tip > span {
-    flex: 1;
+  /* not "display: none", or the pictures would only start to load once they are shown */
+  .waiting {
+    opacity: 0;
   }
-  .tip > button {
-    flex: none;
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    color: var(--amber);
+  .waiting > :global(*) {
+    animation: none;
+  }
+  /* on short screens, both get smaller: the buttons have to stay on the screen */
+  @container (max-height: 420px) {
+    h1 {
+      top: 34px;
+    }
+    h1 img {
+      width: 196px;
+    }
+    .banners {
+      --k: 0.7;
+      bottom: -6px;
+    }
+  }
+  @container (max-height: 330px) {
+    h1 {
+      top: 20px;
+    }
+    h1 img {
+      width: 150px;
+    }
+    .banners {
+      --k: 0.55;
+    }
+  }
+  @container (max-height: 255px) {
+    h1 {
+      top: 14px;
+    }
+    h1 img {
+      width: 120px;
+    }
+    .banners {
+      --k: 0.42;
+    }
+  }
+  @container (max-height: 190px) {
+    h1 {
+      top: 10px;
+    }
+    h1 img {
+      width: 100px;
+    }
+    .banners {
+      --k: 0.32;
+    }
+  }
+  /* a tablet held upright */
+  @container (min-width: 600px) and (min-height: 600px) {
+    h1 {
+      top: 9cqh;
+    }
+    h1 img {
+      width: 340px;
+    }
+    .banners {
+      --k: 1.5;
+    }
   }
 
-  .foot {
-    display: grid;
-    gap: calc(16px + 5 * var(--g));
-    padding: calc(22px + 7 * var(--g)) max(24px, 50% - 216px)
-      calc(24px + 8 * var(--g) + env(safe-area-inset-bottom));
+  /* ---------- nickname and buttons ---------- */
+  .play {
+    position: relative;
+    z-index: 1;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+    padding: 32px max(20px, 50% - 216px) calc(24px + env(safe-area-inset-bottom));
+  }
+  .bed {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    filter: drop-shadow(0 -6px 10px rgba(0, 0, 0, 0.65));
+  }
+  .bed > .strip {
+    height: 100%;
+    padding: 0;
   }
   label {
     display: block;
-    margin: 0 4px calc(3px + 2 * var(--g));
-    font-size: 17px;
-    line-height: 22px;
+    margin: 0 2px 6px;
+    font-size: 18px;
+    line-height: 1.25;
   }
-  .foot .big {
-    min-height: calc(54px + 10 * var(--g));
+  .nickname :global(.field) {
+    height: 58px;
+  }
+  .nickname :global(.field input) {
+    padding: 2px 18px 0;
+    font-size: 29px;
+  }
+  .pitch {
+    margin: 0 2px 2px;
+    font-size: 21px;
+    line-height: 1.32;
+    text-wrap: balance;
+  }
+  .pitch > span {
+    display: block;
+    margin-top: 5px;
+    color: var(--amber);
+    font-size: 18px;
+  }
+  .play > .big {
+    min-height: 72px;
+    font-size: 34px;
   }
 
-  .over {
-    position: absolute;
-    z-index: 5;
-    inset: 0;
-    display: grid;
-    padding: 24px 20px;
-    overflow: hidden auto;
-  }
-  .over > .veil {
-    position: fixed;
-    z-index: 0;
-  }
-  .menu-window {
-    position: relative;
-    z-index: 1;
-    width: min(100%, 380px);
-    margin: auto;
+  .lines::before,
+  .lines::after {
+    max-width: 58px;
+    height: 13.4px;
+    mask-size: 58px 13.4px;
   }
 
-  /* so that "Streamer mode" keeps its one line */
-  @media (max-width: 359px) {
-    .menu-window :global(.row) {
-      gap: 9px;
-      padding-inline: 13px;
+  @media (max-height: 600px) {
+    .play {
+      gap: 11px;
+      padding-top: 27px;
+      padding-bottom: calc(17px + env(safe-area-inset-bottom));
+    }
+    .nickname :global(.field) {
+      height: 52px;
+    }
+    .pitch {
+      font-size: 18px;
+    }
+    .pitch > span {
+      margin-top: 2px;
       font-size: 16px;
+    }
+    .play > .big {
+      min-height: 60px;
+      font-size: 30px;
+    }
+  }
+  /* a phone held sideways: the buttons go beside the logo */
+  @media (orientation: landscape) and (max-height: 600px) {
+    .home {
+      flex-direction: row;
+    }
+    .play {
+      box-sizing: border-box;
+      justify-content: center;
+      width: 46%;
+      padding-right: max(20px, env(safe-area-inset-right));
+      padding-left: 20px;
     }
   }
 
-  @media (max-width: 899px) {
-    .faces .coin:nth-child(-n + 2),
-    .faces .coin:nth-child(n + 8) {
+  /* ---------- install app and menu ---------- */
+  .install,
+  .open-menu {
+    position: absolute;
+    z-index: 6;
+    right: max(16px, env(safe-area-inset-right));
+    top: calc(16px + env(safe-area-inset-top));
+  }
+  .home > .install {
+    right: calc(58px + max(16px, env(safe-area-inset-right)));
+    width: auto;
+    gap: 8px;
+    padding: 0 17px 1px 14px;
+    color: var(--cream);
+    font-size: 16.5px;
+    white-space: nowrap;
+  }
+  /* on short screens, beside the logo, there is only room for its icon */
+  @media (max-height: 740px) {
+    .home > .install {
+      width: 48px;
+      padding: 0;
+    }
+    .install > span {
       display: none;
     }
   }
-
-  /* A computer: --q is one pixel of a window of 1300 x 900 */
-  @media (min-width: 900px) {
-    .home {
-      --q: min(100vw / 1300, 100dvh / 900);
+  /* on the narrowest phones, the logo makes room for both buttons */
+  @media (max-width: 359px) and (max-height: 740px) {
+    .install ~ .stage > h1 {
+      right: 106px;
     }
-    header {
-      justify-content: center;
-      gap: calc(34 * var(--q));
-      padding: calc(24 * var(--q));
-    }
-    h1 {
-      flex-basis: calc(415 * var(--q));
-    }
-    .faces .coin {
-      --s: calc(var(--f) * var(--q));
-    }
-    .open-menu {
-      right: calc(30 * var(--q));
-      top: calc(28 * var(--q));
-    }
-    .foot {
-      grid-template-columns: 1.1fr 1fr 1fr;
-      align-items: end;
-      gap: calc(26 * var(--q));
-      padding: calc(34 * var(--q)) max(32px, 50% - 590 * var(--q)) calc(42 * var(--q));
-    }
-    .foot .big {
-      min-height: max(54px, 68 * var(--q));
-    }
-    .menu-window {
-      margin: calc(64 * var(--q)) calc(10 * var(--q)) auto auto;
-    }
+  }
+  .menu {
+    position: absolute;
+    z-index: 5;
+    right: max(10px, env(safe-area-inset-right));
+    top: calc(74px + env(safe-area-inset-top));
+    width: min(340px, 100% - 20px);
+    max-height: calc(100% - 84px - env(safe-area-inset-top));
+    /* the frame of the menu and its shadow go past it */
+    margin: 0 -10px;
+    padding: 0 10px 10px;
+    box-sizing: content-box;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
   }
 </style>

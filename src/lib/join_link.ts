@@ -22,16 +22,20 @@ export function joinLink(origin: string, code: string): string {
   return appLink(origin, joinPath(code))
 }
 
-/** The login page's address for someone who opened a join link signed out. */
-export function loginPathToJoin(code: string): string {
-  return `/login?next=${joinPath(code)}`
+/** The login page's address for someone who opened a page that needs an account. */
+export function loginPath(next: string): string {
+  return `/login?next=${next}`
 }
 
+/** The buttons of the home page that need an account. */
+const HOME_CHOICES: string[] = ["/createGame", "/joinGame"]
+
 /**
- * Where to go after the login: the join link in `next`, and nothing else. Anyone can write a link
- * to the login page, and it mustn't send players to another site.
+ * Where to go after the login: a page of HOME_CHOICES or a join link in `next`, and nothing else.
+ * Anyone can write a link to the login page, and it mustn't send players to another site.
  */
 export function pathAfterLogin(next: string | null): string {
+  if (next !== null && HOME_CHOICES.includes(next)) return next
   const code: string | undefined = next?.match(/^\/join\/(.*)$/)?.[1]
   return code !== undefined && isGameCode(code) ? joinPath(code) : "/"
 }

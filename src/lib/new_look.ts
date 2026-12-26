@@ -32,11 +32,11 @@ export function setNewLook(isOn: boolean): void {
 /** The pages that have the new look so far. The others still open in today's. */
 export function hasNewLook(routeId: string | null | undefined): boolean {
   return [
-    "/",
+    "/(home)",
     "/createGame",
     "/joinGame",
     "/waitingRoom",
-    "/login",
+    "/(home)/login",
     "/logout",
     "/account",
     "/history",

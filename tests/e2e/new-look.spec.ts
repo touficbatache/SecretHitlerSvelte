@@ -11,7 +11,6 @@ import {
   gameInfo,
   gameInProgress,
   isNewLook,
-  openMenu,
   pinBoxes,
   playfulButton,
   rawDb,
@@ -179,7 +178,6 @@ test("streamer mode that can't be saved is asked for once, and the switch goes b
   refusing.rules.users.$uid[".write"] = false
   await rawDb("PUT", ".settings/rules", refusing)
   try {
-    await openMenu(alice)
     await streamerMode(alice, "off").click()
     await until(() => refusals > 0, "the refusal")
     await sleep(1500)

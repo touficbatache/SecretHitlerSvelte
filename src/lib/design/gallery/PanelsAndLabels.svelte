@@ -163,14 +163,13 @@
 
   <Tile id="home-menu" isWide on="quilt">
     <Variant name={["all its lines", "streamer mode on"]}>
-      <div class="w330">
-        {#key round}<HomeMenu isStreamer on:close={() => round++} />{/key}
-      </div>
+      <div class="w330"><HomeMenu isStreamer /></div>
     </Variant>
     <Variant name="without Install app, which only shows where it works">
-      <div class="w330">
-        {#key round}<HomeMenu canInstall={false} on:close={() => round++} />{/key}
-      </div>
+      <div class="w330"><HomeMenu /></div>
+    </Variant>
+    <Variant name="signed out">
+      <div class="w330"><HomeMenu isSignedIn={false} /></div>
     </Variant>
   </Tile>
 
@@ -344,11 +343,6 @@
       <Message closeLabel="Dismiss" icon="warning" isAlert>
         Couldn't reach the game. Check your connection.
         <button class="btn small" slot="action"><span class="e">Try again</span></button>
-      </Message>
-    </Variant>
-    <Variant name="install tip">
-      <Message closeLabel="Hide this tip">
-        Tap Share, then “Add to Home Screen”, to play it like an app.
       </Message>
     </Variant>
     <Variant name="The game is over (button)">

@@ -1,14 +1,11 @@
 <script lang="ts">
   import { type Auth, getAuth, signInWithEmailAndPassword } from "firebase/auth"
 
-  import { page } from "$app/stores"
   import { isValidEmail, MIN_PASSWORD_LENGTH } from "$lib/account"
   import { signInErrorText } from "$lib/auth_errors"
-  import About from "$lib/components/About.svelte"
   import AccountScreen from "$lib/components/AccountScreen.svelte"
   import ForgotPassword from "$lib/components/ForgotPassword.svelte"
   import GoogleSignIn from "$lib/components/GoogleSignIn.svelte"
-  import InstallHint from "$lib/components/InstallHint.svelte"
   import PhoneSignIn from "$lib/components/PhoneSignIn.svelte"
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
   import PlayfulTextField from "$lib/components/PlayfulTextField.svelte"
@@ -17,13 +14,19 @@
   import { app, createAccount } from "$lib/firebase"
   import { takeSignOutReason } from "$lib/sign_out_reason"
 
+  // Every way to sign in, and to create an account. All on the same address, which says what to go
+  // on to.
+
+  /** What the player signs in for. */
+  export let title: string
+  /** The first step can send "back": in a window, a button closes it instead. */
+  export let hasBack: boolean = false
+
   const auth: Auth = getAuth(app)
 
   const signOutReason: string = takeSignOutReason()
 
-  // All on the same address, which can hold the join link to go on to
   let step: "signIn" | "createAccount" | "forgotPassword" | "phone" = "signIn"
-  let isAboutOpen: boolean = false
   let error: string = ""
   /** Signing in with the email, or creating the account. */
   let isBusy: boolean = false
@@ -33,13 +36,6 @@
   let password: string = ""
 
   $: canSubmit = email.trim().length > 0 && password.length > 0 && !isBusy
-
-  // Here too, because the installed app has a sign-in of its own: installing it later takes a
-  // second one. But not to someone who opened a join link: the installed app would open without
-  // their game. Nor over a text that explains something.
-  $: canShowInstallHint = !$page.url.searchParams.has("next") && signOutReason === ""
-  // The tip decides at first: any value here would replace its own
-  let isInstallHintVisible: boolean | undefined
 
   function goTo(newStep: typeof step) {
     error = ""
@@ -79,7 +75,7 @@
 {:else if step === "phone"}
   <PhoneSignIn on:back={() => goTo("signIn")} />
 {:else if step === "createAccount"}
-  <AccountScreen {error} title="Create an account">
+  <AccountScreen {error} hasBack on:back={() => goTo("signIn")} title="Create an account">
     <div class="flex flex-col gap-4">
       <PlayfulTextField
         autocomplete="email"
@@ -98,7 +94,9 @@
           on:input={() => (error = "")}
           type="password"
         />
-        <span class="px-4 text-sm opacity-80">At least {MIN_PASSWORD_LENGTH} characters</span>
+        <span class="small-print px-4 text-sm opacity-80"
+          >At least {MIN_PASSWORD_LENGTH} characters</span
+        >
       </div>
     </div>
 
@@ -117,18 +115,7 @@
     </svelte:fragment>
   </AccountScreen>
 {:else}
-  {#if canShowInstallHint}
-    <InstallHint bind:isVisible={isInstallHintVisible} />
-  {/if}
-
-  <AccountScreen
-    {error}
-    hasTipOnTop={canShowInstallHint && isInstallHintVisible === true}
-    hasAbout
-    logoOnPhones={signOutReason === ""}
-    on:about={() => (isAboutOpen = true)}
-    title="Sign in"
-  >
+  <AccountScreen {error} {hasBack} logoOnPhones={signOutReason === ""} on:back {title}>
     {#if signOutReason !== ""}
       <p class="text-center" role="status">{signOutReason}</p>
     {/if}
@@ -177,7 +164,7 @@
           >
         </div>
         <p
-          class="flex items-center gap-4 before:flex-1 before:h-px before:bg-current before:opacity-40 after:flex-1 after:h-px after:bg-current after:opacity-40"
+          class="or flex items-center gap-4 before:flex-1 before:h-px before:bg-current before:opacity-40 after:flex-1 after:h-px after:bg-current after:opacity-40"
         >
           or
         </p>
@@ -191,6 +178,4 @@
       </TextButton>
     </svelte:fragment>
   </AccountScreen>
-
-  <About bind:open={isAboutOpen} />
 {/if}

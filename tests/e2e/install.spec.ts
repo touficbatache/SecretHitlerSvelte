@@ -7,7 +7,7 @@ import {
   test,
 } from "@playwright/test"
 
-import { ALICE, isNewLook, openMenu, phoneLink, signIn } from "./helpers"
+import { ALICE, isNewLook, openMenu, playfulButton, signIn } from "./helpers"
 
 /*
  * Installing the app. These run in Chromium, which only pretends to be an iPhone here: whether
@@ -16,17 +16,36 @@ import { ALICE, isNewLook, openMenu, phoneLink, signIn } from "./helpers"
 
 const hint: (page: Page) => Locator = (page) => page.getByText("Add to Home Screen")
 
+test("installing: on an iPhone, the new look's button opens the steps", async ({ browser }) => {
+  test.skip(!isNewLook, "today's look shows a hint instead")
+  // An iPhone, then an iPad on its side, which has the layout for computers
+  for (const device of ["iPhone 13", "iPad Pro 11 landscape"]) {
+    const context: BrowserContext = await browser.newContext(devices[device])
+    const page: Page = await context.newPage()
+    await page.goto("/")
+    const button: Locator = page.getByRole("button", { name: "Install app" })
+    await expect(button).toBeVisible({ timeout: 60_000 })
+    await expect(hint(page)).toHaveCount(0)
+
+    await button.click()
+    await expect(page.getByRole("dialog", { name: "Install app" })).toBeFocused()
+    await expect(hint(page)).toBeInViewport({ ratio: 1 })
+    await page.getByRole("button", { name: "Close" }).click()
+    await expect(hint(page)).toHaveCount(0)
+    await expect(button).toBeVisible()
+    await context.close()
+  }
+})
+
 test("installing: an iPhone gets a hint, until it is dismissed", async ({ browser }) => {
+  test.skip(isNewLook, "the new look has a button instead")
   const context: BrowserContext = await browser.newContext(devices["iPhone 13"])
   const page: Page = await context.newPage()
 
-  // Not for someone on their way to a game: the installed app would open without it
-  await page.goto("/login?next=/join/012345")
-  await expect(phoneLink(page)).toBeVisible({ timeout: 60_000 })
-  await expect(hint(page)).toHaveCount(0)
-
-  await page.goto("/login")
-  await expect(hint(page)).toBeVisible()
+  // Before signing in too: the installed app has a sign-in of its own
+  await page.goto("/")
+  await expect(hint(page)).toBeVisible({ timeout: 60_000 })
+  await playfulButton(page, "Menu").click({ trial: true })
 
   await signIn(page, ALICE)
   await expect(hint(page)).toBeVisible()
@@ -35,8 +54,7 @@ test("installing: an iPhone gets a hint, until it is dismissed", async ({ browse
   // This browser didn't say that it can install the app
   await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible()
   await expect(page.getByRole("button", { name: "Install app" })).toHaveCount(0)
-  // The new look's menu is a window over the page, with its own button
-  await page.getByRole("button", { name: isNewLook ? "Close" : "Menu" }).click()
+  await page.getByRole("button", { name: "Menu" }).click()
 
   await page.getByRole("button", { name: "Hide this tip" }).click()
   await expect(hint(page)).toHaveCount(0)
@@ -62,24 +80,42 @@ async function letInstall(page: Page): Promise<void> {
   })
 }
 
-test("installing: on a phone, the menu has a button when the browser can do it", async ({
-  page,
-}) => {
+test("installing: on a phone, there is a button when the browser can do it", async ({ page }) => {
   await letInstall(page)
   await page.setViewportSize({ width: 390, height: 797 })
   await signIn(page, ALICE)
   await expect(page.getByRole("button", { name: "Menu" })).toBeVisible()
   await expect(hint(page)).toHaveCount(0)
 
-  await page.getByRole("button", { name: "Menu" }).click()
-  await page.getByRole("button", { name: "Install app" }).click()
+  // In the new look it is beside the menu's button, and with less height only its icon shows.
+  // Today's look has it in the menu.
+  const button: Locator = page.getByRole("button", { name: "Install app" })
+  if (isNewLook) {
+    await expect(button.getByText("Install app")).toBeVisible()
+    await page.setViewportSize({ width: 390, height: 661 })
+    await expect(button.getByText("Install app")).toBeHidden()
+  } else {
+    await page.getByRole("button", { name: "Menu" }).click()
+  }
+  await button.click()
   await expect(page.locator("body")).toHaveAttribute("data-install-prompts", "1")
 
   // The browser's window opens only once per event, so the button is gone
   await expect(page.getByRole("button", { name: "Sign out" })).toHaveCount(0)
   await page.getByRole("button", { name: "Menu" }).click()
   await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible()
-  await expect(page.getByRole("button", { name: "Install app" })).toHaveCount(0)
+  await expect(button).toHaveCount(0)
+})
+
+test("installing: on a phone, a signed-out visitor to the new look gets the button too", async ({
+  page,
+}) => {
+  test.skip(!isNewLook, "today's look has it in the signed-in menu")
+  await letInstall(page)
+  await page.setViewportSize({ width: 390, height: 797 })
+  await page.goto("/")
+  await page.getByRole("button", { name: "Install app" }).click()
+  await expect(page.locator("body")).toHaveAttribute("data-install-prompts", "1")
 })
 
 test("installing: on a computer, the button is at the bottom right of the home page", async ({
@@ -96,6 +132,7 @@ test("installing: on a computer, the button is at the bottom right of the home p
   await openMenu(page)
   await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible()
   await expect(button).toHaveCount(1)
+  if (isNewLook) await page.keyboard.press("Escape")
   await button.click()
   await expect(page.locator("body")).toHaveAttribute("data-install-prompts", "1")
   await expect(button).toHaveCount(0)

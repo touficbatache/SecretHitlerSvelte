@@ -7,7 +7,7 @@
   export let disabled: boolean = false
 </script>
 
-<p class="flex flex-wrap justify-center items-center text-sm text-center">
+<p class="question flex flex-wrap justify-center items-center text-sm text-center">
   <span>{question}</span>
   <TextButton {disabled} on:click><slot /></TextButton>
 </p>

@@ -41,7 +41,7 @@ test.describe("isGameRoute", () => {
 test("only the design page does without an account and the server", () => {
   expect(isStandalonePage("/design")).toBe(true)
   expect(isStandalonePage("/design/[screen]")).toBe(true)
-  for (const routeId of ["/", "/login", "/gameplay", "/watch/[code]", null]) {
+  for (const routeId of ["/(home)", "/(home)/login", "/gameplay", "/watch/[code]", null]) {
     expect(isStandalonePage(routeId)).toBe(false)
   }
 })
@@ -54,7 +54,14 @@ test.describe("canAskForNickname", () => {
   })
 
   test("everywhere else, before a game is created or joined", () => {
-    for (const routeId of ["/", "/createGame", "/joinGame", "/join/[code]", "/history", null]) {
+    for (const routeId of [
+      "/(home)",
+      "/createGame",
+      "/joinGame",
+      "/join/[code]",
+      "/history",
+      null,
+    ]) {
       expect(canAskForNickname(routeId)).toBe(true)
     }
   })
@@ -63,7 +70,7 @@ test.describe("canAskForNickname", () => {
 test.describe("needsVerifiedEmail", () => {
   test("on every page where a game starts, and on the page about the account", () => {
     for (const routeId of [
-      "/",
+      "/(home)",
       "/createGame",
       "/joinGame",
       "/join/[code]",
@@ -82,7 +89,7 @@ test.describe("needsVerifiedEmail", () => {
       "/reconnect",
       "/history",
       "/watch/[code]",
-      "/login",
+      "/(home)/login",
       "/logout",
       null,
     ]) {

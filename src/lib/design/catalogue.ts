@@ -252,7 +252,6 @@ const CATALOGUE = [
     screens: [
       "Every window with a close button",
       "Waiting room: Leave",
-      "Install tip",
       "Failed move: dismiss",
       "Vote result: the Government has failed",
     ],
@@ -315,7 +314,6 @@ const CATALOGUE = [
     variants: ["gold", "light blue", "light red", "cream"],
     screens: [
       "Game table and Watching a game: Game info",
-      "Home menu: About",
       "Notes in Discard, Policy peek and Veto",
     ],
   },
@@ -491,7 +489,7 @@ const CATALOGUE = [
     format: "SVG",
     files: ["art/icons/account.svg"],
     variants: ["gold"],
-    screens: ["Home menu: My account"],
+    screens: ["Home menu: My account, Sign in"],
   },
   {
     id: "google-logo",
@@ -596,7 +594,7 @@ const CATALOGUE = [
       "keyboard focus",
     ],
     screens: [
-      "Home menu",
+      "Home menu, without a frame",
       "Join window: Public games",
       "Waiting room: settings, public or private",
       "Game info: How to play, public or private",
@@ -663,7 +661,6 @@ const CATALOGUE = [
       "desktop width",
     ],
     screens: [
-      "Home menu",
       "Join window",
       "Game info",
       "How to play",
@@ -688,13 +685,14 @@ const CATALOGUE = [
     group: "Panels and labels",
     name: "Home menu",
     format: "CSS with SVG edges",
-    files: ["art/frames/panel.svg", "art/frames/row.svg"],
+    files: ["art/frames/panel.svg"],
     variants: [
       "all its lines",
       "streamer mode on",
       "without Install app, which only shows where it works",
+      "signed out",
     ],
-    screens: ["Home"],
+    screens: ["Home, on a phone. A computer has these lines at the top"],
   },
   {
     id: "account-window",
@@ -804,10 +802,9 @@ const CATALOGUE = [
       "with countdown",
       "move being sent",
       "move failed, with Try again and close",
-      "install tip",
       "The game is over (button)",
     ],
-    screens: ["Game table", "Watching a game", "Home and Sign-in: install tip"],
+    screens: ["Game table", "Watching a game"],
   },
   {
     id: "hitler-alert",
