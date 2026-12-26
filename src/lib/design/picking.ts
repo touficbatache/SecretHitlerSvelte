@@ -64,7 +64,7 @@ export const OBSTACLE_LOOKS: Readonly<Record<Obstacle, "grey" | "grey long" | "d
 export interface Candidate {
   readonly id: string
   readonly name: string
-  /** Only when the player who looks may know it: fascists know their teammates. */
+  /** Only when the player who looks may know it: their own, and fascists know their teammates. */
   readonly character?: Character
   readonly obstacle?: Obstacle
   readonly isReconnecting?: boolean

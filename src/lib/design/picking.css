@@ -80,6 +80,23 @@
   box-shadow: 0 0 0 calc(var(--s) * 0.036) #1c9fb8;
 }
 
+/* you, among the others: the frame of your team, as on the table */
+.new-look .seal.own {
+  --t: 8.85;
+}
+.new-look .seal.own.known-blue {
+  --disc: url(art/frames/coin-blue.svg);
+}
+.new-look .seal.own.known-red {
+  --disc: url(art/frames/coin-red.svg);
+}
+.new-look .seal.own > img:first-child {
+  box-shadow: none;
+}
+.new-look .seal.own.blocked::after {
+  filter: brightness(0.6);
+}
+
 /* ---------- two more labels ---------- */
 .new-look .tag.target {
   --fr: url(art/frames/target-tag.svg);

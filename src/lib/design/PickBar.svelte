@@ -39,6 +39,7 @@
   class="picking strip {colour}"
   class:dotted={team === undefined}
   class:waits={!canPick}
+  style="--rows: {Math.ceil(players.length / 3)}"
 >
   <header>
     <button
