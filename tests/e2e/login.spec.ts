@@ -146,7 +146,9 @@ test("Google opens the account that has its email, and never hides a game", asyn
   const page: Page = await newPage(browser)
   await page.goto("/login")
   await useNewGoogleAccount(await openGoogle(page), emailOf(user), "Olga Real")
-  await page.getByText("Choose a nickname").waitFor()
+  // Google replaces the nickname, and the app puts it back without asking
+  await expect(nickname(page)).toHaveValue("olga")
+  await expect(page.getByText("Choose a nickname")).toHaveCount(0)
   const account: Account | undefined = await accountOf(user.uid)
   expect(account).toMatchObject({ email: emailOf(user), phoneNumber: user.phoneNumber })
   expect(account?.providerUserInfo?.map(({ providerId }) => providerId).sort()).toEqual([
@@ -155,17 +157,16 @@ test("Google opens the account that has its email, and never hides a game", asyn
     "phone",
   ])
 
-  // Google has replaced the nickname, but the other device is in a game
+  expect(account?.displayName).toBe("olga")
+
+  // The other device goes on with its game
   await playing.reload()
   await board(playing).waitFor({ state: "attached" })
   await sleep(1000)
   await expect(playing.getByText("Choose a nickname")).toHaveCount(0)
   await playing.context().close()
 
-  await chooseNickname(page, "olga")
-  await expect(nickname(page)).toHaveValue("olga")
-
-  // Not asked again the next time
+  // Not asked the next time either
   await page.goto("/logout")
   await chooseGoogleAccount(await openGoogle(page), emailOf(user))
   await expect(nickname(page)).toHaveValue("olga")
