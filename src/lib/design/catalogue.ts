@@ -289,6 +289,15 @@ const CATALOGUE = [
     screens: ["Home menu: Streamer mode"],
   },
   {
+    id: "icon-design",
+    group: "Icons",
+    name: "Paintbrush",
+    format: "SVG",
+    files: ["art/icons/design.svg"],
+    variants: ["gold"],
+    screens: ["Home menu: New design (beta)"],
+  },
+  {
     id: "icon-leave",
     group: "Icons",
     name: "Door with arrow",

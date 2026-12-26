@@ -229,7 +229,6 @@ test("adding an email keeps the account, its nickname, settings and game, and si
   // On another device, with the email: the same account
   const other: Page = await newPage(browser)
   await other.goto("/login")
-  await playfulButton(other, "Continue with email").click()
   await other.getByLabel("Email", { exact: true }).fill(emailOf(user))
   await other.getByLabel("Password", { exact: true }).fill(PASSWORD)
   await playfulButton(other, "Sign in").click()
@@ -799,7 +798,7 @@ test("when Firebase wants a recent sign-in, a code by SMS is enough and the emai
   await refuseOnce()
   await playfulButton(page, "I've verified my email").click()
   await expect(screen(page, "Confirm it's you")).toBeFocused()
-  await expectFitsSmallPhones(page, playfulButton(page, "Back"))
+  await expectFitsSmallPhones(page)
 
   // Going back doesn't lose the verified email
   await playfulButton(page, "Back").click()
@@ -955,6 +954,6 @@ test("a player can sign out instead of adding an email", async ({ browser }) => 
   await screen(page, "Add your email").waitFor()
   await page.getByRole("button", { name: "Sign out" }).click()
   await page.waitForURL("**/login")
-  await playfulButton(page, "Continue with email").waitFor()
+  await page.getByLabel("Password", { exact: true }).waitFor()
   await page.context().close()
 })

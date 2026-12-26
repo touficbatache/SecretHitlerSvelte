@@ -1,5 +1,5 @@
 <script lang="ts">
-  /** The game's real page, with a made-up game: /design/gameplay?design=new&phase=election_voting */
+  /** The game's real page, with a made-up game: /design/gameplay?phase=election_voting */
   import { setContext } from "svelte"
   import { readable, writable } from "svelte/store"
 

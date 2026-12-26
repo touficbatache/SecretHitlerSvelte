@@ -156,6 +156,7 @@
         </div>
       </PaperBack>
       <PlayfulIconButton
+        aria-label="Back"
         extraClasses="h-8 !absolute top-6 left-6 px-2.5 py-2"
         icon="fa:arrow-left"
         on:click={() => window.history.back()}

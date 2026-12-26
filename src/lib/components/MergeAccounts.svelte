@@ -117,7 +117,6 @@
     | "confirm"
 
   const isAddingGoogle: boolean = typedPassword === undefined
-  const cancelText: string = isAddingGoogle ? "Back" : "Use another email"
 
   let step: Step = mustSignInAgain || isAddingGoogle ? "signIn" : "checking"
   let error: string = mustSignInAgain ? "Please sign in to the other account again." : ""
@@ -452,6 +451,9 @@
 {:else if step === "signIn"}
   <AccountScreen
     {error}
+    hasBack={isAddingGoogle}
+    isBackEnabled={!isBusy}
+    on:back={() => dispatch("cancel")}
     title={taken === "google"
       ? "This Google account is already used"
       : "This email already has an account"}
@@ -502,7 +504,11 @@
             Forgot password?
           </TextButton>
         {/if}
-        <TextButton disabled={isBusy} on:click={() => dispatch("cancel")}>{cancelText}</TextButton>
+        {#if !isAddingGoogle}
+          <TextButton disabled={isBusy} on:click={() => dispatch("cancel")}
+            >Use another email</TextButton
+          >
+        {/if}
       </div>
     </svelte:fragment>
   </AccountScreen>
@@ -511,23 +517,21 @@
 {:else if step === "phoneQuestion" && otherUser !== undefined}
   <PhoneQuestion
     {error}
+    hasBack={isAddingGoogle}
     {isBusy}
+    on:back={() => dispatch("cancel")}
     on:no={() => run(freeEmail)}
     on:yes={confirmPhone}
     phoneNumber={otherUser.phoneNumber}
   >
-    <TextButton disabled={isBusy} on:click={() => dispatch("cancel")}>{cancelText}</TextButton>
+    {#if !isAddingGoogle}
+      <TextButton disabled={isBusy} on:click={() => dispatch("cancel")}
+        >Use another email</TextButton
+      >
+    {/if}
   </PhoneQuestion>
 {:else if step === "confirm"}
-  <PhoneSignIn confirming={true} on:confirmed={retryRefused}>
-    <PlayfulButton
-      colors={DARK_BUTTON}
-      extraClasses="w-full"
-      on:click={cancelConfirm}
-      type="button"
-    >
-      Back
-    </PlayfulButton>
+  <PhoneSignIn confirming={true} on:back={cancelConfirm} on:confirmed={retryRefused}>
     <div class="flex flex-col text-center">
       <p class="[overflow-wrap:anywhere]">
         Can't get the code? Sign out, then sign in to the account of <b>{otherEmail}</b>. This phone
@@ -537,7 +541,13 @@
     </div>
   </PhoneSignIn>
 {:else if step === "merge" && preview !== undefined}
-  <AccountScreen {error} title="Put your two accounts together?">
+  <AccountScreen
+    {error}
+    hasBack={isAddingGoogle}
+    isBackEnabled={!isBusy}
+    on:back={() => dispatch("cancel")}
+    title="Put your two accounts together?"
+  >
     <div class="flex flex-col gap-3 text-center">
       <p class="[overflow-wrap:anywhere]">
         Phone account: <b>{countText(preview.thisAccount.games, "game")}</b><br />
@@ -568,11 +578,21 @@
       >
         {isBusy ? "Merging..." : "Merge"}
       </PlayfulButton>
-      <TextButton disabled={isBusy} on:click={() => dispatch("cancel")}>{cancelText}</TextButton>
+      {#if !isAddingGoogle}
+        <TextButton disabled={isBusy} on:click={() => dispatch("cancel")}
+          >Use another email</TextButton
+        >
+      {/if}
     </svelte:fragment>
   </AccountScreen>
 {:else if step === "sharedGame" && preview !== undefined}
-  <AccountScreen {error} title="These accounts can't be merged">
+  <AccountScreen
+    {error}
+    hasBack={isAddingGoogle}
+    isBackEnabled={!isBusy}
+    on:back={() => dispatch("cancel")}
+    title="These accounts can't be merged"
+  >
     <div class="flex flex-col gap-3 text-center">
       <p>
         They were in the same game
@@ -608,12 +628,17 @@
       >
         {isAddingGoogle ? "Keep other account" : "Keep email account"}
       </PlayfulButton>
-      <TextButton on:click={() => dispatch("cancel")}>{cancelText}</TextButton>
+      {#if !isAddingGoogle}
+        <TextButton on:click={() => dispatch("cancel")}>Use another email</TextButton>
+      {/if}
     </svelte:fragment>
   </AccountScreen>
 {:else if step === "delete" && preview !== undefined}
   <AccountScreen
     {error}
+    hasBack
+    isBackEnabled={!isBusy}
+    on:back={() => goTo("sharedGame")}
     title={keep === "other"
       ? "Delete your phone account?"
       : isAddingGoogle
@@ -653,20 +678,16 @@
       >
         {isBusy ? "Deleting..." : "Delete and continue"}
       </PlayfulButton>
-      <PlayfulButton
-        colors={DARK_BUTTON}
-        enabled={!isBusy}
-        extraClasses="w-full"
-        on:click={() => goTo("sharedGame")}
-        size="small"
-        type="button"
-      >
-        Go back
-      </PlayfulButton>
     </svelte:fragment>
   </AccountScreen>
 {:else if step === "unfinishedGame" && preview !== undefined}
-  <AccountScreen {error} title="One of your accounts is in a game">
+  <AccountScreen
+    {error}
+    hasBack={isAddingGoogle}
+    isBackEnabled={!isBusy}
+    on:back={() => dispatch("cancel")}
+    title="One of your accounts is in a game"
+  >
     <div class="flex flex-col gap-3 text-center">
       <p class="[overflow-wrap:anywhere]">
         {#if preview.thisAccount.unfinishedGames > 0}
@@ -678,7 +699,7 @@
           <b>{countText(preview.otherAccount.unfinishedGames, "unfinished game")}</b>. Sign in to
           that account to play.
           {#if otherUser?.signInMethods.includes("password") === false}
-            It has no password: sign out, tap "Continue with email", then "Forgot password?".
+            It has no password: sign out, then tap "Forgot password?".
           {/if}
         {/if}
       </p>
@@ -708,7 +729,11 @@
       >
         Game history
       </PlayfulButton>
-      <TextButton disabled={isBusy} on:click={() => dispatch("cancel")}>{cancelText}</TextButton>
+      {#if !isAddingGoogle}
+        <TextButton disabled={isBusy} on:click={() => dispatch("cancel")}
+          >Use another email</TextButton
+        >
+      {/if}
     </svelte:fragment>
   </AccountScreen>
 {/if}

@@ -160,6 +160,9 @@
 .new-look .i-copy {
   --i: url(art/icons/copy.svg);
 }
+.new-look .i-design {
+  --i: url(art/icons/design.svg);
+}
 .new-look .i-info {
   --i: url(art/icons/info.svg);
 }

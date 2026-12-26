@@ -1,9 +1,7 @@
 <script lang="ts">
   import { type Auth, getAuth, sendPasswordResetEmail } from "firebase/auth"
-  import { createEventDispatcher, type EventDispatcher } from "svelte"
 
   import { authErrorCode, signInErrorText } from "$lib/auth_errors"
-  import { DARK_BUTTON } from "$lib/buttons"
   import AccountScreen from "$lib/components/AccountScreen.svelte"
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
   import PlayfulTextField from "$lib/components/PlayfulTextField.svelte"
@@ -13,8 +11,6 @@
   export let email: string
   /** Whether the new password can only be for that email. */
   export let isEmailFixed: boolean = false
-
-  const dispatch: EventDispatcher<{ back: null }> = createEventDispatcher<{ back: null }>()
 
   const auth: Auth = getAuth(app)
 
@@ -42,7 +38,7 @@
   }
 </script>
 
-<AccountScreen {error} title="Forgot password">
+<AccountScreen {error} hasBack on:back title="Forgot password">
   {#if !isSent}
     <PlayfulTextField
       autocomplete="email"
@@ -69,13 +65,5 @@
         Send reset link
       </PlayfulButton>
     {/if}
-    <PlayfulButton
-      colors={DARK_BUTTON}
-      extraClasses="w-full"
-      on:click={() => dispatch("back")}
-      type="button"
-    >
-      Back
-    </PlayfulButton>
   </svelte:fragment>
 </AccountScreen>

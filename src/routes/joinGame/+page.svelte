@@ -112,6 +112,7 @@
       {#if !expandJoinableGames && !expandWatchableGames}
         <div class="absolute top-0 left-0">
           <PlayfulIconButton
+            aria-label="Back"
             extraClasses="w-10 h-[36px] m-4 aspect-square"
             icon="fa:arrow-left"
             on:click={() => window.history.back()}
@@ -241,7 +242,7 @@
                   {#if !expandJoinableGames}
                     See more
                   {:else}
-                    Go back
+                    See less
                   {/if}
                 </PlayfulButton>
               {/if}
@@ -328,7 +329,7 @@
                   {#if !expandWatchableGames}
                     See more
                   {:else}
-                    Go back
+                    See less
                   {/if}
                 </PlayfulButton>
               {/if}

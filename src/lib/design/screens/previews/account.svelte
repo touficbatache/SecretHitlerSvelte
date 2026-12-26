@@ -1,7 +1,7 @@
 <script lang="ts">
   /**
-   * What the screens about the player's account are made of. They need ?design=new, as in the app:
-   * /design/account?design=new, and &step=code, &step=checking or &step=merge.
+   * What the screens about the player's account are made of: /design/account, and ?step=code,
+   * ?step=checking or ?step=merge.
    */
   import { DARK_BUTTON } from "$lib/buttons"
   import AccountScreen from "$lib/components/AccountScreen.svelte"
@@ -18,14 +18,16 @@
 </script>
 
 {#if step === "code"}
-  <AccountScreen error="Wrong code. Try again." title="Enter OTP for +1 555 010 0199">
+  <AccountScreen
+    error="Wrong code. Try again."
+    hasBack
+    on:back={() => openPreview("home")}
+    title="Enter OTP for +1 555 010 0199"
+  >
     <PinInput activeClass="" inactiveClass="" bind:pin />
     <svelte:fragment slot="buttons">
       <PlayfulButton enabled={pin.length === 6} extraClasses="w-full" type="submit"
         >Sign in</PlayfulButton
-      >
-      <PlayfulButton colors={DARK_BUTTON} on:click={() => openPreview("home")} type="button"
-        >Back</PlayfulButton
       >
     </svelte:fragment>
   </AccountScreen>
@@ -44,7 +46,7 @@
     </svelte:fragment>
   </AccountScreen>
 {:else}
-  <AccountScreen title="My account">
+  <AccountScreen hasBack on:back={() => openPreview("home")} title="My account">
     <div class="flex flex-col gap-3 text-center [overflow-wrap:anywhere]">
       <p>Email: <b>vivi@example.com</b></p>
       <p>Phone: <b>+1 555 010 0199</b></p>
@@ -54,12 +56,6 @@
       <GoogleButton>Add Google</GoogleButton>
       <PlayfulButton colors={DARK_BUTTON} size="small" type="button">Change email</PlayfulButton>
       <PlayfulButton colors={DARK_BUTTON} size="small" type="button">Reset password</PlayfulButton>
-      <PlayfulButton
-        colors={DARK_BUTTON}
-        on:click={() => openPreview("home")}
-        size="small"
-        type="button">Back</PlayfulButton
-      >
     </svelte:fragment>
   </AccountScreen>
 {/if}

@@ -1,11 +1,14 @@
 /**
  * Installing the app on the player's device. Where the browser can do it (Chrome, on phones and
- * computers), it says so with an event that app.html keeps, and the home page's menu has a button
- * for it. Safari has nothing of the kind: iPhones and iPads get a hint instead.
+ * computers), it says so with an event that app.html keeps, and the home page has a button for it:
+ * in its menu, or at the bottom right on a computer. Safari has nothing of the kind: iPhones and
+ * iPads get a hint instead.
  *
  * There is no service worker, on purpose: the game needs a connection anyway, and a cache could
  * keep an old version of the app alive after a deploy.
  */
+
+import { type Readable, readable } from "svelte/store"
 
 /** What decides whether to show the hint. */
 export interface Device {
@@ -66,11 +69,25 @@ export function canInstall(): boolean {
   return window.installPrompt !== undefined
 }
 
+/** What can change it: the first two are the browser's own, after the listeners of app.html. */
+const INSTALL_EVENTS: string[] = ["beforeinstallprompt", "appinstalled", "installprompted"]
+
+/** The same, for a page that shows its button all the time. */
+export const isInstallable: Readable<boolean> = readable(false, (set) => {
+  const update: () => void = () => set(canInstall())
+  update()
+  for (const event of INSTALL_EVENTS) window.addEventListener(event, update)
+  return () => {
+    for (const event of INSTALL_EVENTS) window.removeEventListener(event, update)
+  }
+})
+
 /** Opens the browser's own window to install the app. It has to be called from a click. */
 export async function install(): Promise<void> {
   const prompt: InstallPromptEvent | undefined = window.installPrompt
   // It only works once. If the player says no, the browser sends another when it sees fit.
   window.installPrompt = undefined
+  window.dispatchEvent(new Event("installprompted"))
   try {
     await prompt?.prompt()
   } catch (error) {

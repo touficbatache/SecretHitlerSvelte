@@ -17,21 +17,26 @@
   {#if failure === undefined}
     <p class="waiting large" role="status"><Icon name="spinner" size={52} />Creating game...</p>
   {:else}
+    <button aria-label="Back" class="stamp back" on:click={() => dispatch("back")} type="button">
+      <Icon name="back" size={22} />
+    </button>
     <p role="alert">Couldn't create the game: {failure}</p>
-    <div class="buttons">
-      <button class="btn small dark" on:click={() => dispatch("back")} type="button">
-        <span class="e">Back</span>
-      </button>
-      <button class="btn small" on:click={() => dispatch("retry")} type="button">
-        <span class="e">Try again</span>
-      </button>
-    </div>
+    <button class="btn small" on:click={() => dispatch("retry")} type="button">
+      <span class="e">Try again</span>
+    </button>
   {/if}
 </Screen>
 
 <style>
-  .buttons {
-    display: flex;
-    gap: 16px;
+  .back {
+    position: absolute;
+    left: 20px;
+    top: 16px;
+  }
+  @media (min-width: 900px) {
+    .back {
+      left: 30px;
+      top: 28px;
+    }
   }
 </style>

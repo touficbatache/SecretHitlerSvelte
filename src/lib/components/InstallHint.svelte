@@ -44,7 +44,7 @@
     display: flex;
     align-items: center;
     gap: 4px;
-    width: calc(100% - 36px);
+    width: calc(100% - 98px);
     max-width: 440px;
     padding: 3px 0 3px 12px;
     border-radius: 4px;

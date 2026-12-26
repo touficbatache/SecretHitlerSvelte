@@ -39,7 +39,7 @@ export default defineConfig({
   globalSetup: "./tests/full-game/global-setup.ts",
   use: {
     baseURL: APP_URL,
-    // What opening the app with ?design=new leaves in the browser
+    // What "New design (beta)" in the menu leaves in the browser
     storageState: IS_NEW_LOOK
       ? {
           cookies: [],

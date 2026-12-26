@@ -262,7 +262,7 @@
 {:else if step === "inGame" && currentGame !== undefined}
   <GameWarning change="password" game={currentGame} on:skip={resetAnyway} />
 {:else if step === "resetSent"}
-  <AccountScreen {error} title="Reset password">
+  <AccountScreen {error} hasBack on:back={() => goTo("account")} title="Reset password">
     <div class="flex flex-col gap-3 text-center">
       <p class="[overflow-wrap:anywhere]">
         We sent a link to <b>{resetSentTo}</b>. Open it to choose a new password.
@@ -290,31 +290,14 @@
       >
         {doing === "resetPassword" ? "Sending..." : "Send again"}
       </PlayfulButton>
-      <PlayfulButton
-        colors={DARK_BUTTON}
-        extraClasses="w-full"
-        on:click={() => goTo("account")}
-        size="small"
-        type="button"
-      >
-        Back
-      </PlayfulButton>
     </svelte:fragment>
   </AccountScreen>
 {:else if step === "confirm"}
   <PhoneSignIn
     confirming={true}
+    on:back={() => goTo("account")}
     on:confirmed={() => goTo("account", 'Thank you. Now tap "Add Google" again.')}
-  >
-    <PlayfulButton
-      colors={DARK_BUTTON}
-      extraClasses="w-full"
-      on:click={() => goTo("account")}
-      type="button"
-    >
-      Back
-    </PlayfulButton>
-  </PhoneSignIn>
+  />
 {:else if step === "merge" && taken?.email !== undefined}
   {#key mergeCount}
     <MergeAccounts
@@ -328,7 +311,7 @@
     />
   {/key}
 {:else}
-  <AccountScreen {error} title="My account">
+  <AccountScreen {error} hasBack on:back={() => goto("/")} title="My account">
     <div class="flex flex-col gap-3 text-center [overflow-wrap:anywhere]">
       <p>Email: <b>{user.email}</b></p>
       {#if hasPhone}
@@ -369,15 +352,6 @@
           {doing === "resetPassword" ? "Sending..." : "Reset password"}
         </PlayfulButton>
       {/if}
-      <PlayfulButton
-        colors={DARK_BUTTON}
-        extraClasses="w-full"
-        on:click={() => goto("/")}
-        size="small"
-        type="button"
-      >
-        Back
-      </PlayfulButton>
     </svelte:fragment>
   </AccountScreen>
 {/if}

@@ -20,6 +20,7 @@ import {
   openVerificationLink,
   PASSWORD,
   pinBoxes,
+  phoneLink,
   playfulButton,
   resetApi,
   screen,
@@ -134,7 +135,6 @@ test("two accounts become one, with nothing more to verify", async ({ browser })
 
   // Later, with the email
   await page.goto("/logout")
-  await playfulButton(page, "Continue with email").click()
   await page.getByLabel("Email", { exact: true }).fill(email)
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD)
   await playfulButton(page, "Sign in").click()
@@ -213,7 +213,6 @@ test("the other password is asked for, can be replaced, and becomes the account'
   await playfulButton(page, "Continue").click()
   await expect(nickname(page)).toHaveValue("alma")
   await page.goto("/logout")
-  await playfulButton(page, "Continue with email").click()
   await page.getByLabel("Email", { exact: true }).fill(email)
   await page.getByLabel("Password", { exact: true }).fill(NEW_PASSWORD)
   await playfulButton(page, "Sign in").click()
@@ -290,7 +289,6 @@ for (const isTheirs of [true, false]) {
     const email: string = emailOf(user)
     const page: Page = await (await browser.newContext()).newPage()
     await page.goto("/login")
-    await playfulButton(page, "Continue with email").click()
     await page.getByLabel("Email", { exact: true }).fill(email)
     await link(page, "Forgot password?").click()
     await playfulButton(page, "Send reset link").click()
@@ -315,7 +313,7 @@ for (const isTheirs of [true, false]) {
       await playfulButton(page, "No").click()
       await page.waitForURL("**/login")
       await expect(page.getByText("We took it off. Now create your own account")).toBeVisible()
-      await expectFitsSmallPhones(page, link(page, "About this game"))
+      await expectFitsSmallPhones(page, phoneLink(page))
       const stranger: Account | undefined = await accountOf(user.uid)
       expect(stranger).toMatchObject({ phoneNumber: user.phoneNumber })
       expect(stranger?.email).toBeUndefined()
@@ -335,7 +333,7 @@ test("with a shared game, the phone account can be kept", async ({ browser }) =>
   await playfulButton(page, "Keep email account").click()
   await expect(screen(page, "Delete your phone account?")).toBeFocused()
   await expect(page.getByText("You'll lose its history of 3 games")).toBeVisible()
-  await playfulButton(page, "Go back").click()
+  await playfulButton(page, "Back").click()
   await playfulButton(page, "Keep phone account").click()
   await expect(screen(page, "Delete the email account?")).toBeFocused()
   await expect(page.getByText("You'll lose its history of 1 game and")).toBeVisible()
@@ -414,7 +412,7 @@ test("a busy server and a changed choice say to try again", async ({ browser }) 
   await playfulButton(page, "Keep phone account").click()
   await playfulButton(page, "Delete and continue").click()
   await expect(page.getByRole("alert")).toContainText("wait a few minutes")
-  await expectFitsSmallPhones(page, playfulButton(page, "Go back"))
+  await expectFitsSmallPhones(page)
   await playfulButton(page, "Delete and continue").click()
   await screen(page, "Email verified").waitFor()
   await page.context().close()
@@ -681,7 +679,7 @@ test("on small phones, every merge screen scrolls down to its last button", asyn
   await screen(page, TAKEN).waitFor()
   await expectFitsSmallPhones(page, useAnother)
   await link(page, "Forgot password?").click()
-  await expectFitsSmallPhones(page, playfulButton(page, "Back"))
+  await expectFitsSmallPhones(page)
   await playfulButton(page, "Back").click()
   await typeOtherPassword(page, email, PASSWORD)
   await screen(page, "Is this your number?").waitFor()
@@ -690,8 +688,8 @@ test("on small phones, every merge screen scrolls down to its last button", asyn
   await screen(page, "These accounts can't be merged").waitFor()
   await expectFitsSmallPhones(page, useAnother)
   await playfulButton(page, "Keep email account").click()
-  await expectFitsSmallPhones(page, playfulButton(page, "Go back"))
-  await playfulButton(page, "Go back").click()
+  await expectFitsSmallPhones(page)
+  await playfulButton(page, "Back").click()
   await useAnother.click()
 
   await setMergePreview(GAMES)
@@ -732,7 +730,6 @@ test("an account opened with Google is merged too, but not another Google accoun
 
   // The password is the one typed at first
   await page.goto("/logout")
-  await playfulButton(page, "Continue with email").click()
   await page.getByLabel("Email", { exact: true }).fill(email)
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD)
   await playfulButton(page, "Sign in").click()
@@ -757,7 +754,9 @@ test("the phone number of an account opened with Google is asked about too", asy
 
   // An account without a password can still be opened to finish its game
   await playfulButton(page, "Yes, it's mine").click()
-  await expect(page.getByText('It has no password: sign out, tap "Continue')).toBeVisible()
+  await expect(
+    page.getByText('It has no password: sign out, then tap "Forgot password?"'),
+  ).toBeVisible()
   await expectFitsSmallPhones(page, link(page, "Use another email"))
   await setMergePreview(GAMES)
   await playfulButton(page, "Try again").click()

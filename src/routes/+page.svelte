@@ -14,9 +14,10 @@
   import Rules from "$lib/components/Rules.svelte"
   import SimpleIconButton from "$lib/components/SimpleIconButton.svelte"
   import TwoPaneView from "$lib/components/TwoPaneView.svelte"
+  import { isDesktop } from "$lib/design/desktop"
   import { rtdb, setUserName, signOut } from "$lib/firebase"
-  import { canInstall, install } from "$lib/install"
-  import { usesNewLook } from "$lib/new_look"
+  import { install, isInstallable } from "$lib/install"
+  import { setNewLook, usesNewLook } from "$lib/new_look"
   import { cleanNickname, isComposing } from "$lib/nickname"
   import { saveUserSetting } from "$lib/user_settings"
 
@@ -72,6 +73,7 @@
   /** What the lines of the new look's menu do. */
   const MENU_ACTIONS: Record<string, () => unknown> = {
     history: () => goto("/history"),
+    oldLook: () => setNewLook(false),
     rules: () => (isRulesOpen = true),
     about: () => (isAboutOpen = true),
     install,
@@ -113,7 +115,7 @@
       {#if isMenuOpen}
         <!-- As high as the page at most, less its margins: it scrolls on small phones -->
         <div
-          class="relative z-50 max-h-[calc(100dvh-1.75rem)] max-[389px]:max-h-[calc(100dvh-5.5rem)] md:max-h-[calc(100dvh-9.75rem)] overflow-y-auto flex flex-col gap-4 mt-3.5 max-[389px]:mt-0 max-[389px]:mr-4 py-4 px-3 bg-neutral-800 shadow-frame rounded-lg"
+          class="relative z-50 max-h-[calc(100dvh-1.75rem)] max-[389px]:max-h-[calc(100dvh-5.5rem)] md:max-h-[calc(100dvh-9.75rem)] overflow-y-auto flex flex-col gap-4 mt-3.5 max-[389px]:mt-0 max-[389px]:mr-2 py-4 px-3 bg-neutral-800 shadow-frame rounded-lg max-[429px]:[&_button]:!px-2.5"
           transition:scale={{ duration: 200, easing: backInOut, start: 0.9 }}
           use:clickOutside={{ callback: () => (isMenuOpen = false), excluded: [btnMenu] }}
         >
@@ -127,6 +129,12 @@
             on:click={toggleStreamerMode}
             size="small"
             >Streamer mode: {!$page.data.streamerModeEnabled ? "off" : "on"}</PlayfulButton
+          >
+          <PlayfulButton
+            colors={DIMMED_BUTTON}
+            icon="fa:paint-brush"
+            on:click={() => setNewLook(true)}
+            size="small">New design (beta): off</PlayfulButton
           >
           <div class="shrink-0 h-0.25 mt-1 mx-2 bg-neutral-50/30" />
           <PlayfulButton
@@ -145,7 +153,8 @@
             }}
             size="small">About</PlayfulButton
           >
-          {#if canInstall()}
+          {#if $isInstallable && !$isDesktop}
+            <!-- On a computer, it is at the bottom of the page -->
             <PlayfulButton
               icon="fa:download"
               on:click={() => {
@@ -242,6 +251,13 @@
         </div>
       </div>
     </TwoPaneView>
+
+    {#if $isInstallable && $isDesktop}
+      <div class="fixed right-4 bottom-4">
+        <PlayfulButton icon="fa:download" on:click={install} size="small">Install app</PlayfulButton
+        >
+      </div>
+    {/if}
 
     <Rules bind:open={isRulesOpen} />
     <About bind:open={isAboutOpen} />
