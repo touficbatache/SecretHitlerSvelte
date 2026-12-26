@@ -1,14 +1,19 @@
 /* What lies behind the pieces: the dark quilt, the veil, and the rays of the end screens. */
 
-/* The light needs room: the quilt is meant for a whole page */
+/* The light needs room: the quilt is meant for a whole page. It grows with the page: high up on a
+   phone, in the middle on a computer. */
 .new-look .quilt {
-  background: radial-gradient(
-        ellipse 330px 420px at 50% 36%,
-        rgba(255, 214, 160, 0.17),
-        rgba(255, 214, 160, 0)
-      )
-      center top/100% 844px no-repeat,
+  --light: ellipse 85% 50% at 50% 36%;
+  --tall: max(844px, 100dvh);
+  background: radial-gradient(var(--light), rgba(255, 214, 160, 0.17), rgba(255, 214, 160, 0))
+      center top/100% var(--tall) no-repeat,
     var(--page) url(art/frames/quilt.svg) center top/135px 135px;
+}
+@media (min-width: 900px) and (orientation: landscape) {
+  .new-look .quilt {
+    --light: ellipse 58% 78% at 50% 48%;
+    --tall: 100dvh;
+  }
 }
 
 /* Behind a window. Lighter behind the cards you draw: the table stays readable */
