@@ -135,16 +135,20 @@ The players really log in, so `DEV=true` can't be in the API's `functions/.env` 
 ### On GitHub
 
 GitHub Actions runs the lint (`npm run lint`), the type check (`npm run check`), the build, the unit
-tests and the end-to-end tests on every pull request and on `master` (`.github/workflows/ci.yml`). The
-full games run at the same times in their own workflow (`.github/workflows/full-game.yml`), against
-the API's `master`. It can also be started by hand from the Actions tab with another branch of the
-API. For now it neither stops nor delays a deploy: to change that once it has proved stable, call it
-from a job of `ci.yml` instead, and add that job to the `needs` of the deploy job.
+tests and the end-to-end tests on every pull request (`.github/workflows/ci.yml`). The full games run at
+the same time in their own workflow (`.github/workflows/full-games.yml`), against the API's `master`.
+"Play full games" (`full-game.yml`) can also be started by hand from the Actions tab, with another
+branch of the API. For now the games neither stop nor delay a deploy: to change that once they have
+proved stable, call them from a job of `ci.yml` instead, and add that job to the `needs` of the deploy
+job.
+
+After a merge, only code that wasn't tested yet is tested again: see "What GitHub runs" in
+[`docs/testing.md`](docs/testing.md).
 
 ## Deploy
 
-Every merge to `master` deploys itself: once the checks and the end-to-end tests pass, GitHub Actions
-builds the static app with the production settings and deploys it to Firebase Hosting
+Every merge to `master` deploys itself, unless it only changes documentation. Once the checks and the
+end-to-end tests have passed, on the pull request or after the merge, GitHub Actions builds the static app with the production settings and deploys it to Firebase Hosting
 (`.github/workflows/ci.yml`). The game API ([SecretHitlerFirebase](https://github.com/touficbatache/SecretHitlerFirebase))
 deploys the same way from its own repository: merge the two halves of a change that needs both
 together.

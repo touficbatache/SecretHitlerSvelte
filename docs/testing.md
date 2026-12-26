@@ -11,7 +11,33 @@ first push. GitHub runs all of them on each pull request, on 16 machines (8 part
 A new push to a pull request cancels the run of the previous one. GitHub shows those runs as cancelled:
 they aren't failures.
 
+## What GitHub runs
+
+A script, [`what-to-run.sh`](../.github/scripts/what-to-run.sh), decides at the start of each workflow. The
+API's repository has the same one: change both together.
+
+| What happens                                                         | Tests             | Deploy |
+| -------------------------------------------------------------------- | ----------------- | ------ |
+| A pull request                                                       | All               | No     |
+| A pull request that only changes documentation                       | Formatting, build | No     |
+| A merge, with exactly the code that the pull request was tested with | None              | Yes    |
+| Any other merge                                                      | All               | Yes    |
+| A merge that only changes documentation                              | None              | No     |
+
+- "Exactly the code" means that all the checks of the pull request passed, the full games included, that it had
+  everything `master` had, and that no file differs. So rebase a pull request on `master` before merging it:
+  otherwise everything runs again.
+- The full games also run again after a merge when the other repository has changed since the pull request.
+- When the script can't tell, everything runs.
+- Documentation is `docs/`, `.claude/` and the `.md` files at the root.
+- The full games are played on 3 machines, one for each long game. The last one plays whatever the others don't,
+  so a new test always runs somewhere.
+
 ## Traps
+
+- Don't give a check less time to pass than the usual 5 seconds, and don't wait for a fixed time before looking:
+  GitHub's machines are sometimes slow, and the test then fails by chance. Use `expect.poll`, or measure the time
+  in the page itself.
 
 - The emulators need Java.
 - The tests of one folder share the emulators and a fake API, so they run one at a time. Two runs at once
