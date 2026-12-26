@@ -441,6 +441,13 @@ export const problem: (page: Page) => Locator = (page) =>
 export const screen: (page: Page, title: string) => Locator = (page, title) =>
   page.getByRole("heading", { level: 1, name: title, exact: true })
 
+/** Says that the new email is theirs: the app asks before it goes to the player's account. */
+export async function confirmEmail(page: Page, email: string): Promise<void> {
+  await screen(page, "Is this your email?").waitFor()
+  await expect(page.getByText(email, { exact: true })).toBeVisible()
+  await playfulButton(page, "Yes, it's mine").click()
+}
+
 /** Fills in "Add your email", and continues. */
 export async function typeEmail(
   page: Page,

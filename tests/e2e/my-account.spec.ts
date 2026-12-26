@@ -38,6 +38,7 @@ import {
   typeEmail,
   updateUser,
   useNewGoogleAccount,
+  confirmEmail,
 } from "./helpers"
 
 /*
@@ -411,6 +412,7 @@ test("another Google account doesn't verify the email, and isn't added", async (
   await typeEmail(page, googleOf(user))
   await openVerificationLink(googleOf(user))
   await playfulButton(page, "I've verified my email").click()
+  await confirmEmail(page, googleOf(user))
   await screen(page, "Email verified").waitFor()
   await page.context().close()
 })
@@ -448,6 +450,7 @@ test("a wrong address noticed after its verification can be changed at once", as
   await screen(page, "Verify your email").waitFor()
   await openVerificationLink(emailOf(user))
   await playfulButton(page, "I've verified my email").click()
+  await confirmEmail(page, emailOf(user))
   await screen(page, "Email verified").waitFor()
   const change: Locator = link(page, "Not your address? Change it in My account.")
   await expectFitsSmallPhones(page, change)

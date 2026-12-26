@@ -33,6 +33,7 @@ import {
   until,
   updateUser,
   useNewGoogleAccount,
+  confirmEmail,
 } from "./helpers"
 
 /*
@@ -143,13 +144,15 @@ test("two accounts become one, with nothing more to verify", async ({ browser })
 })
 
 for (const password of [PASSWORD, "the-one-i-want"]) {
-  test(`an account without games is merged without a question, and its password is ${
+  test(`an account without games is merged without a choice, and its password is ${
     password === PASSWORD ? "the one typed first" : "said to be the one that stays"
   }`, async ({ browser }) => {
     const { page, user, other, email } = await start(browser)
     await setMergePreview({ thisAccount: { games: 3, unfinishedGames: 1 } })
     await typeEmail(page, email, password)
-    if (password !== PASSWORD) await typeOtherPassword(page, email, PASSWORD)
+    // The first password proves nothing if the email was mistyped, unlike the one they already had
+    if (password === PASSWORD) await confirmEmail(page, email)
+    else await typeOtherPassword(page, email, PASSWORD)
     await screen(page, "Email verified").waitFor()
     await expect(
       page.getByText(
@@ -275,6 +278,7 @@ test("an email on a stranger's account is taken off it, and they keep their acco
   await setMergePreview({})
   await openVerificationLink(email)
   await playfulButton(page, "I've verified my email").click()
+  await confirmEmail(page, email)
   await screen(page, "Email verified").waitFor()
   expect(await accountOf(user.uid)).toMatchObject({ email, emailVerified: true })
   expect(await accountOf(other.uid)).toMatchObject({ phoneNumber: other.phoneNumber })
@@ -527,6 +531,7 @@ test("an email freed without a merge is verified on a new account, not on the pl
   await setMergePreview({})
   await openVerificationLink(email)
   await playfulButton(page, "I've verified my email").click()
+  await confirmEmail(page, email)
   await screen(page, "Email verified").waitFor()
   expect(await accountOf(user.uid)).toMatchObject({ email, emailVerified: true })
   await page.context().close()
@@ -617,6 +622,7 @@ for (const isClosed of [false, true]) {
       await typeEmail(page, email)
       await openVerificationLink(email)
       await playfulButton(page, "I've verified my email").click()
+      await confirmEmail(page, email)
       await screen(page, "Email verified").waitFor()
       expect(await accountOf(other.uid)).toBeUndefined()
       expect(await accountOf(user.uid)).toMatchObject({ email, emailVerified: true })
