@@ -270,9 +270,9 @@
 {/if}
 
 <style>
-  /* --g goes from 0 on the smallest phones (568px high) to 1px (780px or more) */
+  /* --g goes from 0 on the smallest phones (590px high) to 1px (780px or more) */
   .room {
-    --g: clamp(0px, (100dvh - 568px) * 0.0047, 1px);
+    --g: clamp(0px, (100dvh - 590px) / 190, 1px);
     display: grid;
     grid-template-rows: minmax(0, 1fr) auto;
     grid-template-columns: minmax(0, 1fr);

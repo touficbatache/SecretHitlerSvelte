@@ -92,7 +92,7 @@ test("installing: on a phone, there is a button when the browser can do it", asy
   const button: Locator = page.getByRole("button", { name: "Install app" })
   if (isNewLook) {
     await expect(button.getByText("Install app")).toBeVisible()
-    await page.setViewportSize({ width: 390, height: 661 })
+    await page.setViewportSize({ width: 390, height: 645 })
     await expect(button.getByText("Install app")).toBeHidden()
   } else {
     await page.getByRole("button", { name: "Menu" }).click()

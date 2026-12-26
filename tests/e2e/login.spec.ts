@@ -394,7 +394,7 @@ test("the browser of a chat app gets the link to open elsewhere, and the other w
 test("the sign-in page shows every way in, and a new account only asks for an email", async ({
   browser,
 }) => {
-  const page: Page = await newPage(browser, { viewport: { width: 390, height: 661 } })
+  const page: Page = await newPage(browser, { viewport: { width: 390, height: 645 } })
   await page.goto("/login")
   // An iPhone in Safari shows all of it without scrolling
   await expect(screen(page, "Sign in")).toBeInViewport({ ratio: 1 })

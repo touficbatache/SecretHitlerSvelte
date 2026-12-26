@@ -275,7 +275,7 @@ test("on an iPhone in Safari, a President of 8 players can reach every player an
     currentSession: { presidentId: ALICE.uid },
   })
   const page: Page = await (
-    await browser.newContext({ viewport: { width: 390, height: 661 } })
+    await browser.newContext({ viewport: { width: 390, height: 645 } })
   ).newPage()
   await signIn(page, ALICE)
   await enterGame(page, code, "/waitingRoom")

@@ -147,13 +147,13 @@ test("signed out, the menu has nothing of an account", async ({ browser }) => {
 })
 
 test("both buttons and the menu fit on every phone, signed in or not", async ({ browser }) => {
-  const page: Page = await visit(browser, { viewport: { width: 390, height: 661 } })
+  const page: Page = await visit(browser, { viewport: { width: 390, height: 645 } })
   const check: () => Promise<void> = async () => {
     for (const [width, height] of [
       [320, 454],
       [320, 568],
       [375, 553],
-      [390, 661],
+      [390, 645],
       [390, 844],
     ]) {
       await page.setViewportSize({ width, height })

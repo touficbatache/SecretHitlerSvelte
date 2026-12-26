@@ -203,34 +203,47 @@
       rgba(255, 214, 150, 0)
     );
   }
+  /* --logo: a unit of the logo, drawn 244 wide and 172 high. --k: a unit of the banners, drawn 390 wide
+     and 294 high, always 30% smaller. Both are as large as the stage allows. --free: the height that
+     is left. */
+  .stage > * {
+    --logo: min(100cqw / 390, 100cqh / 474, 1.7px);
+    --k: calc(0.7 * var(--logo));
+    --free: calc(100cqh - 172 * var(--logo) - 294 * var(--k));
+  }
   h1 {
     position: absolute;
     z-index: 2;
     left: 0;
     right: 0;
-    top: 76px;
+    /* below the buttons at the top */
+    top: max(74px, 0.8 * var(--free));
     line-height: 0;
     text-align: center;
   }
   h1 img {
     display: inline-block;
-    width: 244px;
+    width: calc(244 * var(--logo));
     height: auto;
-    margin-left: 16px;
+    margin-left: calc(16 * var(--logo));
   }
-  /* Drawn for a width of 390 px, then --k times that size. --more: what is left on each side */
+  /* no room below the buttons: beside them, and away from them */
+  @container (max-height: 470px) {
+    h1 {
+      right: 44px;
+      top: calc(0.7 * var(--free));
+    }
+  }
+  /* --more: what the screen has beyond the drawing, on each side */
   .banners {
-    --k: 1;
-    --more: max(0px, 50cqw / var(--k) - 195px);
+    --more: max(0px, 50cqw - 195 * var(--k));
     position: absolute;
     z-index: 1;
     left: 50%;
     bottom: 0;
-    width: 390px;
-    height: 340px;
-    margin-left: -195px;
-    transform: scale(var(--k));
-    transform-origin: 50% 100%;
+    width: calc(390 * var(--k));
+    height: calc(340 * var(--k));
+    margin-left: calc(-195 * var(--k));
   }
   /* not "display: none", or the pictures would only start to load once they are shown */
   .waiting {
@@ -239,74 +252,19 @@
   .waiting > :global(*) {
     animation: none;
   }
-  /* on short screens, both get smaller: the buttons have to stay on the screen */
-  @container (max-height: 420px) {
-    h1 {
-      top: 34px;
-    }
-    h1 img {
-      width: 196px;
-    }
-    .banners {
-      --k: 0.7;
-      bottom: -6px;
-    }
-  }
-  @container (max-height: 330px) {
-    h1 {
-      top: 20px;
-    }
-    h1 img {
-      width: 150px;
-    }
-    .banners {
-      --k: 0.55;
-    }
-  }
-  @container (max-height: 255px) {
-    h1 {
-      top: 14px;
-    }
-    h1 img {
-      width: 120px;
-    }
-    .banners {
-      --k: 0.42;
-    }
-  }
-  @container (max-height: 190px) {
-    h1 {
-      top: 10px;
-    }
-    h1 img {
-      width: 100px;
-    }
-    .banners {
-      --k: 0.32;
-    }
-  }
-  /* a tablet held upright */
-  @container (min-width: 600px) and (min-height: 600px) {
-    h1 {
-      top: 9cqh;
-    }
-    h1 img {
-      width: 340px;
-    }
-    .banners {
-      --k: 1.5;
-    }
-  }
 
   /* ---------- nickname and buttons ---------- */
+  /* --g: from 0 on a page 600px high (a small phone in Safari) to 1px at 797px (an iPhone, full screen) */
   .play {
+    --g: clamp(0px, (100dvh - 600px) / 197, 1px);
     position: relative;
     z-index: 1;
     flex: none;
     display: flex;
     flex-direction: column;
-    gap: 13px;
-    padding: 32px max(20px, 50% - 216px) calc(24px + env(safe-area-inset-bottom));
+    gap: calc(10px + 3 * var(--g));
+    padding: calc(26px + 6 * var(--g)) max(20px, 50% - 216px)
+      calc(16px + 8 * var(--g) + env(safe-area-inset-bottom));
   }
   .bed {
     position: absolute;
@@ -320,20 +278,20 @@
   }
   label {
     display: block;
-    margin: 0 2px 6px;
+    margin: 0 2px calc(4px + 2 * var(--g));
     font-size: 18px;
     line-height: 1.25;
   }
   .nickname :global(.field) {
-    height: 58px;
+    height: calc(50px + 8 * var(--g));
   }
   .nickname :global(.field input) {
     padding: 2px 18px 0;
-    font-size: 29px;
+    font-size: calc(26px + 3 * var(--g));
   }
   .pitch {
     margin: 0 2px 2px;
-    font-size: 21px;
+    font-size: calc(19px + 2 * var(--g));
     line-height: 1.32;
     text-wrap: balance;
   }
@@ -344,8 +302,8 @@
     font-size: 18px;
   }
   .play > .big {
-    min-height: 72px;
-    font-size: 34px;
+    min-height: calc(60px + 12 * var(--g));
+    font-size: calc(30px + 4 * var(--g));
   }
 
   .lines::before,
@@ -355,27 +313,6 @@
     mask-size: 58px 13.4px;
   }
 
-  @media (max-height: 600px) {
-    .play {
-      gap: 11px;
-      padding-top: 27px;
-      padding-bottom: calc(17px + env(safe-area-inset-bottom));
-    }
-    .nickname :global(.field) {
-      height: 52px;
-    }
-    .pitch {
-      font-size: 18px;
-    }
-    .pitch > span {
-      margin-top: 2px;
-      font-size: 16px;
-    }
-    .play > .big {
-      min-height: 60px;
-      font-size: 30px;
-    }
-  }
   /* a phone held sideways: the buttons go beside the logo */
   @media (orientation: landscape) and (max-height: 600px) {
     .home {
@@ -408,19 +345,13 @@
     white-space: nowrap;
   }
   /* on short screens, beside the logo, there is only room for its icon */
-  @media (max-height: 740px) {
+  @media (max-height: 779px) {
     .home > .install {
       width: 48px;
       padding: 0;
     }
     .install > span {
       display: none;
-    }
-  }
-  /* on the narrowest phones, the logo makes room for both buttons */
-  @media (max-width: 359px) and (max-height: 740px) {
-    .install ~ .stage > h1 {
-      right: 106px;
     }
   }
   .menu {
