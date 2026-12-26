@@ -39,6 +39,7 @@ import {
   rememberLinkSentTo,
   startLocalSession,
 } from "$lib/local_session"
+import { readNicknameCopy, saveNicknameCopy } from "$lib/saved_nickname"
 import { type User, userFromAccount } from "$lib/user"
 
 // The emulators listen on IPv4 only, and "localhost" may resolve to IPv6 first
@@ -86,7 +87,31 @@ export async function currentUser(): Promise<User | undefined> {
   const auth: ReturnType<typeof getAuth> = getAuth(app)
   await auth.authStateReady()
   const user: FirebaseUser | null = auth.currentUser
-  return user === null ? undefined : userFromAccount(user)
+  if (user === null) return undefined
+  await bringBackNickname(user)
+  return userFromAccount(user)
+}
+
+/**
+ * Gives players their nickname back once Google has replaced it, and otherwise keeps the copy that
+ * this needs up to date (see saved_nickname.ts). Never throws.
+ */
+async function bringBackNickname(user: FirebaseUser): Promise<void> {
+  const { name, googleName }: User = userFromAccount(user)
+  if (name !== undefined) {
+    void saveNicknameCopy(rtdb, user.uid, name)
+    return
+  }
+  if (googleName === undefined) return
+  const nickname: string | undefined = await readNicknameCopy(rtdb, user.uid)
+  // One that is also their Google name wouldn't count, and they may have chosen another meanwhile
+  if (nickname === undefined || nickname === googleName) return
+  if (userFromAccount(user).name !== undefined) return
+  try {
+    await updateProfile(user, { displayName: nickname })
+  } catch (error) {
+    console.error(error)
+  }
 }
 
 /**
