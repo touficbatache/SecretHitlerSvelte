@@ -175,7 +175,7 @@ test("who the game waits for shows in the bar, on a phone and on a computer", as
   }
 })
 
-test("the end screen's pillars and swords stop above the banner, next to the picture", async () => {
+test("the end screen's pictures stay above the banner, and its two buttons are as high", async () => {
   for (const size of [PHONE, { width: 375, height: 553 }, COMPUTER]) {
     await alice.setViewportSize(size)
     for (const query of ["", "?team=fascist", "?n=10"]) {
@@ -185,6 +185,15 @@ test("the end screen's pillars and swords stop above the banner, next to the pic
       const banner: Box = await boxOf(alice.locator(".banner"))
       expect(side.y + side.height).toBeLessThan(banner.y)
       expect(side.x + side.width).toBeLessThanOrEqual(picture.x + 1)
+      // Both at once: the screen may still be opening
+      const buttons: number[][] = await alice.locator(".acts > .btn").evaluateAll((all) =>
+        all.map((button) => {
+          const { y, height }: DOMRect = button.getBoundingClientRect()
+          return [Math.round(y), Math.round(height)]
+        }),
+      )
+      expect(buttons).toHaveLength(2)
+      expect(buttons[0]).toEqual(buttons[1])
     }
   }
 })

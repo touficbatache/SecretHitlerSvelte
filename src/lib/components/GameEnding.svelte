@@ -16,8 +16,6 @@
 
   export let board: GameDataPolicies["board"]
   export let gameCode: string
-  /** Whether another player has already opened the lobby of the next game. */
-  export let hasNextGame: boolean = false
   export let open: boolean
   export let players: GameDataPlayers | undefined
   /** A spectator doesn't play in the next game, and leaving keeps their own current game. */
@@ -72,7 +70,6 @@
     {#await import("$lib/design/screens/Table.svelte") then { Ending }}
       <Ending
         {failure}
-        {hasNextGame}
         {isJoining}
         losers={(winningTeam === "liberal" ? players?.fascists : players?.liberals) ?? []}
         on:board={() => dispatch("minimize")}
@@ -196,8 +193,6 @@
         >
           {#if isJoining}
             Joining...
-          {:else if hasNextGame}
-            Join the next game
           {:else}
             Play again
           {/if}

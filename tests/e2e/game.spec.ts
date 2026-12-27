@@ -630,9 +630,10 @@ test("alice plays again, then bob joins her in the next lobby", async () => {
   expect(await codesSentTo("playAgain", ALICE)).toEqual([code])
   expect(await codesSentTo("joinGame", ALICE)).toEqual([NEXT_GAME_CODE])
 
-  // Bob only sees that there is a next game: nothing moves him until he asks
+  // There is a next game now, but nothing moves bob until he asks
   await db("PATCH", `ongoingGames/${code}`, { nextGameCode: NEXT_GAME_CODE })
-  await expect(endButton(bob, "Join the next game")).toBeVisible()
+  await bob.waitForTimeout(500)
+  await expect(endButton(bob, "Play again")).toBeVisible()
   await expect(endScreen(bob)).toBeVisible()
   expect(new URL(bob.url()).pathname).toBe("/gameplay")
   expect(await codesSentTo("playAgain", BOB)).toEqual([])
@@ -645,7 +646,7 @@ test("alice plays again, then bob joins her in the next lobby", async () => {
       { id: BOB.uid, name: "bob" },
     ],
   })
-  await endButton(bob, "Join the next game").click()
+  await endButton(bob, "Play again").click()
   await bob.waitForURL("**/waitingRoom")
   await until(async () => (await isConnected(NEXT_GAME_CODE, BOB.uid)) === true, "bob there")
   // The server is asked even though the code is known: that lobby may have been closed
@@ -665,7 +666,7 @@ test("playing again when the next game has started opens that game", async () =>
   await failApi("joinGame", 409, "ALREADY_IN_GAME", { times: 1 })
   // She passes by the waiting room, which opens the page again for the new game
   const passedBy: Promise<void> = alice.waitForURL("**/waitingRoom")
-  await endButton(alice, "Join the next game").click()
+  await endButton(alice, "Play again").click()
   await passedBy
   await alice.waitForURL("**/gameplay")
   await expect(endScreen(alice)).toHaveCount(0)

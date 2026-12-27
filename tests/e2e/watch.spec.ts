@@ -148,7 +148,7 @@ test("the end shows every role, without Play again, and leaving keeps the specta
   await expect(sam.getByText("Six fascist policies were enacted")).toBeVisible()
   const roles: string = isNewLook ? 'img[src*="portrait-"]' : '[class*="bg-player-"]'
   await expect(sam.locator(`.z-max ${roles}`)).toHaveCount(5)
-  await expect(sam.getByRole("button", { name: /Play again|Join the next game/ })).toHaveCount(0)
+  await expect(sam.getByRole("button", { name: "Play again" })).toHaveCount(0)
 
   await sam.getByRole("button", { name: "See the board" }).click()
   await sam.getByRole("button", { name: isNewLook ? "See the result" : "The game is over" }).click()
