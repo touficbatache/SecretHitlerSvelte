@@ -1,16 +1,14 @@
 import { getContext, setContext } from "svelte"
-import { type Readable, readable, type Writable, writable } from "svelte/store"
+import { type Readable, readable } from "svelte/store"
 
 import { nameInText } from "$lib/nickname"
 import type { Player } from "$lib/player"
 
 const KEY: string = "reconnecting"
 
-/** The game screen keeps in it the players it waits for: the bar under the boards says so too. */
-export function provideReconnecting(): Writable<readonly Player[]> {
-  const players: Writable<readonly Player[]> = writable([])
+/** The players the game screen waits for: the bar under the boards says so too. */
+export function provideReconnecting(players: Readable<readonly Player[]>) {
   setContext(KEY, players)
-  return players
 }
 
 /** Nobody outside of a game, as on the /design page. */

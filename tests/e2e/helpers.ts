@@ -390,6 +390,11 @@ export const pickingPlace: (page: Page, text: string) => Locator = (page, text) 
 export const playerToPick: (within: Locator, name: string) => Locator = (within, name) =>
   within.getByRole(isNewLook ? "radio" : "button", { name })
 
+/** What the President is asked before an investigation. */
+export const INVESTIGATE: string = isNewLook
+  ? "Investigate a player"
+  : "Investigate a player's loyalty"
+
 /** The ballot to pick before pressing "Vote". */
 export const ballotToPick: (page: Page, ballot: "ja" | "nein") => Locator = (page, ballot) =>
   isNewLook
@@ -421,6 +426,9 @@ export const waitingRoomText: (page: Page) => Locator = (page) =>
 /** What Game history says to a player who has no games. */
 export const NO_GAMES: string = isNewLook ? "No games yet" : "You haven't played any games yet."
 
+/** On a computer, the new look has the lines of the menu at the top, and the account's under a button. */
+export const hasMenuBar: (page: Page) => boolean = (page) =>
+  isNewLook && (page.viewportSize()?.width ?? 0) >= 900
 
 /** Shows every line of the home page's menu, for a signed-in player. */
 export async function openMenu(page: Page): Promise<void> {

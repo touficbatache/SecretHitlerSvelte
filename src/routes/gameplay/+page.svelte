@@ -1,10 +1,11 @@
 <script lang="ts">
   import Icon from "@iconify/svelte"
   import { Canvas } from "@threlte/core"
-  import { getContext } from "svelte"
-  import type { Readable, Writable } from "svelte/store"
+  import { getContext, onDestroy } from "svelte"
+  import type { Readable } from "svelte/store"
   import { v4 as uuidV4 } from "uuid"
 
+  import { browser } from "$app/environment"
   import { page } from "$app/stores"
   import * as ApiClient from "$lib/api_client"
   import { boardText } from "$lib/board"
@@ -29,12 +30,14 @@
     type ReconnectingWords,
     reconnectingWords,
   } from "$lib/design/reconnecting"
+  import { closeExecutedNotice, isExecutedNoticeClosed } from "$lib/executed_notice"
   import { type ActionResult, describeFailure, type GameAction } from "$lib/game_action"
   import type { GameData } from "$lib/game_data"
   import { winningTeam } from "$lib/game_ending"
   import { executionText, type Moment, pauseMoment, recentEnactment } from "$lib/moments"
   import { usesNewLook } from "$lib/new_look"
   import { nameInText } from "$lib/nickname"
+  import { type OfflineWatch, watchOffline } from "$lib/offline"
   import type { GameSubStatus } from "$lib/phase"
   import type { Player } from "$lib/player"
   import { statusText } from "$lib/status_text"
@@ -176,28 +179,44 @@
       $gameData?.subStatus === "presidentialPower_callSpecialElection") &&
       $gameData.presidentialPower === undefined)
 
-  /** The policies in somebody's hand are in that bar too. */
+  /** The policies that somebody holds or looks at are in that bar too. */
   const CARD_PHASES: (GameSubStatus | undefined)[] = [
     "legislativeSession_presidentDiscardingPolicy",
     "legislativeSession_chancellorDiscardingPolicy",
     "legislativeSession_chancellorSeekingVeto",
-  ]
-  $: hasBar = isPicking || CARD_PHASES.includes($gameData?.subStatus)
-
-  /** The moves that have a window in the new look. */
-  const WINDOW_PHASES: (GameSubStatus | undefined)[] = [
     "presidentialPower_policyPeek",
-    "presidentialPower_investigateLoyalty",
   ]
-  // The table's title makes room for that bar, and those windows lie over it
-  $: isTitleHidden = hasBar || (!isMinimized && WINDOW_PHASES.includes($gameData?.subStatus))
+  // So is the membership card, but the President looks at it in a window
+  $: hasBar =
+    isPicking ||
+    CARD_PHASES.includes($gameData?.subStatus) ||
+    ($gameData?.subStatus === "presidentialPower_investigateLoyalty" &&
+      $gameData.players.self?.isPresident !== true)
+
+  // A player who is executed is told so once. If they were Hitler, the game ends instead
+  let isNoticeClosed: boolean = isExecutedNoticeClosed(gameCode)
+  $: isToldOfExecution =
+    !isNoticeClosed &&
+    !hasGameEnded &&
+    $gameData?.players.self?.isExecuted === true &&
+    $gameData.players.self.role !== "hitler"
+
+  function keepWatching() {
+    closeExecutedNotice(gameCode)
+    isNoticeClosed = true
+  }
 
   $: nextPresident = $gameData?.players.all.find(
     (player) => player.id === $gameData?.specialElectionPlayer,
   )
   // Who the game waits for takes the place of the title, unless this player still has to play. The bar
-  // says it too, and over a window it is a message
-  const reconnecting: Writable<readonly Player[]> = provideReconnecting()
+  // says it too
+  const offline: OfflineWatch = watchOffline()
+  const reconnecting: Readable<readonly Player[]> = offline.away
+  provideReconnecting(reconnecting)
+  $: if (browser && isNewLook) offline.follow(playersToWaitFor($gameData))
+  onDestroy(offline.stop)
+
   let reconnectWords: ReconnectingWords | undefined
   $: reconnectWords = reconnectingWords($reconnecting)
   $: title =
@@ -229,7 +248,7 @@
           gameData={$gameData}
           {hasBar}
           {isSending}
-          reconnecting={ownTurn === undefined && !isTitleHidden ? reconnectWords : undefined}
+          reconnecting={ownTurn === undefined ? reconnectWords : undefined}
           on:info={openInfo}
           on:leave={askToLeave}
           on:result={() => (isMinimized = false)}
@@ -282,15 +301,28 @@
               {enactedPolicyCount}
               {gameCode}
               gameStartedAt={$gameData?.startedAt}
-              on:minimize={minimize}
-              open={(isPicking || !isMinimized) &&
-                $gameData?.subStatus === "presidentialPower_investigateLoyalty"}
+              open={$gameData?.subStatus === "presidentialPower_investigateLoyalty"}
               players={$gameData?.players}
               president={$gameData?.currentSession?.president()}
               presidentialPower={$gameData?.presidentialPower}
               on:info={openInfo}
               on:leave={askToLeave}
+              cardBar={look.CardBar}
               pickBar={look.PickBar}
+            />
+
+            <PresidentialPowerPolicyPeek
+              pauseEndsAt={$gameData?.pendingTransition?.at}
+              {enactedPolicyCount}
+              {gameCode}
+              gameStartedAt={$gameData?.startedAt}
+              on:info={openInfo}
+              on:leave={askToLeave}
+              open={$gameData?.subStatus === "presidentialPower_policyPeek"}
+              players={$gameData?.players}
+              president={$gameData?.currentSession?.president()}
+              presidentialPower={$gameData?.presidentialPower}
+              cardBar={look.CardBar}
             />
 
             <PresidentPolicyChooseView
@@ -333,18 +365,6 @@
           </svelte:fragment>
 
           {#if !isMinimized}
-            <PresidentialPowerPolicyPeek
-              pauseEndsAt={$gameData?.pendingTransition?.at}
-              {enactedPolicyCount}
-              {gameCode}
-              gameStartedAt={$gameData?.startedAt}
-              on:minimize={minimize}
-              open={$gameData?.subStatus === "presidentialPower_policyPeek"}
-              players={$gameData?.players}
-              president={$gameData?.currentSession?.president()}
-              presidentialPower={$gameData?.presidentialPower}
-            />
-
             <GameEnding
               board={$gameData?.policies.board}
               {gameCode}
@@ -353,6 +373,15 @@
               open={hasGameEnded}
               players={$gameData?.players}
               winningTeam={winningTeam($gameData)}
+            />
+          {/if}
+
+          {#if isToldOfExecution}
+            <svelte:component
+              this={look.Executed}
+              name={$gameData.players.self?.name ?? ""}
+              on:close={keepWatching}
+              on:leave={askToLeave}
             />
           {/if}
 
@@ -394,28 +423,6 @@
               <svelte:component this={look.Message} policy={$enacted.policy}>
                 {$enacted.text}
               </svelte:component>
-            {/if}
-            <WaitingForReconnect
-              players={playersToWaitFor($gameData)}
-              bind:shownPlayers={$reconnecting}
-            >
-              {#if isTitleHidden && !hasBar && reconnectWords !== undefined}
-                <svelte:component this={look.Message} icon="spinner">
-                  {reconnectWords.who}{reconnectWords.rest}
-                </svelte:component>
-              {/if}
-            </WaitingForReconnect>
-            {#if isMinimized && minimizedText !== undefined && !hasGameEnded}
-              <div class="pointer-events-auto">
-                <svelte:component
-                  this={look.Message}
-                  button
-                  icon="reopen"
-                  on:click={() => (isMinimized = false)}
-                >
-                  {minimizedText}
-                </svelte:component>
-              </div>
             {/if}
           </div>
 

@@ -22,6 +22,7 @@ import {
   gameInfo,
   gameInProgress,
   isConnected,
+  INVESTIGATE,
   isNewLook,
   NEWCOMER,
   openMenu,
@@ -158,7 +159,7 @@ test("the same President can investigate a second time in one game", async () =>
   })
   await db("PUT", `ongoingGames/${code}`, gameInProgress(investigation(1)))
   await enterGame(alice, code, "/gameplay")
-  const choosing: Locator = pickingPlace(alice, "Investigate a player's loyalty")
+  const choosing: Locator = pickingPlace(alice, INVESTIGATE)
   const investigate: Locator = playfulButton(choosing, "Investigate")
 
   await playerToPick(choosing, "carol").click()
@@ -175,7 +176,10 @@ test("the same President can investigate a second time in one game", async () =>
     },
   })
   await db("PATCH", `ongoingGames/${code}/players/2`, { isInvestigated: true })
-  await phaseWindow(alice, "You're seeing carol's").waitFor()
+  await phaseWindow(
+    alice,
+    isNewLook ? "carol's party membership card" : "You're seeing carol's",
+  ).waitFor()
   await db("PATCH", `ongoingGames/${code}`, {
     status: "election",
     subStatus: "election_presidentChoosingChancellor",
@@ -508,10 +512,6 @@ test("a player whose nickname disappears during a game can still vote, and is as
   await page.context().close()
 })
 
-test("wide nicknames don't cover each other on a phone", async ({ browser }) => {
-  const names: string[] = [
-    "wwwwwwwwww",
-    "李小龙李小龙李小龙李",
 test("with enough players, the waiting room says who can start the game", async () => {
   test.skip(!isNewLook, "The new look's own text")
   const code: string = "700038"
@@ -538,6 +538,10 @@ test("with enough players, the waiting room says who can start the game", async 
   await expect(alice.getByText("Waiting for others to join...")).toHaveCount(0)
 })
 
+test("wide nicknames don't cover each other on a phone", async ({ browser }) => {
+  const names: string[] = [
+    "wwwwwwwwww",
+    "李小龙李小龙李小龙李",
     "mmmmmmmmmm",
     "さくらさくらさくらさ",
     "владислава",

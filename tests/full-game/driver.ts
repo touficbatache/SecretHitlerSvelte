@@ -58,11 +58,15 @@ const PHONE: { width: number; height: number } = isNewLook
   ? { width: 390, height: 645 }
   : { width: 375, height: 667 }
 
-/** A government holds policies: the President discards, the Chancellor does, then maybe a veto. */
+/**
+ * Somebody holds or looks at policies: the President discards, the Chancellor does, then maybe a
+ * veto, or the President peeks at the next ones.
+ */
 const HAND_PHASES: string[] = [
   "legislativeSession_presidentDiscardingPolicy",
   "legislativeSession_chancellorDiscardingPolicy",
   "legislativeSession_chancellorSeekingVeto",
+  "presidentialPower_policyPeek",
 ]
 
 // How long a move, or the pause after it, may take to show. Only reached when something is wrong:
@@ -181,8 +185,8 @@ export class FullGame {
         const common: string[] = shown[rev].players.filter((player) =>
           first.shown[rev].players.includes(player),
         )
-        // In the new look, while a government holds policies, the screens only say who is playing
-        if (isNewLook && HAND_PHASES.includes(shown[rev].phase)) continue
+        // In the new look, while there are cards in the bar, the screens only say who is playing
+        if (isNewLook && (hasCardsInBar(shown[rev]) || hasCardsInBar(first.shown[rev]))) continue
         // Each of two phones leaves out its own player
         expect(
           common.length,
@@ -316,7 +320,11 @@ export class FullGame {
     const before: any = await this.waitFor("presidentialPower_investigateLoyalty")
     const { presidentId } = before.currentSession
     const target: any = playersOf(before).find((player) => player.id !== presidentId)
-    await this.choosePlayer("Investigate a player's loyalty", target, "Investigate")
+    await this.choosePlayer(
+      isNewLook ? "Investigate a player" : "Investigate a player's loyalty",
+      target,
+      "Investigate",
+    )
 
     const game: any = await this.waitFor("presidentialPower_investigateLoyalty", "consumed")
     await this.expectSameScreens()
@@ -324,7 +332,7 @@ export class FullGame {
     for (const { uid, name, page } of this.seats) {
       const seen: string = uid === presidentId || uid === target.id ? team : "backcover"
       const card: Locator = isNewLook
-        ? windowWith(page, "membership").getByRole("img", { name: MEMBERSHIP_CARDS[seen] })
+        ? page.getByRole("img", { name: MEMBERSHIP_CARDS[seen] })
         : windowWith(page, "membership").locator(`.bg-card-membership-${seen}`)
       await expect(card, `the membership card on ${name}'s screen`).toBeVisible()
     }
@@ -358,6 +366,7 @@ export class FullGame {
     )
     await this.choosePlayer("Execute a player", target, "Execute")
     await this.waitFor("presidentialPower_execution", "done")
+    if (isNewLook) await button(this.pageOf(target.id), "Keep watching").click()
     await this.expectSameScreens()
   }
 
@@ -445,7 +454,9 @@ export class FullGame {
 
   /** The President closes the result of a power. */
   private async closePower(game: any): Promise<void> {
-    await button(this.pageOf(game.currentSession.presidentId), "Done").click()
+    const isPeek: boolean = game.subStatus === "presidentialPower_policyPeek"
+    const label: string = !isNewLook ? "Done" : isPeek ? "Put them back" : "I got it"
+    await button(this.pageOf(game.currentSession.presidentId), label).click()
     await this.waitFor(game.subStatus, "done")
     await this.expectSameScreens()
   }
@@ -616,7 +627,7 @@ const MEMBERSHIP_CARDS: Record<string, string> = {
 function peekedCards(page: Page): Promise<string[]> {
   if (isNewLook) {
     return page
-      .locator(".z-max")
+      .getByRole("region", { name: "Policies" })
       .getByRole("listitem")
       .getByRole("img", { name: "policy" })
       .evaluateAll((cards) =>
@@ -677,8 +688,8 @@ function recordShownRevisions(viewer: { ownName: string; isNewLook: boolean }): 
     const ballots: Record<string, string> = {}
     const executed: Record<string, string> = {}
 
-    // A government holds policies: only who is playing, unless it is this player
-    const [hand]: Element[] = onTable('[aria-label="Policies"]')
+    // Cards in the bar: only who is playing, unless it is this player
+    const [hand]: Element[] = onTable('[aria-label="Policies"], [aria-label="Membership card"]')
     if (hand !== undefined) {
       const tag: string | null | undefined = hand.querySelector(".seat > .tag")?.textContent
       const actor: string = hand.querySelector("h2")?.textContent?.trim() ?? "?"
@@ -687,7 +698,8 @@ function recordShownRevisions(viewer: { ownName: string; isNewLook: boolean }): 
         : { players: [actor], placards: { [actor]: tag.toLowerCase() }, ballots, executed }
     }
 
-    for (const seat of onTable(".seat, .choice")) {
+    // The bar's own seat has no name: the title under it is read below
+    for (const seat of onTable(".seat:not(.actor > .seat), .choice")) {
       const name: string = seat.querySelector(".name")?.textContent ?? "?"
       players.push(name)
       // The tag of the player the President has just picked is only on their own screen
@@ -695,7 +707,7 @@ function recordShownRevisions(viewer: { ownName: string; isNewLook: boolean }): 
         seat.getAttribute("aria-checked") === "true"
           ? undefined
           : seat.querySelector(".tag")?.textContent?.toLowerCase()
-      if (tag === "executed" || seat.querySelector('[alt="Executed"]') !== null) {
+      if (tag === "executed") {
         executed[name] = "true"
       } else if (tag !== undefined) {
         placards[name] = tag
@@ -824,10 +836,15 @@ function expectedInNewLook(game: any, viewerId: string, isPhone: boolean): Shown
     }
   }
   if (isPicking) return { ...shown, placards, ballots: {} }
-  if (HAND_PHASES.includes(game.subStatus)) {
-    const [discarding, , vetoing]: string[] = HAND_PHASES
-    const isPresident: boolean = viewerId === presidentId
-    const actorId: string = game.subStatus === discarding ? presidentId : chancellorId
+  const isPresident: boolean = viewerId === presidentId
+  // The President has the membership card in a window, over the players
+  const isShownCard: boolean =
+    game.subStatus === "presidentialPower_investigateLoyalty" && !isPresident
+  if (HAND_PHASES.includes(game.subStatus) || isShownCard) {
+    const [, enacting, vetoing]: string[] = HAND_PHASES
+    const actorId: string = [enacting, vetoing].includes(game.subStatus)
+      ? chancellorId
+      : presidentId
     const isOwnMove: boolean = game.subStatus === vetoing ? isPresident : viewerId === actorId
     const actor: string = playersOf(game).find(({ id }) => id === actorId).name
     return {
@@ -862,6 +879,13 @@ function without(record: Record<string, string>, name: string): Record<string, s
 function comparable(game: any, shown: Shown | undefined): Partial<Shown> | undefined {
   if (shown === undefined || game.status !== "gameEnded") return shown
   return { phase: shown.phase, board: shown.board }
+}
+
+/** The new look has cards in the bar under the boards, so not the players. */
+function hasCardsInBar({ phase, players }: Shown): boolean {
+  // The President has the membership card in a window: only the others have it in the bar
+  const isInvestigation: boolean = phase === "presidentialPower_investigateLoyalty"
+  return HAND_PHASES.includes(phase) || (isInvestigation && players.length <= 1)
 }
 
 /** What is the same on every screen that shows these players: during a vote, not what they voted. */

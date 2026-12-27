@@ -8,6 +8,9 @@
   import FloatingWindow from "$lib/components/FloatingWindow.svelte"
   import PlayerView from "$lib/components/PlayerView.svelte"
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
+  import { knownCharacter } from "$lib/design/candidates"
+  import type CardBar from "$lib/design/CardBar.svelte"
+  import { PEEK_CAPTIONS, peekWords } from "$lib/design/move_words"
   import {
     type ActionResult,
     describeFailure,
@@ -15,7 +18,6 @@
     powerActionId,
   } from "$lib/game_action"
   import type { GameDataPlayers, PresidentialPower } from "$lib/game_data"
-  import { usesNewLook } from "$lib/new_look"
   import type { Player } from "$lib/player"
   import {
     powerCacheKey,
@@ -24,8 +26,6 @@
     writePowerCache,
   } from "$lib/power_cache"
   import { createTimers, type Timers } from "$lib/timers"
-
-  const isNewLook: boolean = usesNewLook()
 
   const timers: Timers = createTimers()
 
@@ -38,6 +38,9 @@
   export let presidentialPower: PresidentialPower | undefined = undefined
   /** When the pause after this phase ends (server time), if the game is in it. */
   export let pauseEndsAt: number | undefined = undefined
+
+  /** The new look: the cards are in the bar under the boards, not in a window. */
+  export let cardBar: typeof CardBar | undefined = undefined
 
   let cards: string[] = []
   // A request is on its way: the peek, or closing it
@@ -93,7 +96,7 @@
       const result: ActionResult = await ApiClient.sendAction(gameCode, { type: "endPower" })
       isSending = false
       if (!result.ok) {
-        // The cards stay, and so does the Done button. Unless the game moved on anyway.
+        // The cards stay, and so does the button. Unless the game moved on anyway.
         if (presidentialPower === "consumed") {
           error = describeFailure(result.error).message
         }
@@ -107,49 +110,39 @@
   }
 </script>
 
-{#if isNewLook}
+{#if cardBar !== undefined}
   {#if open}
-    {#await import("$lib/design/screens/Table.svelte") then { PolicyMove }}
-      <PolicyMove
-        {cards}
-        error={isPresident ? error : undefined}
-        hasCaptions={isPresident}
-        heading={isPresident ? "You are the President" : undefined}
-        isSwiped={isPresident}
-        on:minimize
-        {president}
-        team={players?.self?.membership}
-        title={isPresident
-          ? "Swipe and peek at the next 3 policies"
-          : "The President is peeking at the next 3 policies"}
-        visibleRolePlayerIds={players?.visibleRolePlayerIds() ?? []}
-      >
-        <svelte:fragment slot="note">
-          {#if isPresident && cards.length > 0}Remember the policies' order!{/if}
-          <CountDown
-            classContainer="relative h-8"
-            classNumber="absolute inset-0 text-2xl"
-            until={pauseEndsAt}
-          />
-        </svelte:fragment>
-        <svelte:fragment slot="actions">
-          {#if isPresident && error !== undefined && cards.length === 0}
-            <button class="btn" on:click={policyPeek} type="button">
-              <span class="e">Try again</span>
-            </button>
-          {:else if isPresident}
-            <button
-              class="btn green"
-              disabled={presidentialPower !== "consumed" || isSending}
-              on:click={nextElection}
-              type="button"
-            >
-              <span class="e">Done</span>
-            </button>
-          {/if}
-        </svelte:fragment>
-      </PolicyMove>
-    {/await}
+    <svelte:component
+      this={cardBar}
+      actor={isPresident ? undefined : president}
+      actorCharacter={knownCharacter(president, players)}
+      captions={isPresident ? PEEK_CAPTIONS : []}
+      {cards}
+      error={isPresident ? error : undefined}
+      on:info
+      on:leave
+      {pauseEndsAt}
+      says={peekWords(president?.name ?? "", { isPresident, isChancellor: false })}
+      team={players?.self?.membership}
+    >
+      <svelte:fragment slot="actions">
+        {#if isPresident && error !== undefined && cards.length === 0}
+          <button class="btn mint" on:click={policyPeek} type="button">
+            <span class="e">Try again</span>
+          </button>
+        {:else if isPresident}
+          <button
+            class="btn mint"
+            class:busy={isSending && cards.length > 0}
+            disabled={presidentialPower !== "consumed" || isSending}
+            on:click={nextElection}
+            type="button"
+          >
+            <span class="e">Put them back</span>
+          </button>
+        {/if}
+      </svelte:fragment>
+    </svelte:component>
   {/if}
 {:else}
   <FloatingWindow

@@ -19,12 +19,13 @@ import {
   gameInfo,
   gameInProgress,
   isConnected,
+  INVESTIGATE,
   isNewLook,
   openMenu,
   pickingPlace,
+  playfulButton,
   pinBoxes,
   playerToPick,
-  playfulButton,
   problem,
   rawDb,
   reconnectBanner,
@@ -160,39 +161,42 @@ test("'Leave for now' makes the others wait, and rejoining ends the wait", async
   await expect(reconnectBanner(bob)).toHaveCount(0, { timeout: 3000 })
 })
 
-test("in the new look, minimizing lasts one phase too, and never hides the end screen", async () => {
-  test.skip(!isNewLook, "the next test, in today's look")
-  // Only what the President learns has a window that can be minimized: the rest is under the boards
+test("an executed player is told so once, and can go on watching or leave", async () => {
+  test.skip(!isNewLook, "only the new look has a screen for it")
   const code: string = "700003"
-  const session: Record<string, unknown> = { presidentId: "carol", chancellorId: BOB.uid }
-  await db(
-    "PUT",
-    `ongoingGames/${code}`,
-    gameInProgress({
-      status: "presidentialPower",
-      subStatus: "presidentialPower_policyPeek",
-      currentSession: session,
-    }),
-  )
+  const game: any = gameInProgress({ currentSession: { presidentId: "carol" } })
+  await db("PUT", `ongoingGames/${code}`, game)
   await enterGame(alice, code, "/gameplay")
-  await alice.getByRole("button", { name: "Minimize" }).click()
-  await alice.getByRole("button", { name: "The President is peeking at the policies" }).waitFor()
+  await enterGame(bob, code, "/gameplay")
+  await alice.getByText("The President is choosing their Chancellor").waitFor()
 
-  await db("PATCH", `ongoingGames/${code}`, {
-    subStatus: "presidentialPower_investigateLoyalty",
-    presidentialPower: "consumed",
-    currentSession: { ...session, beingInvestigatedPlayerId: "dave" },
-  })
-  // The next window opens by itself: minimizing only lasted for the previous phase
-  await alice.getByRole("button", { name: "Minimize" }).click()
-  await alice.getByRole("button", { name: "The President is investigating a player" }).waitFor()
+  const news: (page: Page) => Locator = (page) =>
+    page.getByRole("heading", { name: "You were executed" })
+  await expect(news(alice)).toHaveCount(0)
+  await db("PATCH", `ongoingGames/${code}/players/0`, { isExecuted: true })
+  await expect(news(alice)).toBeVisible()
+  await alice
+    .getByText("Other players still don't know if you're a liberal or a fascist.")
+    .waitFor()
+  await expect(news(bob)).toHaveCount(0)
 
-  await db("PATCH", `ongoingGames/${code}`, { status: "gameEnded", subStatus: "gameEnded_liberal" })
-  await expect(endScreen(alice)).toBeVisible({ timeout: 5000 })
+  // Until it is closed, a reload shows it again. Leaving asks first, as everywhere
+  await alice.reload()
+  await expect(news(alice)).toBeVisible()
+  await alice.getByRole("button", { name: "Leave", exact: true }).click()
+  await alice.getByText("The game will wait for you. Rejoin from Game history.").waitFor()
+  await alice.keyboard.press("Escape")
+
+  await alice.getByRole("button", { name: "Keep watching" }).click()
+  await expect(news(alice)).toHaveCount(0)
+  await alice.reload()
+  await alice.getByText("The President is choosing their Chancellor").waitFor()
+  await sleep(500)
+  await expect(news(alice)).toHaveCount(0)
 })
 
 test("minimizing lasts one phase, shows whose turn it is, and never hides the end screen", async () => {
-  test.skip(isNewLook, "the test before, in the new look")
+  test.skip(isNewLook, "during a game, the new look has nothing to minimize")
   const code: string = "700003"
   await db(
     "PUT",
@@ -936,7 +940,7 @@ test("a policy peek that fails can be tried again, and asks with the same id", a
   expect(again[0].body.actionId).toBe(`power-${startedAt}-3-`)
 })
 
-test("a peek whose answer was lost is asked again, and Done that fails keeps the cards", async () => {
+test("a peek whose answer was lost is asked again, and closing it that fails keeps the cards", async () => {
   const code: string = "700014"
   const startedAt: number = Date.now() - 60_000
   await alice.evaluate(() => sessionStorage.clear())
@@ -960,9 +964,10 @@ test("a peek whose answer was lost is asked again, and Done that fails keeps the
   expect((await actionCalls()).map((call) => call.body.actionId)).toEqual([`power-${startedAt}-3-`])
 
   await failApi("action", 409, "PAUSED")
-  await alice.getByRole("button", { name: /^Done( Done)?$/ }).click()
+  const done: Locator = playfulButton(alice, isNewLook ? "Put them back" : "Done")
+  await done.click()
   await expect(failedMove()).toHaveText(/The game is paused for a moment\. Try again shortly\./)
-  await expect(alice.getByRole("button", { name: /^Done( Done)?$/ })).toBeEnabled()
+  await expect(done).toBeEnabled()
   // Still there 10 seconds later, when a peek that was closed forgets its cards
   await sleep(10_500)
   expect(await peeked()).toBe("liberal,fascist,liberal")
@@ -984,7 +989,7 @@ test("an investigation that fails says why, and investigating again asks with th
     }),
   )
   await enterGame(alice, code, "/gameplay")
-  await alice.getByText("Investigate a player's loyalty").waitFor()
+  await alice.getByText(INVESTIGATE).waitFor()
   const investigate: Locator = alice.getByRole("button", {
     name: /^Investigate( Investigate)?$/,
   })

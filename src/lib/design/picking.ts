@@ -34,8 +34,8 @@ export const PICKS: Readonly<Record<PickReason, PickTexts>> = {
     tagLook: "target",
   },
   investigation: {
-    question: "Investigate a player's loyalty",
-    waiting: "The President is investigating a player's loyalty",
+    question: "Investigate a player",
+    waiting: "The President is investigating a player...",
     confirm: "Investigate",
     button: "mint",
     tag: "SUSPECT",
@@ -43,7 +43,7 @@ export const PICKS: Readonly<Record<PickReason, PickTexts>> = {
   },
   specialElection: {
     question: "Choose the next President",
-    waiting: "The President is choosing his successor...",
+    waiting: "The President is choosing the next President...",
     confirm: "Designate",
     button: "mint",
     tag: "PRESIDENT",
