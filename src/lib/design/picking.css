@@ -104,7 +104,6 @@
   --face: #c9301a;
   --in: #c9301a;
   --at: 8px;
-  --mid: 5.2px;
   --ink: #fff4d8;
   height: 20px;
 }
@@ -333,7 +332,6 @@
   --ft: 0.0262;
 }
 .new-look .choice > .tag.target {
-  --mid: 4px;
   --wt: 0.168;
   --ft: 0.0262;
 }

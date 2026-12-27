@@ -293,6 +293,45 @@ test("the join page takes a code while the public games load, and in a low windo
   await bob.context().close()
 })
 
+test("the paper of a button is as bright near its edge as further in", async ({ browser }) => {
+  const zoom: number = 4
+  const context: BrowserContext = await browser.newContext({
+    deviceScaleFactor: zoom,
+    viewport: { width: 390, height: 844 },
+  })
+  const page: Page = await context.newPage()
+  await page.goto("/design/home")
+  const button: Locator = page.getByRole("button", { name: "Create game" })
+  await expect(button).toBeVisible()
+  await page.waitForLoadState("networkidle")
+  const shot: string = (await button.screenshot({ animations: "disabled" })).toString("base64")
+  // In the lower right corner, where the paper has no teeth: just inside its rim, then further in
+  const [edge, inside]: number[] = await page.evaluate(
+    async ({ shot, zoom }) => {
+      const image: HTMLImageElement = new Image()
+      image.src = `data:image/png;base64,${shot}`
+      await image.decode()
+      const canvas: HTMLCanvasElement = document.createElement("canvas")
+      canvas.width = image.width
+      canvas.height = image.height
+      const context: CanvasRenderingContext2D = canvas.getContext("2d") as CanvasRenderingContext2D
+      context.drawImage(image, 0, 0)
+      return [1.75, 3].map((far) => {
+        const { data }: ImageData = context.getImageData(
+          image.width - far * zoom,
+          image.height - 4.25 * zoom,
+          2,
+          2 * zoom,
+        )
+        return data.reduce((sum, value) => sum + value, 0) / data.length
+      })
+    },
+    { shot, zoom },
+  )
+  expect(Math.abs(edge - inside)).toBeLessThan(5)
+  await context.close()
+})
+
 for (const zoom of [1.5, 1.6, 2.2]) {
   // 1.6 is 80% on a screen with two pixels per px
   test(`nothing shows through the frames when a px is ${zoom} pixels of the screen`, async ({

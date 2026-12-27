@@ -96,6 +96,10 @@ coins, the strips and the words). To change one, change the script and run `node
 - Don't cut a frame into corners and sides with `border-image`, and don't repeat a part of it. When a part
   doesn't end on a whole pixel of the screen, what is behind shows through as a line. It can't be seen at 1,
   2 or 3 pixels per px, but at 80% zoom on a Retina screen, and on some Android phones, it can.
+- The light is in the SVG too, inside the first line. A light laid over the frame with CSS is a rectangle: it
+  can't follow the teeth, so its outline shows, and it washes out the dots and the lines.
+- The grain is `--paper`, drawn by [`scripts/paper.mjs`](../scripts/paper.mjs). It has as much light as dark, so
+  the paper keeps its colour. The older `--grain`, on the boards and the cards, only darkens.
 - A frame at another size (a small button, the home page on a computer) is the class `resized` and `--zoom`.
 - In Safari, an `<svg>` inside something drawn with `<use>` lands in the wrong place.
 - Browsers without `round()` or `atan2()` in CSS don't adjust the teeth: the last one is cut by the corner.

@@ -8,8 +8,8 @@
      <button class="btn dark"><span class="e">Join game</span></button>
 
    For a new framed piece: --fr is the picture, --d its thickness, --face and --in the colours of the
-   frame and of the centre, --at how far in the centre starts, --ink the text and --shade how dark the
-   light gets towards the bottom. A frame drawn larger or smaller has the class "resized" and --zoom.
+   frame and of the centre, --at how far in the centre starts, --ink the text. The light is
+   in the picture. A frame drawn larger or smaller has the class "resized" and --zoom.
 
    .hovered, .down and .focused show a state without the mouse or the keyboard, on the design page. */
 
@@ -23,13 +23,11 @@
 .new-look .digit {
   position: relative;
   z-index: 0;
-  --mid: 20px;
   isolation: isolate;
   box-sizing: border-box;
   margin: 0;
   border: 0 solid transparent;
-  /* the frame picture has a hole in the middle; colours lie under it and the centre is painted over the hole edge
-     (see ::before) */
+  /* the frame picture has a hole in the middle: its colour lies under it */
   background: linear-gradient(var(--in), var(--in)) 50% 50% / calc(100% - var(--at))
       calc(100% - var(--at)) no-repeat,
     linear-gradient(var(--face), var(--face)) 50% 50% / calc(100% - 6px) calc(100% - 6px) no-repeat;
@@ -41,7 +39,7 @@
   font-family: var(--text-font);
   font-weight: var(--weight);
 }
-/* light from the top left corner and paper grain, over the frame and under the text */
+/* paper grain, over the frame and under the text. The light is in the frame itself */
 .new-look .btn::before,
 .new-look .stamp::before,
 .new-look .row::before,
@@ -55,11 +53,12 @@
   z-index: -1;
   inset: 2px;
   pointer-events: none;
-  background: var(--spot, linear-gradient(transparent, transparent)),
-    linear-gradient(90deg, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.04)),
-    linear-gradient(rgba(0, 0, 0, 0) 22%, rgba(0, 0, 0, var(--shade, 0.16))), var(--grain),
-    linear-gradient(var(--in, transparent), var(--in, transparent)) 50% 50% /
-      calc(100% - var(--mid, 0px)) calc(100% - var(--mid, 0px)) no-repeat;
+  background: var(--paper);
+}
+/* the light specks stand out more on dark paper */
+.new-look :is(.btn.dark, .stamp, .row, .panel)::before,
+.new-look .strip::after {
+  opacity: 0.55;
 }
 .new-look .btn,
 .new-look .stamp,
@@ -120,14 +119,6 @@
   min-height: 58px;
   font-size: 28px;
 }
-/* a little light at the top of the large cream ones */
-.new-look .btn:not(.dark, .mint, .scarlet, .small) {
-  --spot: radial-gradient(
-    ellipse 50% 90% at 50% 0,
-    rgba(255, 252, 226, 0.38),
-    rgba(255, 252, 226, 0)
-  );
-}
 /* the same frame at two thirds, for buttons inside a list or a message */
 .new-look .btn.small {
   display: inline-flex;
@@ -136,8 +127,6 @@
   padding: 5px 16px;
   font-size: 19px;
   --zoom: 0.667;
-  /* the centre covers the edge of the hole in the picture */
-  --mid: 11.4px;
 }
 .new-look .btn.dark {
   --ink: var(--text);
@@ -178,7 +167,6 @@
   height: 48px;
   padding: 0;
   --ink: var(--cream);
-  --shade: 0.08;
 }
 .new-look .stamp.small {
   width: 38px;
@@ -204,7 +192,6 @@
   padding: 10px min(20px, 6.6%) 10px min(22px, 7.3%);
   font-size: 19px;
   text-align: left;
-  --shade: 0.13;
 }
 /* a long menu, which has to fit above Safari's bar */
 .new-look .row.low {
@@ -232,13 +219,7 @@
   color: var(--amber);
 }
 .new-look .panel {
-  --shade: 0.08;
   padding: 23px 24px;
-}
-/* nothing is drawn inside these frames, so the centre can start further out and cover the edge of the hole */
-.new-look .panel.red,
-.new-look .panel.blue {
-  --mid: 17px;
 }
 .new-look .panel > h2 {
   margin: 0 -8px;
@@ -264,19 +245,9 @@
 }
 .new-look .banner.red {
   --ink: var(--red2);
-  --spot: radial-gradient(
-    ellipse 62% 95% at 50% 0,
-    rgba(255, 150, 100, 0.12),
-    rgba(255, 150, 100, 0)
-  );
 }
 .new-look .banner.blue {
   --ink: var(--blue2);
-  --spot: radial-gradient(
-    ellipse 62% 95% at 50% 0,
-    rgba(150, 255, 255, 0.22),
-    rgba(150, 255, 255, 0)
-  );
 }
 .new-look .tag {
   display: inline-flex;
@@ -291,8 +262,6 @@
   line-height: 1;
   letter-spacing: 0.02em;
   white-space: nowrap;
-  --mid: 4px;
-  --shade: 0.08;
 }
 .new-look .tag.gold,
 .new-look .tag.silver {
@@ -393,7 +362,6 @@
   --face: #ddcfa5;
   --in: var(--dark);
   --at: 19.2px;
-  --mid: 32px;
 }
 .new-look .banner.red {
   --fr: url(art/frames/red-banner.svg);
@@ -413,8 +381,6 @@
 .new-look .banner.sign {
   --d: 4px;
   --at: 15.2px;
-  --mid: 17px;
-  --spot: initial;
   width: min(196px, var(--W, 100vw) - 142px);
   min-height: 46px;
   padding: 0 14px;
@@ -460,7 +426,6 @@
   --face: #fff3cf;
   --in: #fff3cf;
   --at: 8px;
-  --mid: 5.2px;
 }
 .new-look .tag.red {
   --fr: url(art/frames/red-tag.svg);
@@ -685,7 +650,6 @@
   padding-top: 16px;
   --strip: url(art/frames/strip-dark.svg);
   --bed: #2d2e2c;
-  --shade: 0.08;
   background: var(--strip) 0 0/30px 16px repeat-x,
     var(--pat, linear-gradient(transparent, transparent)),
     linear-gradient(var(--bed), var(--bed)) 0 15.5px no-repeat;
@@ -708,7 +672,6 @@
 
 /* team line of the info panel: <div class="team blue"><b class="word">LIBERAL</b>...</div> */
 .new-look .team {
-  --shade: 0.1;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -721,7 +684,7 @@
   align-self: stretch;
   flex: 0 0 94.6px;
   margin: -0.6px 0 -0.6px -0.6px;
-  background: linear-gradient(rgba(0, 0, 0, 0) 10%, rgba(0, 0, 0, 0.075)), var(--grain),
+  background: linear-gradient(rgba(0, 0, 0, 0) 10%, rgba(0, 0, 0, 0.075)), var(--paper),
     var(--w) 7.6px calc(50% + 1.4px) / 79px auto no-repeat var(--face);
 }
 .new-look .word {
@@ -974,6 +937,5 @@
   font-size: 15px;
   --d: 2px;
   --at: 4px;
-  --mid: 2.6px;
   --zoom: 0.5;
 }

@@ -296,7 +296,6 @@
     flex: none;
     --d: calc(8 * var(--u));
     --at: calc(21 * var(--u));
-    --mid: calc(35 * var(--u));
     --zoom: tan(atan2(calc(1.083 * var(--u)), 1px));
     display: grid;
     grid-template-columns: 1.68fr 1fr;
@@ -334,7 +333,6 @@
   .play .btn.big {
     --d: calc(7 * var(--u));
     --at: calc(9 * var(--u));
-    --mid: calc(23 * var(--u));
     --zoom: tan(atan2(calc(1.125 * var(--u)), 1px));
     min-height: calc(82 * var(--u));
     padding: calc(8 * var(--u)) calc(16 * var(--u));

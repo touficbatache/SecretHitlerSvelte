@@ -409,7 +409,6 @@
   main > .btn {
     --f: calc(1.1 * var(--u));
     --zoom: tan(atan2(var(--f), 1px));
-    --mid: calc(20 * var(--f));
     --at: calc(8 * var(--f));
     --d: calc(6 * var(--f));
     min-height: calc(76 * var(--u));

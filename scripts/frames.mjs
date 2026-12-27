@@ -28,6 +28,7 @@ const BLUE = {
   sides: ["#063442", "#074254"],
 }
 const CREAM = {
+  light: ["#fff", 0.5, "#c98a2c", 0.13],
   paper: ["#fffaed", "#ccc2a6", "#fff6dc", "#e8ddbc", "#fff3cf"],
   sides: ["#92805c", "#baa375"],
 }
@@ -40,10 +41,12 @@ const GREEN = {
   sides: ["#26523e", "#30684f"],
 }
 const MINT = {
+  light: ["#e4fff4", 0.4, "#00543a", 0.14],
   paper: ["#7ff0c8", "#53a486", "#74deb8", "#5fbb99", "#68cda8"],
   sides: ["#26523e", "#30684f"],
 }
 const GREY = {
+  light: ["#fff", 0.12, "#000", 0.08],
   paper: ["#bcbab3", "#727067", "#a3a198", "#827f75", "#8f8c81"],
   sides: ["#3a3834", "#4a4742"],
 }
@@ -52,18 +55,22 @@ const BLACK = {
   sides: ["#10100c", "#14140f"],
 }
 const SCARLET = {
+  light: ["#ff9a70", 0.3, "#5c0000", 0.2],
   paper: ["#ff4b2e", "#b12e1a", "#ee4228", "#c9351e", "#dd3a21"],
   sides: ["#540e0a", "#6b120d"],
 }
 const GOLD = {
+  light: ["#fff", 0.4, "#a05a00", 0.12],
   paper: ["#fcefd3", "#c6ab6f", "#f9e1ab", "#e1c37e", "#f7d68b"],
   sides: ["#80541a", "#a36b21"],
 }
 const SILVER = {
+  light: ["#fff", 0.5, "#8a7440", 0.12],
   paper: ["#f9f7f1", "#c0bbae", "#f4f0e4", "#dad5c6", "#f0eada"],
   sides: ["#746c60", "#948a7a"],
 }
 const TARGET = {
+  light: ["#ff9a70", 0.25, "#5c0000", 0.15],
   paper: ["#d96e5f", "#a12615", "#d04c39", "#b72c18", "#c9301a"],
   sides: ["#5c160c", "#751c0f"],
 }
@@ -76,7 +83,9 @@ const plain = (from, long) => ({ kind: "plain", from, long })
 
 /* thick: how thick the paper is. dots: colour, how far in, width, one every. centre: colour, how far in.
    lines: colour, how far in, width. gems: colour, how far in, half their width. hole: where the hole in
-   the middle starts, for the colours and the light of frames.css */
+   the middle starts: the colour of the middle is --in, in frames.css. light: what the light does inside the
+   first line, at the top and at the bottom; "glow" is for paper without a line, in its middle. */
+const ON_DARK = ["#fff", 0.05, "#000", 0.12]
 const FRAMES = {
   black: {
     ...BLACK,
@@ -98,6 +107,7 @@ const FRAMES = {
   },
   "blue-banner": {
     ...BLUE,
+    glow: ["#d8ffff", 0.45],
     teeth: scallops(3.4, 6.171, 900),
     thick: 7,
     dots: ["#004e6e", 6.2, 2.1, 2.892],
@@ -215,6 +225,7 @@ const FRAMES = {
   },
   "red-banner": {
     ...RED,
+    glow: ["#ffc08a", 0.4],
     teeth: points(4, 6, 900),
     thick: 7,
     dots: ["#930606", 6.2, 2.1, 2.892],
@@ -338,6 +349,29 @@ const ring = (colour, inset, width, corner = 0) => {
   )}px);height:calc(100% - ${n(EDGE + BELOW + 2 * at)}px)"/>`
 }
 
+/** The light on the paper, inside its first line, or around its middle when it has none. The edge stays
+    bright, so nothing shows where the light ends. */
+function lightOn(inset, [top, topStrength, bottom, bottomStrength]) {
+  const stop = (at, colour, strength) =>
+    `<stop offset="${at}" stop-color="${colour}" stop-opacity="${strength}"/>`
+  return `<linearGradient id="l" x2="0" y2="1">${stop(0, top, topStrength)}${stop(
+    0.45,
+    top,
+    0,
+  )}${stop(0.45, bottom, 0)}${stop(1, bottom, bottomStrength)}</linearGradient>${area("l", inset)}`
+}
+const glowOn = ([colour, strength]) =>
+  `<radialGradient id="l"><stop stop-color="${colour}" stop-opacity="${strength}"/><stop offset="1" stop-color="${colour}" stop-opacity="0"/></radialGradient>${area(
+    "l",
+    0,
+  )}`
+const area = (fill, inset) =>
+  `<rect fill="url(#${fill})" x="${n(EDGE + inset)}" y="${n(
+    EDGE + inset,
+  )}" style="width:calc(100% - ${n(2 * (EDGE + inset))}px);height:calc(100% - ${n(
+    EDGE + BELOW + 2 * inset,
+  )}px)"/>`
+
 /** The paper's teeth `inset` px in: light at the top and on the left, dark at the bottom and on the right.
     The lower left corner is light on the left and dark below. */
 function edges({ kind, from }, inset, light, dark, isFace) {
@@ -392,7 +426,19 @@ function edges({ kind, from }, inset, light, dark, isFace) {
   )
 }
 
-function frame({ paper, sides, teeth, thick, dots, centre, lines = [], gems, hole }) {
+function frame({
+  paper,
+  sides,
+  teeth,
+  thick,
+  dots,
+  centre,
+  lines = [],
+  gems,
+  hole,
+  light: shine = ON_DARK,
+  glow,
+}) {
   const [light, dark, lightIn, darkIn, face] = paper
   const { kind, from, step, long } = teeth
   const count = Math.ceil(long / step)
@@ -445,6 +491,8 @@ function frame({ paper, sides, teeth, thick, dots, centre, lines = [], gems, hol
     edges(teeth, 0.6, lightIn, darkIn) +
     edges(teeth, 1.3, face, face, true)
   drawing += ring(face, body, hole - body)
+  if (centre) drawing += ring(centre[0], centre[1], hole - centre[1])
+  drawing += glow ? glowOn(glow) : lightOn(centre?.[1] ?? lines[0][1], shine)
   if (dots) {
     const [colour, inset, width] = dots
     const args = ["d", "d", inset, inset, width / 2 + 0.2]
@@ -452,7 +500,6 @@ function frame({ paper, sides, teeth, thick, dots, centre, lines = [], gems, hol
       ...args,
     )}${atLeft(...args)}${atRight(...args)}</g>`
   }
-  if (centre) drawing += ring(centre[0], centre[1], hole - centre[1])
   for (const [colour, at, width] of lines) drawing += ring(colour, at - width / 2, width)
   if (gems) {
     const [colour, at, half] = gems

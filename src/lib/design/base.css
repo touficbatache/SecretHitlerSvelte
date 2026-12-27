@@ -54,6 +54,8 @@
   /* Paper grain, one small file: once on cards, twice on frames and boards */
   --grain-soft: url(art/grain.webp) 0 0/64px 64px;
   --grain: var(--grain-soft), var(--grain-soft);
+  /* on the stamped frames: as light as it is dark, so the paper keeps its colour (scripts/paper.mjs) */
+  --paper: url(art/paper.webp) 0 0/96px 96px;
 
   /* Both fonts only have a heavy weight. Asking for bold gives names in other alphabets, which come
      from the device's own font, a weight that fits. */

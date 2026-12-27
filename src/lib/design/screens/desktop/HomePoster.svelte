@@ -405,7 +405,6 @@
     --zoom: tan(atan2(var(--k), 1px));
     --d: calc(7 * var(--k));
     --at: calc(19.2 * var(--k));
-    --mid: calc(32 * var(--k));
     flex: none;
     width: var(--ticket);
     padding: calc(24 * var(--p)) calc(34 * var(--p)) calc(35 * var(--p));
@@ -453,7 +452,6 @@
     --k: calc(1.1 * var(--p));
     --zoom: tan(atan2(var(--k), 1px));
     --d: calc(6 * var(--k));
-    --mid: calc(20 * var(--k));
     min-height: calc(82 * var(--p));
     padding: 0 calc(12 * var(--p));
     font-size: calc(36 * var(--p));
