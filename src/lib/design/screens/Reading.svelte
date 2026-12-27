@@ -115,13 +115,7 @@
   .text :global(tr + tr) {
     border-top: 1.5px dotted rgba(205, 191, 152, 0.6);
   }
-  .text :global(ul > li:has(> ul)) {
-    border: 1.5px dotted rgba(205, 191, 152, 0.45);
-    border-radius: 3px;
-    background: var(--field);
-  }
-  .text :global(ul > li[aria-current]) {
-    border: 2px solid var(--red);
+  .text :global(.of-game) {
     background: var(--red2);
   }
 </style>

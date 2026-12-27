@@ -29,38 +29,20 @@
     { players: 10, liberals: 6, fascists: 3 },
   ]
 
-  /** The power each fascist policy gives, by the size of the game. */
-  const powers: {
-    gameType: GameType
-    players: string
-    steps: { policies: string; power: string }[]
-  }[] = [
-    {
-      gameType: "fiveSix",
-      players: "5 or 6 players",
-      steps: [
-        { policies: "3rd", power: "Policy peek" },
-        { policies: "4th and 5th", power: "Execution" },
-      ],
-    },
-    {
-      gameType: "sevenEight",
-      players: "7 or 8 players",
-      steps: [
-        { policies: "2nd", power: "Investigation" },
-        { policies: "3rd", power: "Special election" },
-        { policies: "4th and 5th", power: "Execution" },
-      ],
-    },
-    {
-      gameType: "nineTen",
-      players: "9 or 10 players",
-      steps: [
-        { policies: "1st and 2nd", power: "Investigation" },
-        { policies: "3rd", power: "Special election" },
-        { policies: "4th and 5th", power: "Execution" },
-      ],
-    },
+  /** The sizes of game, as the columns of the powers' table. */
+  const sizes: { gameType: GameType; players: string }[] = [
+    { gameType: "fiveSix", players: "5 or 6 players" },
+    { gameType: "sevenEight", players: "7 or 8 players" },
+    { gameType: "nineTen", players: "9 or 10 players" },
+  ]
+
+  /** The power each fascist policy gives, in the order of `sizes`. */
+  const powers: { policy: string; bySize: string[] }[] = [
+    { policy: "1st", bySize: ["–", "–", "Investigation"] },
+    { policy: "2nd", bySize: ["–", "Investigation", "Investigation"] },
+    { policy: "3rd", bySize: ["Policy peek", "Special election", "Special election"] },
+    { policy: "4th", bySize: ["Execution", "Execution", "Execution"] },
+    { policy: "5th", bySize: ["Execution", "Execution", "Execution"] },
   ]
 </script>
 
@@ -74,20 +56,10 @@
     <About />
   {:else}
     <p>
-      Everyone gets a secret role. The liberals are the majority, but don't know who is who. The
-      fascists know each other, and try to put Hitler in power without being found out.
+      At the start of the game, each player gets a secret role: liberal, fascist, or Hitler. The
+      liberals are the majority, but don't know who is who. The fascists know each other, and try to
+      put Hitler in power without being found out.
     </p>
-
-    <section class="flex flex-col gap-2">
-      <h3>How to win</h3>
-      <p>
-        <strong>Liberals</strong> win when 5 liberal policies are enacted, or when Hitler is executed.
-      </p>
-      <p>
-        <strong>Fascists</strong> win when 6 fascist policies are enacted, or when Hitler is elected
-        Chancellor once 3 fascist policies are enacted.
-      </p>
-    </section>
 
     <section class="flex flex-col gap-2">
       <h3>The teams</h3>
@@ -116,96 +88,124 @@
         </tr>
       </table>
       <p>
-        Hitler plays with the fascists, who know who Hitler is. With 5 or 6 players, Hitler knows
-        who the other fascist is. With 7 or more, Hitler doesn't know the fascists.
+        Hitler plays with the fascists, who always know who he is. With 5 or 6 players, Hitler also
+        knows his fascist teammate. With 7 or more, Hitler doesn't know the fascists.
       </p>
     </section>
 
     <section class="flex flex-col gap-2">
-      <h3>A turn</h3>
+      <h3>How to win</h3>
+      <p>
+        <strong>Liberals</strong> win when their board is filled, meaning 5 liberal policies are enacted.
+        They can also win if Hitler is executed, once a President is granted that power.
+      </p>
+      <p>
+        <strong>Fascists</strong> win when their board is filled, meaning 6 fascist policies are enacted.
+        They can also win with less: once 3 fascist policies are on the board, electing Hitler as Chancellor
+        in any round wins the game.
+      </p>
+    </section>
+
+    <section class="flex flex-col gap-2">
+      <h3>Gameplay</h3>
+      <p>The game is played in rounds.</p>
       <ol class="list-decimal flex flex-col gap-2 pl-5">
         <li>
-          <strong>Nomination.</strong> Each turn, the next player becomes President. They choose a Chancellor.
+          <strong>Government formation.</strong> Each round, the next player becomes President, and chooses
+          a Chancellor.
         </li>
         <li>
-          <strong>Vote.</strong> Everyone alive votes Ja (yes) or Nein (no). The government is elected
-          if more than half vote Ja. A tie isn't enough.
+          <strong>Voting.</strong> Everyone alive votes yes or no on this government. It is elected if
+          more than half vote yes. A tie isn't enough.
         </li>
         <li>
-          <strong>Policy.</strong> The President draws 3 policies, discards one in secret, and passes
-          the other two to the Chancellor. The Chancellor discards one and enacts the other. Both can
-          lie about the policies they had. There are 6 liberal and 11 fascist policies.
+          <strong>Legislation.</strong> If the election succeeds, the President draws 3 policies, discards
+          one in secret, and passes the other two to the Chancellor. The Chancellor discards one in secret,
+          and enacts the other. Both can lie about the policies they had. There are 6 liberal and 11
+          fascist policies in total.
         </li>
         <li>
-          <strong>Power.</strong> Some fascist policies give the President a power, which they must use
-          before the next turn.
+          <strong>Power.</strong> Some fascist policies give the President a power. We'll get to those
+          later.
         </li>
       </ol>
     </section>
 
     <section class="flex flex-col gap-2">
-      <h3>Election tracker</h3>
+      <h3>Term limits</h3>
       <p>
-        Each government that is voted down moves the tracker one step. At 3, the policy at the top
-        of the pile is enacted. If it has a power, nobody gets it, and the term limits are lifted
-        for the next election. The tracker goes back to 0 whenever a policy is enacted.
+        In every round, with 5 or fewer players alive, the last elected Chancellor can't be chosen
+        as Chancellor again. With 6 or more players alive, neither the last elected President nor
+        the last elected Chancellor can be chosen as Chancellor. Anyone alive can be President.
       </p>
     </section>
 
     <section class="flex flex-col gap-2">
-      <h3>Term limits</h3>
+      <h3>Election tracker</h3>
       <p>
-        The last President and the last Chancellor to be elected can't be chosen as Chancellor. With
-        5 or fewer players alive, only the last Chancellor can't. Anyone alive can be President.
+        Each time a government is voted down, the tracker moves one step. At 3, the policy at the
+        top of the pile is enacted by itself. If that policy comes with a power, nobody gets it. The
+        term limits are also lifted for the next election.
       </p>
+      <p>The tracker goes back to 0 whenever a policy is enacted.</p>
     </section>
 
     <section class="flex flex-col gap-3">
       <h3>Presidential powers</h3>
-      <p>They depend on the number of players, and on how many fascist policies are enacted:</p>
-      <ul class="grid md:grid-cols-3 gap-3">
-        {#each powers as { gameType: size, players, steps }}
-          <li
-            aria-current={size === gameType ? "true" : undefined}
-            class="flex flex-col gap-1 p-3 border-2 rounded-lg {size === gameType
-              ? 'border-red-fascist bg-red-fascist/20'
-              : 'border-white/20'}"
-          >
-            <strong>{players}</strong>
-            {#if size === gameType}
-              <span class="text-sm">This game</span>
-            {/if}
-            <ul>
-              {#each steps as { policies, power }}
-                <li>{policies}: {power}</li>
-              {/each}
-            </ul>
-          </li>
+      <p>
+        Powers depend on the number of players at the start of the game, and on how many fascist
+        policies are enacted. The President must use the power before the next round.
+      </p>
+      <table class="power-table w-full md:table-fixed text-center">
+        <tr>
+          <th class="md:w-32 text-left" scope="col">Fascist policy</th>
+          {#each sizes as { gameType: size, players }}
+            <th
+              aria-current={size === gameType ? "true" : undefined}
+              class:of-game={size === gameType}
+              scope="col"
+            >
+              {players}
+              {#if size === gameType}
+                <small class="block">This game</small>
+              {/if}
+            </th>
+          {/each}
+        </tr>
+        {#each powers as { policy, bySize }}
+          <tr>
+            <th class="text-left" scope="row">{policy}</th>
+            {#each bySize as power, index}
+              <td class:of-game={sizes[index].gameType === gameType}>{power}</td>
+            {/each}
+          </tr>
         {/each}
+      </table>
+      <ul class="flex flex-col gap-2 pl-5 list-disc">
+        <li>
+          <strong>Policy peek:</strong> the President sees the next 3 policies of the pile.
+        </li>
+        <li>
+          <strong>Investigation:</strong> the President sees which team a player is on, but not whether
+          they are Hitler. Each player can only be investigated once.
+        </li>
+        <li>
+          <strong>Special election:</strong> the President chooses who is President in the next round.
+          After that, the usual order continues.
+        </li>
+        <li>
+          <strong>Execution:</strong> the President executes a player, who can't vote or be elected any
+          more. If it was Hitler, the liberals win. Otherwise, the player's role stays secret.
+        </li>
       </ul>
-      <p>
-        <strong>Policy peek:</strong> the President sees the next 3 policies of the pile.
-      </p>
-      <p>
-        <strong>Investigation:</strong> the President sees which team a player is on, but not whether
-        they are Hitler. A player can only be investigated once.
-      </p>
-      <p>
-        <strong>Special election:</strong> the President chooses who is President next. The turns then
-        go on in the usual order.
-      </p>
-      <p>
-        <strong>Execution:</strong> the President executes a player, who can't vote or be elected any
-        more. If it was Hitler, the liberals win. Otherwise, the player's role stays secret.
-      </p>
     </section>
 
     <section class="flex flex-col gap-2">
       <h3>Veto</h3>
       <p>
-        Once 5 fascist policies are enacted, the Chancellor can ask to discard both policies. If the
-        President agrees, nothing is enacted and the election tracker moves one step. If not, the
-        Chancellor must enact one of them.
+        Once 5 fascist policies are enacted, the Chancellor can ask to discard both policies instead
+        of enacting one. If the President agrees, nothing is enacted, and the election tracker moves
+        one step. If the President refuses, the Chancellor must enact one of the two.
       </p>
     </section>
 
@@ -230,5 +230,22 @@
   }
   strong {
     @apply text-white;
+  }
+  /* On the narrowest phones, "Investigation" twice in a row only fits in small letters */
+  .power-table {
+    font-size: min(14px, 3.6vw);
+    line-height: 1.4;
+  }
+  .power-table :is(th, td) {
+    @apply px-0.5 md:px-1 py-1.5;
+  }
+  @media (min-width: 768px) {
+    .power-table {
+      font-size: 16px;
+    }
+  }
+  /* The powers of the game being played */
+  .of-game {
+    @apply bg-red-fascist/30 text-white;
   }
 </style>

@@ -908,10 +908,10 @@ const CATALOGUE = [
   {
     id: "rules-table",
     group: "Panels and labels",
-    name: "Rules table and powers box",
-    format: "CSS with SVG edges",
-    files: ["art/frames/red.svg"],
-    variants: ["team sizes table", "powers box", "powers box of this game, highlighted"],
+    name: "Rules tables",
+    format: "CSS",
+    files: [],
+    variants: ["team sizes table", "powers table", "powers table, this game's column highlighted"],
     screens: ["How to play"],
   },
   {

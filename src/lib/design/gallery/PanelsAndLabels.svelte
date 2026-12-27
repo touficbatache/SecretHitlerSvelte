@@ -70,16 +70,13 @@
     { name: "Liberals", counts: [3, 4, 4, 5, 5, 6] },
     { name: "Fascists", counts: [1, 1, 2, 2, 3, 3] },
   ]
-  const POWERS: { players: string; steps: string[] }[] = [
-    { players: "5 or 6 players", steps: ["3rd: Policy peek", "4th and 5th: Execution"] },
-    {
-      players: "7 or 8 players",
-      steps: ["2nd: Investigation", "3rd: Special election", "4th and 5th: Execution"],
-    },
-    {
-      players: "9 or 10 players",
-      steps: ["1st and 2nd: Investigation", "3rd: Special election", "4th and 5th: Execution"],
-    },
+  const SIZES: string[] = ["5 or 6 players", "7 or 8 players", "9 or 10 players"]
+  const POWERS: { policy: string; bySize: string[] }[] = [
+    { policy: "1st", bySize: ["–", "–", "Investigation"] },
+    { policy: "2nd", bySize: ["–", "Investigation", "Investigation"] },
+    { policy: "3rd", bySize: ["Policy peek", "Special election", "Special election"] },
+    { policy: "4th", bySize: ["Execution", "Execution", "Execution"] },
+    { policy: "5th", bySize: ["Execution", "Execution", "Execution"] },
   ]
 </script>
 
@@ -141,21 +138,18 @@
             tabindex="0"
           >
             <p>
-              Everyone gets a secret role. The liberals are the majority, but don't know who is who.
-              The fascists know each other, and try to put Hitler in power without being found out.
+              At the start of the game, each player gets a secret role: liberal, fascist, or Hitler.
             </p>
             <h3>How to win</h3>
-            <p>Liberals win when 5 liberal policies are enacted, or when Hitler is executed.</p>
-            <p>
-              Fascists win when 6 fascist policies are enacted, or when Hitler is elected Chancellor
-              once 3 fascist policies are enacted.
-            </p>
+            <p>Liberals win when their board is filled, meaning 5 liberal policies are enacted.</p>
+            <p>Fascists win when their board is filled, meaning 6 fascist policies are enacted.</p>
             <h3>Election tracker</h3>
             <p>
-              Each government that is voted down moves the tracker one step. At 3, the policy at the
-              top of the pile is enacted. If it has a power, nobody gets it, and the term limits are
-              lifted for the next election. The tracker goes back to 0 whenever a policy is enacted.
+              Each time a government is voted down, the tracker moves one step. At 3, the policy at
+              the top of the pile is enacted by itself. If that policy comes with a power, nobody
+              gets it. The term limits are also lifted for the next election.
             </p>
+            <p>The tracker goes back to 0 whenever a policy is enacted.</p>
           </div>
         </Window>
       </div>
@@ -524,16 +518,28 @@
         </table>
       </div>
     </Variant>
-    {#each POWERS as { players, steps }, index}
-      <Variant name={index === 1 ? "powers box of this game, highlighted" : "powers box"}>
-        <div class="powers w250" class:panel={index === 1} class:red={index === 1}>
-          <h4>
-            {players}
-            {#if index === 1}<span class="tag gold">This game</span>{/if}
-          </h4>
-          <ul>
-            {#each steps as step}<li>{step}</li>{/each}
-          </ul>
+    {#each [-1, 1] as ofGame}
+      <Variant name={ofGame < 0 ? "powers table" : "powers table, this game's column highlighted"}>
+        <div class="w330">
+          <table class="numbers words">
+            <tr>
+              <th scope="col">Fascist policy</th>
+              {#each SIZES as players, index}
+                <th class:of-game={index === ofGame} scope="col">
+                  {players}
+                  {#if index === ofGame}<br /><small>This game</small>{/if}
+                </th>
+              {/each}
+            </tr>
+            {#each POWERS as { policy, bySize }}
+              <tr>
+                <th scope="row">{policy}</th>
+                {#each bySize as power, index}
+                  <td class:of-game={index === ofGame}>{power}</td>
+                {/each}
+              </tr>
+            {/each}
+          </table>
         </div>
       </Variant>
     {/each}
@@ -584,11 +590,6 @@
   .w330 .hint {
     margin: 9px 0 14px;
     font-size: 14px;
-  }
-
-  .w250 {
-    width: 250px;
-    max-width: 100%;
   }
 
   .phone-screen {

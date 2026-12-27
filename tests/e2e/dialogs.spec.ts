@@ -114,7 +114,7 @@ const MS: number = 200
 const windowWith: (page: Page, text: string) => Locator = (page, text) =>
   page.locator(".z-max").filter({ hasText: text })
 
-const RULES: string = "Everyone gets a secret role."
+const RULES: string = "each player gets a secret role"
 
 async function openRules(page: Page): Promise<void> {
   // On a computer, the new look has it in the bar at the top
