@@ -20,18 +20,14 @@
     <MenuRow class="plain" icon="account" on:click={() => dispatch("choose", "signIn")}>
       Sign in
     </MenuRow>
+  {:else}
+    <MenuRow class="plain" icon="list" on:click={() => dispatch("choose", "history")}>
+      Game history
+    </MenuRow>
   {/if}
   <MenuRow class="plain" icon="help" on:click={() => dispatch("choose", "rules")}>
     How to play
   </MenuRow>
-  {#if isSignedIn}
-    <MenuRow class="plain" icon="list" on:click={() => dispatch("choose", "history")}>
-      Game history
-    </MenuRow>
-    <MenuRow class="plain" icon="account" on:click={() => dispatch("choose", "account")}>
-      My account
-    </MenuRow>
-  {/if}
   <hr class="dots" />
   {#if isSignedIn}
     <MenuRow
@@ -51,6 +47,9 @@
   <!-- End of the beta switch -->
   {#if isSignedIn}
     <hr class="dots" />
+    <MenuRow class="plain" icon="account" on:click={() => dispatch("choose", "account")}>
+      My account
+    </MenuRow>
     <MenuRow class="plain" icon="leave" on:click={() => dispatch("choose", "signOut")}>
       Sign out
     </MenuRow>
