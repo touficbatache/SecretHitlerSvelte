@@ -39,7 +39,8 @@ where something overlaps or scrolls.
 Every window over a page, in both looks, is made with
 [`Overlay.svelte`](../src/lib/components/Overlay.svelte): mostly through `Over` (new look), `MoveWindow` (new
 look, during a game) or `FloatingWindow` (today's look). It gives them all the movement of the home page's menu:
-200 ms to open, and the same to close. A unit test fails when a window is made without it.
+200 ms to open, and the same to close. A unit test fails when a window is made without it. The home
+page's own menus are made with it too: "Menu" on a phone, "My account" on a computer.
 
 - What closes is a copy of the window, which takes its place and only plays the movement (`playClosing` in
   [`overlay_transitions.ts`](../src/lib/overlay_transitions.ts)). The window itself goes at once, so what it

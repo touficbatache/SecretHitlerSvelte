@@ -8,6 +8,7 @@
   import "$lib/design/desktop.css"
   import { createEventDispatcher, type EventDispatcher, onMount } from "svelte"
 
+  import Overlay from "$lib/components/Overlay.svelte"
   import roleBack from "$lib/design/art/desktop/table-role-back.webp"
   import logo from "$lib/design/art/logo.svg"
   import type { HomeChoice } from "$lib/design/home_menu"
@@ -142,16 +143,19 @@
         <Icon name="account" />My account<i aria-hidden="true" class="caret" />
       </button>
       {#if isAccountOpen}
-        <div aria-label="My account" class="panel drop" role="group">
-          <MenuRow class="plain" icon="list" on:click={() => choose("history")}>
-            Game history
-          </MenuRow>
-          <MenuRow class="plain" icon="account" on:click={() => choose("account")}>
-            Account settings
-          </MenuRow>
-          <hr class="dots" />
-          <MenuRow class="plain" icon="leave" on:click={() => choose("signOut")}>Sign out</MenuRow>
-        </div>
+        <Overlay classes="contents" windowClasses="dropped">
+          <div aria-label="My account" class="panel drop" role="group">
+            <MenuRow class="plain" icon="list" on:click={() => choose("history")}>
+              Game history
+            </MenuRow>
+            <MenuRow class="plain" icon="account" on:click={() => choose("account")}>
+              Account settings
+            </MenuRow>
+            <hr class="dots" />
+            <MenuRow class="plain" icon="leave" on:click={() => choose("signOut")}>Sign out</MenuRow
+            >
+          </div>
+        </Overlay>
       {/if}
     {:else}
       <button class="entry last" on:click={() => choose("signIn")} type="button">
@@ -502,14 +506,18 @@
     margin-top: calc(5 * var(--u));
     transform: rotate(225deg);
   }
-  nav > .panel.drop {
+  nav :global(.dropped) {
     position: absolute;
     right: calc(var(--left) - 18 * var(--u));
     top: calc(74 * var(--u));
     width: max(230px, 286 * var(--u));
+    /* it grows out of its button */
+    transform-origin: top right;
+  }
+  .panel.drop {
     padding: calc(20 * var(--u)) calc(22 * var(--u)) calc(24 * var(--u));
   }
-  nav > .drop > :global(.row.plain) {
+  .drop > :global(.row.plain) {
     min-height: calc(48 * var(--u));
     font-size: max(14px, 18 * var(--u));
   }

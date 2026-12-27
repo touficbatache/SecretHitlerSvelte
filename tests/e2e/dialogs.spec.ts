@@ -8,6 +8,7 @@ import {
   db,
   enterGame,
   gameInProgress,
+  hasMenuBar,
   isNewLook,
   openAccount,
   openMenu,
@@ -116,7 +117,8 @@ const windowWith: (page: Page, text: string) => Locator = (page, text) =>
 const RULES: string = "Everyone gets a secret role."
 
 async function openRules(page: Page): Promise<void> {
-  await openMenu(page)
+  // On a computer, the new look has it in the bar at the top
+  if (!hasMenuBar(page)) await openMenu(page)
   await playfulButton(page, "How to play").click()
   await windowWith(page, RULES).waitFor()
 }
@@ -159,6 +161,33 @@ test("a window opens and closes with the same movement", async () => {
       lastText: expect.stringContaining(RULES),
     },
   ])
+})
+
+test("the home page's menu moves like the windows, on a computer and on a phone", async () => {
+  test.skip(!isNewLook, "today's menu has the movement that the windows copy")
+  const computer: { width: number; height: number } | null = alice.viewportSize()
+  if (computer === null) throw new Error("no viewport")
+  await alice.goto("/")
+  for (const size of [computer, { width: 390, height: 797 }]) {
+    await alice.setViewportSize(size)
+    const name: string = hasMenuBar(alice) ? "My account" : "Menu"
+    const button: Locator = alice.getByRole("button", { name, exact: true })
+    const { opened, closed } = await record(alice, async () => {
+      await button.click()
+      await expect(alice.getByRole("group", { name })).toBeVisible()
+      await alice.keyboard.press("Escape")
+      await expect(windowWith(alice, "Game history")).toHaveCount(0)
+    })
+    const menu: Record<string, unknown> = {
+      ms: MS,
+      isWaiting: true,
+      text: expect.stringContaining("Game history"),
+    }
+    expect(opened).toEqual([menu])
+    expect(closed).toEqual([{ ...menu, lastText: menu.text }])
+    await expect(button).toBeFocused()
+  }
+  await alice.setViewportSize(computer)
 })
 
 test("a window that goes with its phase closes too, with what it showed", async () => {
