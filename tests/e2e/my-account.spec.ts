@@ -43,7 +43,7 @@ import {
 } from "./helpers"
 
 /*
- * The page where players see their email and phone number, add Google, and change their email or
+ * Where players see their email and phone number, add Google, and change their email or
  * password. The app loads a script from apis.google.com for the Google window, also with the
  * emulator.
  */
@@ -54,6 +54,12 @@ const PATH: string = "/account"
 const nickname: (page: Page) => Locator = (page) => page.locator("#nickname")
 const link: (page: Page, name: string) => Locator = (page, name) =>
   page.getByRole("button", { name, exact: true })
+/** Back to the home page. In the new look, My account is a window over it. */
+async function leaveAccount(page: Page): Promise<void> {
+  await playfulButton(page, isNewLook ? "Close" : "Back").click()
+  // Until then, nothing can be typed in the page behind
+  await expect(screen(page, TITLE)).toHaveCount(0)
+}
 const googleOf: (user: TestUser) => string = (user) => `${user.uid}@gmail.com`
 
 /** Signs in with an email, which the page doesn't ask about. */
@@ -131,7 +137,7 @@ test("the menu opens the page, and adding Google keeps the account as it is", as
     phoneNumber: user.phoneNumber,
   })
 
-  await playfulButton(page, "Back").click()
+  await leaveAccount(page)
   await expect(nickname(page)).toHaveValue("gina")
   await openMenu(page)
   await expect(streamerMode(page, "on")).toBeVisible()
@@ -142,7 +148,7 @@ test("the name of the added Google account is refused as a nickname", async ({ b
   const { page, user } = await start(browser, "hugo")
   await useNewGoogleAccount(await openGoogle(page, "Add Google"), googleOf(user), "hugoreal")
   await page.getByText("Google added.").waitFor()
-  await playfulButton(page, "Back").click()
+  await leaveAccount(page)
   await nickname(page).fill("hugoreal")
   await saveNickname(page).click()
   await expect(page.getByRole("alert")).toHaveText(
@@ -324,7 +330,7 @@ for (const keep of ["phone", "other"]) {
       await expect(playfulButton(page, "Reset password")).toHaveCount(0)
       expect(await accountOf(user.uid)).toBeUndefined()
       expect(await page.evaluate(() => localStorage.getItem("gameCode"))).toBeNull()
-      await playfulButton(page, "Back").click()
+      await leaveAccount(page)
       await expect(nickname(page)).toHaveValue("ottokar")
     }
     await page.context().close()
@@ -635,7 +641,7 @@ test("the home menu has every line of the account, and no nickname", async ({ br
   const { page } = await start(browser, "zoe")
   // On a computer, the new look has no menu to open
   if (isNewLook) await page.setViewportSize({ width: 390, height: 797 })
-  await playfulButton(page, "Back").click()
+  await leaveAccount(page)
   await openMenu(page)
   const menu: Locator = playfulButton(page, "Sign out").locator("..")
   // A playful button has its text twice, and a divider none
@@ -670,7 +676,7 @@ test("on small phones, the page and the home menu show their last button", async
   // On a computer, the new look has no menu to open
   if (isNewLook) await page.setViewportSize({ width: 390, height: 797 })
   await expectFitsSmallPhones(page)
-  await playfulButton(page, "Back").click()
+  await leaveAccount(page)
   await openMenu(page)
   for (const [width, height] of [
     [320, 454],

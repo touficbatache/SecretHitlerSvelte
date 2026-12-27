@@ -29,8 +29,5 @@ function hasWindow(code: string): boolean {
 
 test("Svelte never keeps a window, or the page around it, until it has closed", () => {
   const code: string = components.find(({ path }) => path === OVERLAY)?.code ?? ""
-  expect(code.match(/\b(in|out|transition):\w+(\|\w+)?/g)).toEqual([
-    "in:dim|global",
-    "in:pop|global",
-  ])
+  expect(code.match(/\b(in|out|transition):\w+/g)).toBeNull()
 })

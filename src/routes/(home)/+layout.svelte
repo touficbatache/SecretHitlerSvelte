@@ -5,27 +5,30 @@
   import { usesNewLook } from "$lib/new_look"
 
   /**
-   * The home page, at / and in the new look behind the sign-in window too, at /login. It is the same
-   * one: it doesn't start again when that window opens or closes. Today's look has a login page.
+   * The home page, at / and in the new look behind the sign-in window (/login) and My account too. It
+   * is the same one: it doesn't start again when they open or close. In today's look, they are pages.
    */
   const isNewLook: boolean = usesNewLook()
 
-  $: isSigningIn = $page.route.id === "/(home)/login"
+  const isWindow: (routeId: string | null | undefined) => boolean = (routeId) =>
+    routeId === "/(home)/login" || routeId === "/(home)/account"
 
-  // Once the sign-in window is closed, the keyboard goes back to the button that opened it. Going to
+  $: isBehind = isWindow($page.route.id)
+
+  // Once the window is closed, the keyboard goes back to the button that opened it. Going to
   // another address takes the focus off it, so it's remembered here.
   let opener: Element | null = null
   beforeNavigate(({ from }) => {
     if (from?.route.id === "/(home)") opener = document.activeElement
   })
   afterNavigate(({ from, to }) => {
-    if (from?.route.id !== "/(home)/login" || to?.route.id !== "/(home)") return
+    if (!isWindow(from?.route.id) || to?.route.id !== "/(home)") return
     if (opener instanceof HTMLElement && opener.isConnected) opener.focus()
   })
 </script>
 
-{#if isNewLook || !isSigningIn}
-  <div aria-hidden={isSigningIn ? "true" : undefined} class="contents" inert={isSigningIn}>
+{#if isNewLook || !isBehind}
+  <div aria-hidden={isBehind ? "true" : undefined} class="contents" inert={isBehind}>
     <HomePage />
   </div>
 {/if}

@@ -182,6 +182,8 @@
     height: 100%;
     overflow: hidden;
     background: var(--page) url($lib/design/art/frames/quilt.svg) center top/135px 135px;
+    /* a layer of its own: Safari doesn't draw it all again when a window opens or closes over it */
+    will-change: opacity;
   }
 
   /* ---------- logo and banners ---------- */

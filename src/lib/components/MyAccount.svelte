@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { goto } from "$app/navigation"
+  import { createEventDispatcher, type EventDispatcher } from "svelte"
+
   import type { GameInfo } from "$lib/api_client"
   import { authErrorCode, signInErrorText } from "$lib/auth_errors"
   import { DARK_BUTTON } from "$lib/buttons"
@@ -29,6 +30,10 @@
 
   /** The player, with a verified email. Another player needs another MyAccount. */
   export let user: User
+  /** Whether the first step has a button to go back: a window has its own to close it. */
+  export let hasBack: boolean = false
+
+  const dispatch: EventDispatcher<{ back: null }> = createEventDispatcher<{ back: null }>()
 
   const timers: Timers = createTimers()
 
@@ -311,7 +316,7 @@
     />
   {/key}
 {:else}
-  <AccountScreen {error} hasBack on:back={() => goto("/")} title="My account">
+  <AccountScreen {error} {hasBack} on:back={() => dispatch("back")} title="My account">
     <div class="flex flex-col gap-3 text-center [overflow-wrap:anywhere]">
       <p>Email: <b>{user.email}</b></p>
       {#if hasPhone}

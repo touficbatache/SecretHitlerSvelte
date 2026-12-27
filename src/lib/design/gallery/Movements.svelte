@@ -1,6 +1,8 @@
 <script lang="ts">
   /** Each movement with a button to see it again. */
   import { onDestroy, tick } from "svelte"
+  import { backInOut } from "svelte/easing"
+  import { scale } from "svelte/transition"
 
   import Board from "$lib/design/Board.svelte"
   import type { CardKind } from "$lib/design/Card.svelte"
@@ -12,7 +14,6 @@
   import Tracker from "$lib/design/Tracker.svelte"
   import TurningCard from "$lib/design/TurningCard.svelte"
   import Window from "$lib/design/Window.svelte"
-  import { pop } from "$lib/overlay_transitions"
 
   const HAND: CardKind[] = ["policy-fascist", "policy-liberal", "policy-fascist"]
   const INTRO_LINES: string[] = [
@@ -81,7 +82,7 @@
 <Variant name="window pops in">
   <div class="scene">
     {#if isWindowOpen}
-      <div transition:pop>
+      <div transition:scale={{ duration: 200, easing: backInOut, start: 0.9 }}>
         <Window canClose={false} title="Menu"><p class="hello">Hello</p></Window>
       </div>
     {/if}

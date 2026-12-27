@@ -399,8 +399,10 @@ test("the sign-in page shows every way in, and a new account only asks for an em
   // An iPhone in Safari shows all of it without scrolling
   await expect(screen(page, "Sign in")).toBeInViewport({ ratio: 1 })
   await expect(phoneLink(page)).toBeInViewport({ ratio: 1 })
-  // As high as a finger needs
-  expect((await phoneLink(page).boundingBox())?.height).toBeGreaterThanOrEqual(44)
+  // As high as a finger needs, once the window has finished growing
+  await expect
+    .poll(async () => (await phoneLink(page).boundingBox())?.height)
+    .toBeGreaterThanOrEqual(44)
   await phoneLink(page).click()
   await expect(playfulButton(page, "Send OTP")).toBeVisible()
   await playfulButton(page, "Back").click()

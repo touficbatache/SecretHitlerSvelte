@@ -1,4 +1,5 @@
 import { getContext, setContext } from "svelte"
+import { type Writable, writable } from "svelte/store"
 
 import { usesNewLook } from "$lib/new_look"
 
@@ -20,14 +21,22 @@ export function isInNewAccountScreen(): boolean {
   return getContext<boolean | undefined>(ACCOUNT_LOOK) === true
 }
 
-const ACCOUNT_WINDOW: string = "closeAccountWindow"
+const ACCOUNT_WINDOW: string = "accountWindow"
 
-/** The AccountScreens inside this component are the steps of one window, which `close` closes. */
-export function startAccountWindow(close: () => void): void {
-  setContext(ACCOUNT_WINDOW, close)
+export interface AccountWindow {
+  close: () => void
+  /** Not while the step it shows is doing something that has to be seen to its end. */
+  canClose: Writable<boolean>
 }
 
-/** What closes the window that this AccountScreen is a step of, or undefined for a whole page. */
-export function closeAccountWindow(): (() => void) | undefined {
-  return getContext<(() => void) | undefined>(ACCOUNT_WINDOW)
+/** The AccountScreens inside this component are the steps of one window, which `close` closes. */
+export function startAccountWindow(close: () => void): AccountWindow {
+  const accountWindow: AccountWindow = { close, canClose: writable(true) }
+  setContext(ACCOUNT_WINDOW, accountWindow)
+  return accountWindow
+}
+
+/** The window that this AccountScreen is a step of, or undefined for a whole page. */
+export function accountWindow(): AccountWindow | undefined {
+  return getContext<AccountWindow | undefined>(ACCOUNT_WINDOW)
 }

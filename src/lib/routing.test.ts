@@ -75,7 +75,7 @@ test.describe("needsVerifiedEmail", () => {
       "/joinGame",
       "/join/[code]",
       "/playAgain",
-      "/account",
+      "/(home)/account",
     ]) {
       expect(needsVerifiedEmail(routeId)).toBe(true)
     }

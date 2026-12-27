@@ -115,6 +115,8 @@ test("the sign-in can be left for the home page, and Sign in comes back to it", 
 
   await playfulButton(page, "Sign in").click()
   await expect(screen(page, "Sign in")).toBeFocused()
+  // The window before it has closed
+  await expect(page.getByLabel("Email", { exact: true })).toHaveCount(1)
   await typePassword(page, ALICE)
   await expect(page.locator("#nickname")).toHaveValue("alice")
   expect(pathOf(page)).toBe("/")
