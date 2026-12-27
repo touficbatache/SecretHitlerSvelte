@@ -1,6 +1,5 @@
 <script lang="ts">
   /** A secret role. The picture has no words: they are real text, laid over it. */
-  import cross from "$lib/design/art/cross.svg"
   import { type Character, CHARACTERS, roleName, teamOf } from "$lib/design/characters"
 
   export let character: Character
@@ -12,6 +11,7 @@
 <div
   aria-label="Secret role: {roleName(character)}{isExecuted ? ', executed' : ''}"
   class="card"
+  class:executed={isExecuted}
   class:fascist-role={teamOf(character) === "fascist"}
   role="img"
   style="--w: {width}"
@@ -19,6 +19,6 @@
   <img alt="" src={CHARACTERS[character].role} />
   <small>Your secret role</small>
   <b>{roleName(character)}</b>
-  {#if isExecuted}<img alt="" class="cross" src={cross} />{/if}
+  {#if isExecuted}<span class="tag dead">EXECUTED</span>{/if}
   <slot />
 </div>

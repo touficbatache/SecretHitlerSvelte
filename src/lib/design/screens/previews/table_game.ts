@@ -30,7 +30,8 @@ const PICTURES: readonly string[] = [
 
 /**
  * A made-up game for the previews, set from the address: ?players=7&team=fascist&phase=vote. With
- * &offline=phishman,seif these players are away: the game says so after 5 seconds.
+ * &offline=phishman,seif these players are away: the game says so after 5 seconds. With &dead, this player
+ * was executed.
  */
 export function previewGame(subStatus: GameSubStatus, query: URLSearchParams): GameData {
   const count: number = Number(query.get("players") ?? 6)
@@ -66,7 +67,7 @@ export function previewGame(subStatus: GameSubStatus, query: URLSearchParams): G
       membership: pictures[index].startsWith("liberal") ? "liberal" : "fascist",
       self: index === 0,
       isConnected: !offline.includes(name),
-      isExecuted: (count > 6 || isOver) && index === 4,
+      isExecuted: ((count > 6 || isOver) && index === 4) || (index === 0 && query.has("dead")),
       isInvestigated: count > 6 && index === 2,
       isPresident: index === president,
       isPreviousPresident: index === 3,

@@ -520,32 +520,30 @@
 .new-look .name.gold {
   color: var(--amber);
 }
-/* executed: the hand-drawn cross, over a seal or your own card */
-.new-look .coin.executed::before,
-.new-look .coin.executed > img:not(.cross) {
-  filter: grayscale(1) brightness(0.7);
+/* executed: a dark seal, or your own card in the dark, under the red label of picking.css */
+.new-look .coin.executed::before {
+  filter: grayscale(1) brightness(0.36);
+}
+.new-look .coin.executed > img,
+.new-look .card.executed > :not(.tag) {
+  filter: brightness(0.42) saturate(0.5);
 }
 .new-look .coin.executed ~ .name:not(.me) {
   color: var(--mute);
 }
-.new-look .coin > img.cross {
-  left: 8%;
-  top: -4%;
-  width: 84%;
-  height: 108%;
-  border-radius: 0;
-  object-fit: contain;
-  filter: drop-shadow(0 1.5px 1px rgba(0, 0, 0, 0.55));
+/* as large as the seal asks: 140 x 44 under a seal of 176 */
+.new-look .seat > .tag.dead {
+  height: max(19px, var(--s) * 0.25);
+  min-width: max(62px, var(--s) * 0.795);
+  margin-top: min(-15px, var(--s) * -0.15);
+  font-size: max(9.4px, var(--s) * 0.128);
 }
-.new-look .card > img.cross {
+.new-look .card > .tag.dead {
+  position: absolute;
   z-index: 1;
-  left: 4%;
-  top: 14%;
-  width: 92%;
-  height: 80%;
-  border-radius: 0;
-  object-fit: contain;
-  filter: drop-shadow(0 1.5px 1px rgba(0, 0, 0, 0.55));
+  left: 50%;
+  bottom: -6px;
+  transform: translateX(-50%);
 }
 
 @media (prefers-reduced-motion: reduce) {

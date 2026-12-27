@@ -1088,11 +1088,11 @@ const CATALOGUE = [
     screens: ["Game table", "Waiting room"],
   },
   {
-    id: "executed-cross",
+    id: "executed-label",
     group: "Players",
-    name: "Hand-drawn cross",
-    format: "SVG",
-    files: ["art/cross.svg"],
+    name: "EXECUTED label",
+    format: "CSS",
+    files: [],
     variants: ["over a seal", "over your own role card"],
     screens: [
       "Game table: executed players",
