@@ -7,7 +7,13 @@
 </script>
 
 <div aria-label="{name} pile: {count} {count === 1 ? 'card' : 'cards'}" role="img">
-  <div class="card policy-back pile" class:empty={count === 0} style="--w: {width}; --n: {count}" />
+  <!-- moves.ts deals from it, and discards to it -->
+  <div
+    class="card policy-back pile"
+    class:empty={count === 0}
+    data-pile={name}
+    style="--w: {width}; --n: {count}"
+  />
   <span class="ts">{name} {count}</span>
 </div>
 

@@ -60,3 +60,29 @@ export async function discard(card: HTMLElement, pile: HTMLElement): Promise<voi
     { duration: CARD_MS, easing: EASING, fill: "forwards" },
   ).finished
 }
+
+/**
+ * The same for a card that may leave the page meanwhile, because the game moves on: a copy of it
+ * flies over the table.
+ */
+export function flyToPile(card: HTMLElement, pile: HTMLElement): void {
+  const table: HTMLElement | null = card.closest("main")
+  if (isStill() || table === null) return
+  const from: DOMRect = card.getBoundingClientRect()
+  const around: DOMRect = table.getBoundingClientRect()
+  const copy: HTMLElement = card.cloneNode(true) as HTMLElement
+  copy.setAttribute("aria-hidden", "true")
+  Object.assign(copy.style, {
+    position: "absolute",
+    left: `${from.left - around.left}px`,
+    top: `${from.top - around.top}px`,
+    zIndex: "50",
+    pointerEvents: "none",
+  })
+  // The width of the card is a length of the bar, which the copy is no longer in
+  copy.style.setProperty("--C", `${from.width}px`)
+  table.append(copy)
+  discard(copy, pile)
+    .catch(() => undefined)
+    .finally(() => copy.remove())
+}

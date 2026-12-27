@@ -171,16 +171,21 @@
       $gameData?.subStatus === "presidentialPower_callSpecialElection") &&
       $gameData.presidentialPower === undefined)
 
-  /** The moves that have a window in the new look. */
-  const WINDOW_PHASES: (GameSubStatus | undefined)[] = [
+  /** The policies in somebody's hand are in that bar too. */
+  const CARD_PHASES: (GameSubStatus | undefined)[] = [
     "legislativeSession_presidentDiscardingPolicy",
     "legislativeSession_chancellorDiscardingPolicy",
     "legislativeSession_chancellorSeekingVeto",
+  ]
+  $: hasBar = isPicking || CARD_PHASES.includes($gameData?.subStatus)
+
+  /** The moves that have a window in the new look. */
+  const WINDOW_PHASES: (GameSubStatus | undefined)[] = [
     "presidentialPower_policyPeek",
     "presidentialPower_investigateLoyalty",
   ]
   // The table's title makes room for that bar, and those windows lie over it
-  $: isTitleHidden = isPicking || (!isMinimized && WINDOW_PHASES.includes($gameData?.subStatus))
+  $: isTitleHidden = hasBar || (!isMinimized && WINDOW_PHASES.includes($gameData?.subStatus))
 
   $: nextPresident = $gameData?.players.all.find(
     (player) => player.id === $gameData?.specialElectionPlayer,
@@ -217,10 +222,11 @@
         <svelte:component
           this={look.default}
           gameData={$gameData}
-          {isPicking}
+          {hasBar}
           {isSending}
           on:info={openInfo}
           on:leave={askToLeave}
+          on:result={() => (isMinimized = false)}
           on:vote={({ detail }) => play({ type: "vote", ja: detail })}
           {title}
         >
@@ -280,17 +286,17 @@
               on:leave={askToLeave}
               pickBar={look.PickBar}
             />
-          </svelte:fragment>
 
-          {#if !isMinimized}
             <PresidentPolicyChooseView
               currentSession={$gameData?.currentSession}
               on:click={({ detail }) => play({ type: "discard", policy: detail })}
               on:turn={forgetFailedMove}
-              on:minimize={minimize}
+              on:info={openInfo}
+              on:leave={askToLeave}
               open={$gameData?.subStatus === "legislativeSession_presidentDiscardingPolicy"}
               players={$gameData?.players}
               sending={isSending}
+              cardBar={look.CardBar}
             />
 
             <ChancellorPolicyChooseView
@@ -299,22 +305,28 @@
               on:click={({ detail }) => play({ type: "discard", policy: detail })}
               on:turn={forgetFailedMove}
               on:veto={() => play({ type: "proposeVeto" })}
-              on:minimize={minimize}
+              on:info={openInfo}
+              on:leave={askToLeave}
               open={$gameData?.subStatus === "legislativeSession_chancellorDiscardingPolicy"}
               players={$gameData?.players}
               sending={isSending}
+              cardBar={look.CardBar}
             />
 
             <PresidentReviewingVeto
               currentSession={$gameData?.currentSession}
               on:answer={({ detail: isAccepted }) =>
                 play({ type: "answerVeto", accept: isAccepted })}
-              on:minimize={minimize}
+              on:info={openInfo}
+              on:leave={askToLeave}
               open={$gameData?.subStatus === "legislativeSession_chancellorSeekingVeto"}
               players={$gameData?.players}
               sending={isSending}
+              cardBar={look.CardBar}
             />
+          </svelte:fragment>
 
+          {#if !isMinimized}
             <PresidentialPowerPolicyPeek
               pauseEndsAt={$gameData?.pendingTransition?.at}
               {enactedPolicyCount}
@@ -386,7 +398,7 @@
                 <svelte:component this={look.Message} icon="spinner">{text}</svelte:component>
               {/if}
             </WaitingForReconnect>
-            {#if isMinimized && minimizedText !== undefined}
+            {#if isMinimized && minimizedText !== undefined && !hasGameEnded}
               <div class="pointer-events-auto">
                 <svelte:component
                   this={look.Message}

@@ -694,3 +694,9 @@ export function gameInProgress(overrides: Record<string, unknown> = {}): Record<
     ...overrides,
   }
 }
+
+/** Who won, on the end screen. The new look also says "Fascists won the game" under the boards. */
+export const endScreen: (page: Page) => Locator = (page) =>
+  isNewLook
+    ? page.getByRole("heading", { name: /^(Liberals|Fascists) win$/ })
+    : page.getByText("won the game", { exact: true })

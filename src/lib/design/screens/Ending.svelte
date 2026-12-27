@@ -8,6 +8,7 @@
 
   import Overlay from "$lib/components/Overlay.svelte"
   import { type Character, CHARACTERS } from "$lib/design/characters"
+  import { teamName } from "$lib/design/move_words"
   import { fitWidth } from "$lib/fit_width"
   import type { Player, PlayerMembership } from "$lib/player"
 
@@ -50,7 +51,7 @@
         <i class="side" class:column={isLiberal} class:sword={!isLiberal} />
       </div>
       <h1 class="banner" class:blue={isLiberal} class:red={!isLiberal}>
-        <span>{isLiberal ? "Liberals" : "Fascists"}</span> <small>won the game</small>
+        <span>{teamName(team)} win</span>
       </h1>
       <p class="why ts">{reason}</p>
     </div>
@@ -95,12 +96,12 @@
            next game anyway -->
       <div class="acts">
         <button
-          class="btn dark see"
+          class="see ts"
           disabled={isJoining}
           on:click={() => dispatch("board")}
           type="button"
         >
-          <span class="e">See the board</span>
+          <span>See the board</span>
         </button>
         <button
           class="btn dark"
@@ -198,10 +199,6 @@
     font-size: calc(43 * var(--q));
     line-height: 1;
   }
-  .banner > small {
-    font-size: max(13px, 16 * var(--q));
-    line-height: 1.15;
-  }
   .why {
     flex: none;
     padding-top: calc(19 * var(--q));
@@ -293,60 +290,54 @@
     flex: none;
     display: flex;
     flex-wrap: wrap;
-    gap: calc(11 * var(--q)) 10px;
-    padding-top: calc(17 * var(--q));
+    gap: 0 10px;
+    padding-top: calc(6 * var(--q));
   }
   .acts > .btn {
     flex: 1 1 0;
     width: auto;
     min-width: 0;
-    min-height: max(52px, 62 * var(--q));
+    min-height: max(50px, 62 * var(--q));
     padding: 6px 12px;
-    font-size: max(23px, 27 * var(--q));
+    font-size: max(22px, 27 * var(--q));
     white-space: nowrap;
   }
   .acts > .dark {
-    flex: 0 0 36%;
-    font-size: max(21px, 24 * var(--q));
+    flex: 0 0 33%;
+    font-size: max(20px, 24 * var(--q));
   }
-  .acts > .see {
+  /* A link, as high as a finger needs */
+  .see {
     flex: 1 0 100%;
-    min-height: max(44px, 44 * var(--q));
-    font-size: max(19px, 22 * var(--q));
+    min-height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--amber);
+    font: inherit;
+    font-size: max(15px, 17 * var(--q));
+    cursor: pointer;
   }
-  /* A spectator has two buttons */
+  .see > span {
+    padding-bottom: 2px;
+    border-bottom: 2px solid currentColor;
+  }
+  .see:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+  .see:focus-visible {
+    outline: 3px solid var(--focus);
+  }
+  /* A spectator only has "Leave" */
   .acts > .dark:last-child {
     flex: 1 1 0;
   }
-  /* Short phones: one row */
-  @media (max-height: 700px) and (max-aspect-ratio: 11/10) {
-    .acts {
-      flex-wrap: nowrap;
-      gap: 7px;
-    }
-    .acts > .btn.btn {
-      flex: 1 1 auto;
-      min-height: 50px;
-      padding: 6px 4px;
-      font-size: min(20px, 4.7vw);
-    }
-  }
-  /* "Join the next game" is too long to share a row */
-  .long .acts {
-    flex-wrap: wrap;
-  }
-  .long .acts > .btn.see {
-    flex: 1 1 0;
-  }
-  .long .acts > .btn.dark:not(.see) {
-    flex: 0 0 36%;
-  }
-  .long .acts > .btn.again {
-    flex: 1 0 100%;
-  }
-  .long .acts > .btn.dark {
-    min-height: max(44px, 44 * var(--q));
-    font-size: max(19px, 22 * var(--q));
+  /* "Join the next game" shares its row too */
+  .long .acts > .again {
+    padding-inline: 6px;
+    font-size: min(max(18px, 23 * var(--q)), 5.6vw);
   }
 
   /* A tablet held upright: the column of a phone, in the middle */
@@ -433,12 +424,9 @@
       --c: 50;
     }
     .acts {
-      flex-wrap: nowrap;
-      padding-top: calc(30 * var(--q));
+      padding-top: calc(14 * var(--q));
     }
-    .acts > .btn.btn,
-    .long .acts > .btn.btn {
-      flex: 1 1 auto;
+    .acts > .btn.btn {
       min-height: max(46px, 52 * var(--q));
       padding: 6px;
       font-size: max(17px, 19 * var(--q));

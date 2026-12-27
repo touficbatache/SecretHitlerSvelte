@@ -91,7 +91,7 @@ test("in a low window, the ballots leave the whole Vote button free", async () =
   expect((await actionCalls())[0].body.action).toEqual({ type: "vote", ja: true })
 })
 
-test("a policy window opens although the network was lost since the game opened", async () => {
+test("the cards to discard show although the network was lost since the game opened", async () => {
   const code: string = "700202"
   const pictures: Set<string | undefined> = new Set()
   alice.on("response", (response) => {
@@ -109,9 +109,9 @@ test("a policy window opens although the network was lost since the game opened"
   // The app's own files. The game itself comes from the database
   await alice.route(/:5180\//, (route) => route.abort())
   await db("PATCH", `ongoingGames/${code}`, discarding(ALICE.uid))
-  await expect(alice.getByText("Choose 1 policy to discard")).toBeVisible()
+  await expect(alice.getByText("You drew three policies")).toBeVisible()
   await alice.getByRole("button", { name: "Discard the top card, a liberal policy" }).click()
-  await playfulButton(alice, "Yes").click()
+  await playfulButton(alice, "Discard").click()
   await until(async () => (await actionCalls()).length === 1, "the discard")
   await alice.unroute(/:5180\//)
 })
@@ -127,7 +127,7 @@ test("a game that can't be downloaded says so, and opens with another try", asyn
   await expect(ballotToPick(alice, "ja")).toBeVisible({ timeout: 20_000 })
 })
 
-test("who the game waits for shows over a window, on a phone and on a computer", async () => {
+test("who the game waits for shows over the boards, on a phone and on a computer", async () => {
   const code: string = "700204"
   for (const size of [PHONE, COMPUTER]) {
     await alice.setViewportSize(size)

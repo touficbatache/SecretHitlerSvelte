@@ -7,75 +7,60 @@
   import FloatingWindow from "$lib/components/FloatingWindow.svelte"
   import PlayerView from "$lib/components/PlayerView.svelte"
   import PolicyRow from "$lib/components/PolicyRow.svelte"
+  import { knownCharacter } from "$lib/design/candidates"
+  import type CardBar from "$lib/design/CardBar.svelte"
+  import { presidentWaitingWords, presidentWords } from "$lib/design/move_words"
   import type { GameDataPlayers, GameDataSession } from "$lib/game_data"
-  import { usesNewLook } from "$lib/new_look"
 
   export let currentSession: GameDataSession | undefined = undefined
   export let open: boolean
   export let players: GameDataPlayers | undefined = undefined
   /** This player's move is on its way to the server. */
   export let sending: boolean = false
+  /** The new look: the cards are in the bar under the boards, not in a window. */
+  export let cardBar: typeof CardBar | undefined = undefined
 
-  const isNewLook: boolean = usesNewLook()
+  const dispatch: EventDispatcher<{ click: string; turn: null }> = createEventDispatcher<{
+    click: string
+    turn: null
+  }>()
 
-  const dispatch: EventDispatcher<{ click: string }> = createEventDispatcher<{ click: string }>()
+  let discarded: number | undefined
+  $: if (!open) discarded = undefined
 
   $: isPresident = players?.self?.isPresident ?? false
   $: isChancellor = players?.self?.isChancellor ?? false
   $: visibleRolePlayerIds = players?.visibleRolePlayerIds() ?? []
+  $: hand = currentSession?.hand ?? []
+
+  /** `turn`: the player chose another card, so what they were doing no longer counts. */
+  function pick(index: number) {
+    discarded = index
+    dispatch("turn")
+  }
 </script>
 
-{#if isNewLook}
+{#if cardBar !== undefined}
   {#if open}
-    {#await import("$lib/design/screens/Table.svelte") then { PolicyMove }}
-      <DiscardPages
-        hand={isPresident ? currentSession?.hand : undefined}
-        let:choose
-        let:chosenIndex
-        let:confirm
-        let:goBack
-        on:discard={({ detail }) => dispatch("click", detail)}
-        on:turn
-        outcome="pass"
-        {sending}
-      >
-        <PolicyMove
-          canChoose={isPresident}
-          cards={isPresident ? currentSession?.hand ?? [] : ["", "", ""]}
-          chancellor={currentSession?.chancellor()}
-          {chosenIndex}
-          hasCaptions={isPresident}
-          heading={isPresident || isChancellor ? "Your Government" : "The Government"}
-          on:back={goBack}
-          on:choose={({ detail }) => choose(detail)}
-          on:confirm={confirm}
-          on:minimize
-          outcome="pass"
-          president={currentSession?.president()}
-          {sending}
-          team={players?.self?.membership}
-          text={isPresident
-            ? "The remaining 2 will go to your Chancellor"
-            : isChancellor
-            ? "The remaining 2 will go to you"
-            : "The remaining 2 will go to their Chancellor"}
-          title={isPresident
-            ? "Choose 1 policy to discard"
-            : "The President is discarding 1 policy"}
-          {visibleRolePlayerIds}
-        >
-          <svelte:fragment slot="note">
-            {#if isPresident}
-              Next, your Chancellor will choose which policy to enact
-            {:else if isChancellor}
-              Next, you will choose which policy to enact
-            {:else}
-              Next, the Chancellor will choose which policy to enact
-            {/if}
-          </svelte:fragment>
-        </PolicyMove>
-      </DiscardPages>
-    {/await}
+    <svelte:component
+      this={cardBar}
+      actor={isPresident ? undefined : currentSession?.president()}
+      actorCharacter={knownCharacter(currentSession?.president(), players)}
+      cards={isPresident ? hand : ["", "", ""]}
+      {discarded}
+      isSending={sending}
+      on:confirm={({ detail }) => dispatch("click", hand[detail])}
+      on:info
+      on:leave
+      on:pick={({ detail }) => pick(detail)}
+      says={isPresident
+        ? presidentWords()
+        : presidentWaitingWords(currentSession?.president()?.name ?? "", {
+            isPresident,
+            isChancellor,
+          })}
+      team={players?.self?.membership}
+    />
   {/if}
 {:else}
   <FloatingWindow

@@ -48,3 +48,6 @@ API's repository has the same one: change both together.
   from `tests/e2e/helpers.ts`, not by their exact name.
 - Playwright's `"**/login"` doesn't match `/login?next=…`. Compare `url.pathname` instead.
 - Chromium only pretends to be an iPhone. What depends on Safari has to be checked on a real one.
+- `npm run dev` talks to the live accounts, and nobody can sign in there from a new browser: App Check refuses it
+  ("App attestation failed" in the console). The console also shows this browser's debug token. Add it once in the
+  Firebase console, under App Check, "Manage debug tokens". `/design/all` needs no account.

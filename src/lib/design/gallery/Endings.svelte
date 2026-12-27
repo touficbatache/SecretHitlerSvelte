@@ -53,11 +53,11 @@
 
   <Tile id="team-banner" isWide>
     <Variant name={["Liberals win (blue)", "the reason, underneath"]}>
-      <div class="banner blue win w346">Liberals<small>won the game</small></div>
+      <div class="banner blue win w346">Liberals win</div>
       <p class="ts why">Hitler was executed</p>
     </Variant>
     <Variant name="Fascists win (red)">
-      <div class="banner red win w346">Fascists<small>won the game</small></div>
+      <div class="banner red win w346">Fascists win</div>
       <p class="ts why">Six fascist policies were enacted</p>
     </Variant>
     <Variant

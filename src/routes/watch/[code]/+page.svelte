@@ -74,6 +74,7 @@
           gameData={game}
           on:info={openInfo}
           on:leave={askToLeave}
+          on:result={() => (isEndingOpen = true)}
           title={status}
           watching
         >
@@ -98,18 +99,6 @@
               <svelte:component this={look.Message} policy={$enacted.policy}>
                 {$enacted.text}
               </svelte:component>
-            {/if}
-            {#if hasGameEnded && !isEndingOpen}
-              <div class="pointer-events-auto">
-                <svelte:component
-                  this={look.Message}
-                  button
-                  icon="reopen"
-                  on:click={() => (isEndingOpen = true)}
-                >
-                  The game is over
-                </svelte:component>
-              </div>
             {/if}
           </div>
 
