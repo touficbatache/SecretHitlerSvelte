@@ -368,7 +368,6 @@
             <GameEnding
               board={$gameData?.policies.board}
               {gameCode}
-              hasNextGame={$gameData?.nextGameCode !== undefined}
               on:minimize={minimize}
               open={hasGameEnded}
               players={$gameData?.players}
@@ -564,7 +563,6 @@
       <GameEnding
         board={$gameData?.policies.board}
         {gameCode}
-        hasNextGame={$gameData?.nextGameCode !== undefined}
         on:minimize={minimize}
         open={hasGameEnded}
         players={$gameData?.players}

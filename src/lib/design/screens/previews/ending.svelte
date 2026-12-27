@@ -1,5 +1,5 @@
 <script lang="ts">
-  /** ?team=fascist, &next, &watching, &failure, and &n=5 to 10 players. */
+  /** ?team=fascist, &watching, &failure, and &n=5 to 10 players. */
   import { page } from "$app/stores"
   import Ending from "$lib/design/screens/Ending.svelte"
   import { somebody } from "$lib/design/screens/previews/players"
@@ -29,7 +29,6 @@
 
 <Ending
   failure={query.has("failure") ? "this is only a preview" : undefined}
-  hasNextGame={query.has("next")}
   losers={isLiberal ? fascists : liberals}
   reason={isLiberal ? "Five liberal policies were enacted" : "Hitler was elected Chancellor"}
   team={isLiberal ? "liberal" : "fascist"}

@@ -17,8 +17,6 @@
   export let reason: string
   export let winners: readonly Player[]
   export let losers: readonly Player[]
-  /** Another player has already opened the next game. */
-  export let hasNextGame: boolean = false
   export let isJoining: boolean = false
   /** Why the next game couldn't be joined, if it couldn't. */
   export let failure: string | undefined = undefined
@@ -35,11 +33,10 @@
   }
 
   $: isLiberal = team === "liberal"
-  $: isLong = hasNextGame && !isJoining && !watching
 </script>
 
 <Overlay classes="new-look absolute inset-0" windowClasses="absolute inset-0">
-  <div class="rays end" class:blue={isLiberal} class:long={isLong} class:red={!isLiberal}>
+  <div class="rays end" class:blue={isLiberal} class:red={!isLiberal}>
     <div class="poster">
       <div class="hero">
         <i class="side" class:column={isLiberal} class:sword={!isLiberal} />
@@ -119,9 +116,7 @@
             on:click={() => dispatch("playAgain")}
             type="button"
           >
-            <span class="e">
-              {isJoining ? "Joining..." : hasNextGame ? "Join the next game" : "Play again"}
-            </span>
+            <span class="e">{isJoining ? "Joining..." : "Play again"}</span>
           </button>
         {/if}
       </div>
@@ -323,7 +318,6 @@
   }
   .acts > .dark {
     flex: 0 0 33.5%;
-    min-height: max(46px, 58 * var(--q));
     font-size: max(19px, 23 * var(--q));
   }
   /* A link, as high as a finger needs */
@@ -353,11 +347,6 @@
   /* A spectator only has "Leave" */
   .acts > .dark:last-child {
     flex: 1 1 0;
-  }
-  /* "Join the next game" shares its row too */
-  .long .acts > .again {
-    padding-inline: 6px;
-    font-size: min(max(18px, 23 * var(--q)), 5.6vw);
   }
 
   /* A tablet held upright: the column of a phone, in the middle */
