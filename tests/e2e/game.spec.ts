@@ -589,9 +589,14 @@ test("an ending without a new policy opens the end screen at once", async () => 
   await expect(alice.getByText("Hitler was elected Chancellor")).toBeVisible()
 })
 
-/** A button of the end screen, by its label, which PlayfulButton writes twice. */
+/**
+ * A button of the end screen, by its label, which PlayfulButton writes twice. The board behind it
+ * has its own "Leave", an icon with a title.
+ */
 const endButton: (page: Page, label: string) => Locator = (page, label) =>
-  page.getByRole("button", { name: new RegExp(`^${label}( ${label})?$`) })
+  page
+    .getByRole("button", { name: new RegExp(`^${label}( ${label})?$`) })
+    .and(page.locator("button:not([title])"))
 
 const finishedGame: () => Record<string, unknown> = () =>
   gameInProgress({
@@ -652,6 +657,27 @@ test("alice plays again, then bob joins her in the next lobby", async () => {
   // The server is asked even though the code is known: that lobby may have been closed
   expect(await codesSentTo("playAgain", BOB)).toEqual([code])
   expect(await codesSentTo("joinGame", BOB)).toEqual([NEXT_GAME_CODE])
+})
+
+test("once the game is over, the board's exit leaves without a question", async () => {
+  const code: string = "700064"
+  await db("PUT", `ongoingGames/${code}`, gameInProgress())
+  await enterGame(alice, code, "/gameplay")
+  await alice.locator('button[title="Leave for now"]').locator("visible=true").click()
+  const question: Locator = alice.getByText("The game will wait for you.")
+  await expect(question).toBeVisible()
+
+  // The game ends before she answers
+  await db("PUT", `ongoingGames/${code}`, finishedGame())
+  await expect(endScreen(alice)).toBeVisible()
+  await expect(question).toHaveCount(0)
+
+  await alice.getByRole("button", { name: "See the board" }).click()
+  await expect(endScreen(alice)).toHaveCount(0)
+  await expect(alice.locator('button[title="Leave for now"]')).toHaveCount(0)
+  await alice.locator('button[title="Leave"]').locator("visible=true").click()
+  await alice.waitForURL((url) => url.pathname === "/")
+  await expect(question).toHaveCount(0)
 })
 
 test("playing again when the next game has started opens that game", async () => {

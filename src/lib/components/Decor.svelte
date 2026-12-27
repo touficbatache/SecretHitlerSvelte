@@ -67,6 +67,11 @@
       : players.map((player) => player.assetReference as Character)
   }
 
+  $: isOver = gameData?.status === "gameEnded"
+  // Somebody may be asked whether to leave when the last policy is enacted
+  $: if (isOver) showLeaveWarning = false
+  $: leaveLabel = watching ? "Stop watching" : isOver ? "Leave" : "Leave for now"
+
   // The bar has the color of the player's team
   $: barColor = watching
     ? "#5f5a52"
@@ -109,6 +114,9 @@
       // Nothing to come back to, and no ApiClient.leaveGame(): it would forget the spectator's own
       // current game, if they have one
       goto("/")
+    } else if (isOver) {
+      // Nothing waits for them, and there is no game to rejoin
+      leave()
     } else {
       showLeaveWarning = true
     }
@@ -176,7 +184,7 @@
         <button
           class="w-fit h-fit justify-self-end flex p-3 rounded-full hover:scale-95 active:scale-90 hover:bg-white hover:bg-opacity-10 active:bg-white active:bg-opacity-20 transition-all duration-100 ease-material-standard"
           on:click={askToLeave}
-          title={watching ? "Stop watching" : "Leave for now"}
+          title={leaveLabel}
         >
           <ElevatedText weight="black">
             <Icon
@@ -242,7 +250,7 @@
           <button
             class="w-fit h-fit flex p-3 rounded-full hover:scale-95 active:scale-90 hover:bg-white hover:bg-opacity-10 active:bg-white active:bg-opacity-20 transition-all duration-100 ease-material-standard"
             on:click={askToLeave}
-            title={watching ? "Stop watching" : "Leave for now"}
+            title={leaveLabel}
           >
             <ElevatedText>
               <Icon class="text-2xl" icon="fa:sign-out" />
