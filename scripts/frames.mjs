@@ -82,7 +82,8 @@ const scallops = (from, step, long) => ({ kind: "scallops", from, step, long })
 const plain = (from, long) => ({ kind: "plain", from, long })
 
 /* thick: how thick the paper is. dots: colour, how far in, width, one every. centre: colour, how far in.
-   lines: colour, how far in, width. gems: colour, how far in, half their width. hole: where the hole in
+   lines: colour, how far in, width. rounds: the quarter circles in the corners of the centre: colour, radius,
+   radius of the bend of the line around them. hole: where the hole in
    the middle starts: the colour of the middle is --in, in frames.css. light: what the light does inside the
    first line, at the top and at the bottom; "glow" is for paper without a line, in its middle. */
 const ON_DARK = ["#fff", 0.05, "#000", 0.12]
@@ -94,7 +95,7 @@ const FRAMES = {
     dots: ["#0c0c0b", 5, 1.84, 2.556],
     centre: ["#141413", 8],
     lines: [["#3f4039", 9.8, 0.9]],
-    gems: ["#3f4039", 9.8, 2.6],
+    rounds: ["#3f4039", 3, 5],
     hole: 13,
   },
   blue: {
@@ -212,7 +213,7 @@ const FRAMES = {
     dots: ["#2b2c2a", 6.4, 2.2, 3.1],
     centre: ["#2b2c2a", 9.6],
     lines: [["#6d695c", 12.5, 1.2]],
-    gems: ["#ddcfa5", 12.5, 5],
+    rounds: ["#ddcfa5", 5, 8.2],
     hole: 19,
   },
   red: {
@@ -349,6 +350,30 @@ const ring = (colour, inset, width, corner = 0) => {
   )}px);height:calc(100% - ${n(EDGE + BELOW + 2 * at)}px)"/>`
 }
 
+const CORNERS = ["tl", "tr", "bl", "br"]
+/** A quarter circle in a corner, `inset` px in. */
+const quarter = (inset, radius) =>
+  `M${n(inset)} ${n(inset)}h${n(radius)}a${n(radius)} ${n(radius)} 0 0 1-${n(radius)} ${n(radius)}Z`
+
+/** A line all round that bends around a quarter circle in each corner of the centre. The square corners of
+    the line are covered, so that its straight sides and its bends are never two pieces side by side. */
+function bentLine([centre, inset], [colour, at, width], [, , bend]) {
+  // The bend is cut along the outer edge of the line
+  const near = at - width / 2
+  const far = (radius) => n(inset + Math.sqrt(radius ** 2 - (near - inset) ** 2))
+  const [inner, outer] = [bend - width / 2, bend + width / 2]
+  const line = `M${far(inner)} ${n(near)}A${n(inner)} ${n(inner)} 0 0 1 ${n(near)} ${far(
+    inner,
+  )}V${far(outer)}A${n(outer)} ${n(outer)} 0 0 0 ${far(outer)} ${n(near)}Z`
+  return (
+    ring(colour, near, width) +
+    inCorners(
+      `<path fill="${centre}" d="${quarter(inset, bend)}"/><path fill="${colour}" d="${line}"/>`,
+      CORNERS,
+    )
+  )
+}
+
 /** The light on the paper, inside its first line, or around its middle when it has none. The edge stays
     bright, so nothing shows where the light ends. */
 function lightOn(inset, [top, topStrength, bottom, bottomStrength]) {
@@ -434,7 +459,7 @@ function frame({
   dots,
   centre,
   lines = [],
-  gems,
+  rounds,
   hole,
   light: shine = ON_DARK,
   glow,
@@ -493,7 +518,16 @@ function frame({
   // Not up to the hole when the centre has its own colour: its edge would show there, as a line
   drawing += ring(face, body, (centre ? centre[1] + 1 : hole) - body)
   if (centre) drawing += ring(centre[0], centre[1], hole - centre[1])
+  if (rounds) drawing += bentLine(centre, lines[0], rounds)
   drawing += glow ? glowOn(glow) : lightOn(centre?.[1] ?? lines[0][1], shine)
+  // Over the light, and a little over the paper: they are one piece with it
+  if (rounds)
+    drawing += inCorners(
+      `<path fill="${rounds[0]}" d="M${n(centre[1] - 0.4)} ${n(centre[1] - 0.4)}h${n(
+        rounds[1] + 0.4,
+      )}v.4a${n(rounds[1])} ${n(rounds[1])} 0 0 1-${n(rounds[1])} ${n(rounds[1])}h-.4Z"/>`,
+      CORNERS,
+    )
   if (dots) {
     const [colour, inset, width] = dots
     const args = ["d", "d", inset, inset, width / 2 + 0.2]
@@ -501,16 +535,8 @@ function frame({
       ...args,
     )}${atLeft(...args)}${atRight(...args)}</g>`
   }
-  for (const [colour, at, width] of lines) drawing += ring(colour, at - width / 2, width)
-  if (gems) {
-    const [colour, at, half] = gems
-    drawing += inCorners(
-      `<path fill="${colour}" d="M${n(at)} ${n(
-        at - half,
-      )}l${half} ${half}-${half} ${half}-${half}-${half}Z"/>`,
-      ["tl", "tr", "bl", "br"],
-    )
-  }
+  if (!rounds)
+    for (const [colour, at, width] of lines) drawing += ring(colour, at - width / 2, width)
   const css =
     (kind === "plain" ? "" : fit("t", from, step)) + (dots ? fit("d", dots[1], dots[3]) : "")
   const dotRow = dots

@@ -98,6 +98,8 @@ coins, the strips and the words). To change one, change the script and run `node
   2 or 3 pixels per px, but at 80% zoom on a Retina screen, and on some Android phones, it can.
 - The light is in the SVG too, inside the first line. A light laid over the frame with CSS is a rectangle: it
   can't follow the teeth, so its outline shows, and it washes out the dots and the lines.
+- The dialogs and the small black buttons have a quarter circle in each corner, and a line that bends around it
+  (`rounds`). The bends cover the square corners of a line drawn all round, so nothing has to meet exactly.
 - The grain is `--grain`, drawn by [`scripts/grain.mjs`](../scripts/grain.mjs), for the boards and the cards too.
   It has as much light as dark, so the paper keeps its colour: one that only darkens makes everything dim.
 - A frame at another size (a small button, the home page on a computer) is the class `resized` and `--zoom`.
