@@ -50,7 +50,6 @@
   inset: 1.8% 0.7% 5%;
   pointer-events: none;
   background: var(--grain);
-  opacity: 0.65;
 }
 
 .new-look .liberal {
@@ -236,7 +235,7 @@
   margin-bottom: calc(4 * var(--u));
   padding: calc(5 * var(--u)) calc(10 * var(--u));
   border-radius: calc(16 * var(--u));
-  background: var(--grain-soft), linear-gradient(170deg, #ffffc4, #fffbb8 45%, #f3ecac);
+  background: var(--grain), linear-gradient(170deg, #ffffc4, #fffbb8 45%, #f3ecac);
   color: var(--red2);
   font: var(--weight) calc(11.9 * var(--u)) / 1.25 var(--text-font);
   letter-spacing: 0.02em;

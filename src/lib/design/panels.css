@@ -15,8 +15,6 @@
   --fr: url(art/frames/row.svg);
   --d: 5px;
   --at: 16.8px;
-  --mid: 20px;
-  --shade: 0.13;
 }
 .new-look button.panel.slim {
   cursor: pointer;
@@ -158,7 +156,6 @@
   --face: var(--green-face);
   --in: var(--green-in);
   --at: 15.2px;
-  --mid: 17px;
   --ring: var(--green-face);
   --say: #7fdcb9;
 }

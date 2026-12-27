@@ -36,7 +36,7 @@
   /* greys */
   --plate: #4c4a43;
   /* liberals, fascists, moves in the game: the edge of a piece, its centre, and what is written on
-     it. Edges and centres are a little brighter than on screen, where paper grain darkens them. */
+     it. Edges and centres are a little brighter than in the mockup. */
   --blue-face: #68d8ea;
   --blue-in: #005477;
   --blue-deep: #003c55;
@@ -51,9 +51,9 @@
   --green-face: #6ad3ae;
   --green-in: #1f4236;
 
-  /* Paper grain, one small file: once on cards, twice on frames and boards */
-  --grain-soft: url(art/grain.webp) 0 0/64px 64px;
-  --grain: var(--grain-soft), var(--grain-soft);
+  /* Paper grain, one small file: as light as it is dark, so the paper keeps its colour (scripts/grain.mjs).
+     Twice on the bright frames: on dark paper and over a printed card it already stands out */
+  --grain: url(art/grain.webp) 0 0/96px 96px;
 
   /* Both fonts only have a heavy weight. Asking for bold gives names in other alphabets, which come
      from the device's own font, a weight that fits. */

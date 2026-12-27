@@ -176,3 +176,25 @@ test("a component styles nothing outside itself", () => {
     expect(styles.match(/(^|[{},;])\s*:global.*/g) ?? [], path).toEqual([])
   }
 })
+
+test("the middle of a frame has the colour that its picture has around it", () => {
+  const css: string = filesIn(DESIGN)
+    .filter((file) => file.endsWith(".css"))
+    .map((file) => codeOf(join(DESIGN, file)))
+    .join("\n")
+  const colours: Map<string, string> = new Map(
+    [...css.matchAll(/(--[\w-]+): (#[0-9a-f]+);/g)].map(([, name, colour]) => [name, colour]),
+  )
+  const framed: string[][] = [...css.matchAll(/\{([^{}]*)\}/g)].flatMap(([, rule]) => {
+    const frame: string | undefined = /--fr: url\((.+?)\)/.exec(rule)?.[1]
+    const middle: string | undefined = /--in: (.+?);/.exec(rule)?.[1]
+    return frame && middle
+      ? [[frame, colours.get(/var\((.+)\)/.exec(middle)?.[1] ?? "") ?? middle]]
+      : []
+  })
+  expect(framed.length).toBeGreaterThan(15)
+  const different: string[][] = framed.filter(
+    ([frame, middle]) => !codeOf(join(DESIGN, frame)).includes(`stroke="${middle}"`),
+  )
+  expect(different).toEqual([])
+})

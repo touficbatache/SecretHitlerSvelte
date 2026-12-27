@@ -143,7 +143,7 @@
 
     <main>
       <h1><img alt="Secret Hitler" height="308" src={logo} width="438" /></h1>
-      <div class="panel ticket" class:failed={nameError !== ""}>
+      <div class="panel resized ticket" class:failed={nameError !== ""}>
         <label class="ts" for="nickname">Your nickname</label>
         <TextField
           bind:value={name}
@@ -156,10 +156,10 @@
         />
         <hr class="dots" />
         <div class="play">
-          <button class="btn big" on:click={() => dispatch("create")} type="button">
+          <button class="btn big resized" on:click={() => dispatch("create")} type="button">
             <span class="lines e">Create game</span>
           </button>
-          <button class="btn dark big" on:click={() => dispatch("join")} type="button">
+          <button class="btn dark big resized" on:click={() => dispatch("join")} type="button">
             <span class="e">Join game</span>
           </button>
         </div>
@@ -402,11 +402,9 @@
   }
   .ticket {
     --k: calc(1.25 * var(--p));
-    --wid: calc(24 * var(--k)) calc(24 * var(--k)) calc(32 * var(--k));
-    --out: calc(2 * var(--k)) calc(2 * var(--k)) calc(10 * var(--k));
+    --zoom: tan(atan2(var(--k), 1px));
     --d: calc(7 * var(--k));
     --at: calc(19.2 * var(--k));
-    --mid: calc(32 * var(--k));
     flex: none;
     width: var(--ticket);
     padding: calc(24 * var(--p)) calc(34 * var(--p)) calc(35 * var(--p));
@@ -452,10 +450,8 @@
   }
   .play > .btn {
     --k: calc(1.1 * var(--p));
-    --wid: calc(24 * var(--k)) calc(24 * var(--k)) calc(32 * var(--k));
-    --out: calc(2 * var(--k)) calc(2 * var(--k)) calc(10 * var(--k));
+    --zoom: tan(atan2(var(--k), 1px));
     --d: calc(6 * var(--k));
-    --mid: calc(20 * var(--k));
     min-height: calc(82 * var(--p));
     padding: 0 calc(12 * var(--p));
     font-size: calc(36 * var(--p));
