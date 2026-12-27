@@ -596,6 +596,12 @@
     filter: none;
   }
 }
+/* under a finger: see MenuRow.svelte */
+.new-look .drop > .row.plain.hovered {
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--amber);
+  filter: none;
+}
 /* over the page, which only closes the menu meanwhile */
 .new-look .behind {
   position: absolute;
