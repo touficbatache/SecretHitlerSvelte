@@ -34,12 +34,24 @@ test.skip(!isNewLook, "only for the new look")
 const PHONE: { width: number; height: number } = { width: 390, height: 645 }
 const COMPUTER: { width: number; height: number } = { width: 1280, height: 800 }
 
+interface Box {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
 let alice: Page
 
 async function playerPage(browser: Browser, user: TestUser): Promise<Page> {
   const page: Page = await (await browser.newContext()).newPage()
   await signIn(page, user)
   return page
+}
+
+async function boxOf(locator: Locator): Promise<Box> {
+  await locator.waitFor()
+  return (await locator.boundingBox()) as Box
 }
 
 test.beforeAll(async ({ browser }) => {
@@ -155,6 +167,20 @@ test("who the game waits for shows in the bar or over a window, on a phone and o
         return element.contains(top)
       })
       expect(isOnTop).toBe(true)
+    }
+  }
+})
+
+test("the end screen's pillars and swords stop above the banner, next to the picture", async () => {
+  for (const size of [PHONE, { width: 375, height: 553 }, COMPUTER]) {
+    await alice.setViewportSize(size)
+    for (const query of ["", "?team=fascist", "?n=10"]) {
+      await alice.goto(`/design/ending${query}`)
+      const side: Box = await boxOf(alice.locator(".hero > .side").first())
+      const picture: Box = await boxOf(alice.locator(".hero > [role=img]"))
+      const banner: Box = await boxOf(alice.locator(".banner"))
+      expect(side.y + side.height).toBeLessThan(banner.y)
+      expect(side.x + side.width).toBeLessThanOrEqual(picture.x + 1)
     }
   }
 })

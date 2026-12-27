@@ -141,8 +141,8 @@
     display: flex;
     flex-direction: column;
     height: 100%;
-    padding: calc(42 * var(--q) + var(--st)) max(26px, 28 * var(--q))
-      calc(48 * var(--q) + max(0px, var(--sb) - 24px));
+    padding: calc(37 * var(--q) + var(--st)) max(26px, 28 * var(--q))
+      calc(34 * var(--q) + max(0px, var(--sb) - 10px));
   }
   ul,
   p,
@@ -162,7 +162,7 @@
     position: relative;
     flex: 1 1 auto;
     min-height: calc(76 * var(--q));
-    max-height: calc(232 * var(--q));
+    max-height: calc(230 * var(--q));
     margin: 0 calc(50% - 50vw);
   }
   .hero > .win-dove,
@@ -174,18 +174,32 @@
     height: 100%;
     transform: translateX(-50%);
   }
+  /* They stand next to the picture, as high as it is, and stop above the banner */
   .side {
+    --in: 35;
     position: absolute;
-    top: calc(16 * var(--q));
-    bottom: calc(-34 * var(--q));
-    left: max(23px, 27 * var(--q));
+    top: 3%;
+    bottom: 4.8%;
+    left: calc(var(--in) * var(--q));
+    filter: drop-shadow(0 1.5px 1.3px rgba(0, 0, 0, 0.4)) drop-shadow(0 4px 4px rgba(0, 0, 0, 0.35));
+  }
+  .side.sword {
+    --in: 50;
+    top: -1.3%;
+    bottom: 0.4%;
   }
   .side.side {
     --q: inherit;
   }
+  .side.column {
+    width: calc(31 * var(--q));
+  }
+  .side.sword {
+    width: calc(34 * var(--q));
+  }
   .side:last-child {
     left: auto;
-    right: max(23px, 27 * var(--q));
+    right: calc(var(--in) * var(--q));
     transform: scaleX(-1);
   }
 
@@ -193,15 +207,15 @@
     position: relative;
     flex: none;
     flex-direction: column;
-    margin: 0 max(-6px, -6 * var(--q));
+    margin: calc(27 * var(--q)) max(-6px, -6 * var(--q)) 0;
     min-height: calc(78 * var(--q));
     padding: calc(6 * var(--q)) 14px calc(11 * var(--q));
-    font-size: calc(43 * var(--q));
+    font-size: calc(47 * var(--q));
     line-height: 1;
   }
   .why {
     flex: none;
-    padding-top: calc(19 * var(--q));
+    padding-top: calc(14 * var(--q));
     font-size: max(15px, 18 * var(--q));
   }
 
@@ -235,14 +249,14 @@
   }
   li > .name {
     max-width: calc(100% - 4px);
-    margin-top: calc(9 * var(--q));
+    margin-top: calc(10 * var(--q));
     font-size: max(12.5px, 14 * var(--q));
     line-height: 1.3;
   }
   .won {
     --c: 64;
     flex: none;
-    padding: calc(16 * var(--q)) 0 calc(15 * var(--q));
+    padding: calc(12.5 * var(--q)) 0 calc(15 * var(--q));
   }
   .won[data-n="1"],
   .won[data-n="2"] {
@@ -270,6 +284,10 @@
   .lost li {
     width: 25%;
   }
+  .lost li > .name {
+    margin-top: calc(8 * var(--q));
+    font-size: max(12px, 13 * var(--q));
+  }
   .lost ul[data-n="5"],
   .lost ul[data-n="6"] {
     --c: 42;
@@ -290,33 +308,35 @@
     flex: none;
     display: flex;
     flex-wrap: wrap;
-    gap: 0 10px;
-    padding-top: calc(6 * var(--q));
+    gap: 0 calc(12 * var(--q));
+    align-items: flex-start;
+    padding-top: calc(1 * var(--q));
   }
   .acts > .btn {
     flex: 1 1 0;
     width: auto;
     min-width: 0;
-    min-height: max(50px, 62 * var(--q));
+    min-height: max(50px, 63 * var(--q));
     padding: 6px 12px;
-    font-size: max(22px, 27 * var(--q));
+    font-size: max(21px, 26 * var(--q));
     white-space: nowrap;
   }
   .acts > .dark {
-    flex: 0 0 33%;
-    font-size: max(20px, 24 * var(--q));
+    flex: 0 0 33.5%;
+    min-height: max(46px, 58 * var(--q));
+    font-size: max(19px, 23 * var(--q));
   }
   /* A link, as high as a finger needs */
   .see {
     flex: 1 0 100%;
     min-height: 44px;
-    margin: 0;
+    margin: 0 0 calc(2 * var(--q));
     padding: 0;
     border: 0;
     background: none;
     color: var(--amber);
     font: inherit;
-    font-size: max(15px, 17 * var(--q));
+    font-size: max(15px, 16 * var(--q));
     cursor: pointer;
   }
   .see > span {
@@ -346,10 +366,11 @@
       padding-inline: max(28px, 50% - 185 * var(--q));
     }
     .side {
-      left: calc(50% - 184 * var(--q));
+      left: calc(50% - (195 - var(--in)) * var(--q));
     }
     .side:last-child {
-      right: calc(50% - 184 * var(--q));
+      left: auto;
+      right: calc(50% - (195 - var(--in)) * var(--q));
     }
   }
 
@@ -379,19 +400,23 @@
     }
     .hero {
       min-height: calc(130 * var(--q));
-      max-height: calc(352 * var(--q));
+      max-height: calc(330 * var(--q));
       margin: 0;
     }
     .side {
-      left: calc(8 * var(--q));
-      scale: 1.2 1;
-      transform-origin: center;
+      --in: 0;
     }
-    .side:last-child {
-      right: calc(8 * var(--q));
+    .side.sword {
+      --in: 22;
+    }
+    .side.column {
+      width: calc(42 * var(--q));
+    }
+    .side.sword {
+      width: calc(48 * var(--q));
     }
     .poster > .banner {
-      margin: 0;
+      margin: calc(30 * var(--q)) 0 0;
       min-height: calc(92 * var(--q));
       font-size: calc(60 * var(--q));
     }
