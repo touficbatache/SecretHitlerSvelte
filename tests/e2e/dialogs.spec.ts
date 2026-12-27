@@ -190,6 +190,38 @@ test("the home page's menu moves like the windows, on a computer and on a phone"
   await alice.setViewportSize(computer)
 })
 
+test("a line of the menu lights up under a finger, until the menu is gone", async ({ browser }) => {
+  test.skip(!isNewLook, "only the new look has these lines")
+  const page: Page = await (
+    await browser.newContext({ hasTouch: true, viewport: { width: 390, height: 797 } })
+  ).newPage()
+  await page.goto("/")
+  await page.getByRole("button", { name: "Menu", exact: true }).tap()
+  const line: Locator = page.getByRole("button", { name: "How to play" })
+  const touch: (type: string) => Promise<void> = (type) =>
+    line.dispatchEvent(type, { pointerType: "touch" })
+  await expect(line).not.toHaveClass(/hovered/)
+  await touch("pointerdown")
+  await expect(line).toHaveClass(/hovered/)
+  // The finger moves on: it was to scroll
+  await touch("pointercancel")
+  await expect(line).not.toHaveClass(/hovered/)
+
+  // What closes is a copy of the menu: the line is still lit there
+  await page.evaluate(() => {
+    new MutationObserver((mutations) => {
+      for (const node of mutations.flatMap(({ addedNodes }) => [...addedNodes])) {
+        if (!(node instanceof HTMLElement) || !node.inert) continue
+        ;(window as any).lit = node.querySelector(".row.hovered")?.textContent?.trim()
+      }
+    }).observe(document.body, { childList: true, subtree: true })
+  })
+  await line.tap()
+  await windowWith(page, RULES).waitFor()
+  expect(await page.evaluate(() => (window as any).lit)).toBe("How to play")
+  await page.context().close()
+})
+
 test("a window that goes with its phase closes too, with what it showed", async () => {
   const code: string = "700190"
   await openHand(code)
