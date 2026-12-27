@@ -189,10 +189,13 @@
         </MenuRow>
       </div>
     </Variant>
+    <Variant name="opens another window, without a frame">
+      <div class="w300"><MenuRow class="plain" icon="help" opensWindow>How to play</MenuRow></div>
+    </Variant>
     <Variant name="read only: Game is public or private">
       <div class="w300">
-        <MenuRow icon="public" isReadOnly on>Game is public</MenuRow>
-        <MenuRow icon="public" isReadOnly on={false}>Game is private</MenuRow>
+        <MenuRow icon="public" isReadOnly>Game is public</MenuRow>
+        <MenuRow icon="public" isReadOnly>Game is private</MenuRow>
       </div>
     </Variant>
     <Variant name="hover">

@@ -10,6 +10,8 @@
 
   export let icon: IconName | undefined = undefined
   export let on: boolean | undefined = undefined
+  /** An arrow at the end: the line opens another window. */
+  export let opensWindow: boolean = false
   export let isReadOnly: boolean = false
   export let disabled: boolean = false
   let classes: string = ""
@@ -34,7 +36,7 @@
 </script>
 
 {#if isReadOnly}
-  <div class="row plain told {classes}" class:no={on === false}>
+  <div class="row plain told {classes}">
     {#if icon !== undefined}<Icon name={icon} />{/if}
     <span><slot /></span>
   </div>
@@ -57,5 +59,6 @@
     {#if on !== undefined}
       <span class="toggle" />
     {/if}
+    {#if opensWindow}<Icon name="open" size={22} />{/if}
   </button>
 {/if}

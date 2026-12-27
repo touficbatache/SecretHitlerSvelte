@@ -62,9 +62,14 @@
       <div class="info">
         <GameCode {code} isHidden={isStreaming && !isCodeShown} isLarge />
         <div class="answers">
-          <button class="btn small" on:click={() => dispatch("copy")} type="button">
-            <Icon name={isCodeCopied ? "check" : "copy"} size={20} />
-            <span class="e">{isCodeCopied ? "Copied" : "Copy"}</span>
+          <button
+            class="btn"
+            class:small={isStreaming}
+            on:click={() => dispatch("copy")}
+            type="button"
+          >
+            <Icon name={isCodeCopied ? "check" : "copy"} size={isStreaming ? 20 : 24} />
+            <span class="e">{isCodeCopied ? "Copied" : "Copy code"}</span>
           </button>
           {#if isStreaming}
             <button class="btn small" on:mousedown={press} on:touchstart={press} type="button">
@@ -74,21 +79,26 @@
         </div>
         <TeamRow characters={liberalPictures} count={liberals} team="liberal" />
         <TeamRow characters={fascistPictures} count={fascists} team="fascist" />
-        {#if isOwner}
-          <MenuRow
-            disabled={isSavingVisibility}
-            icon="public"
-            on:click={toggleVisibility}
-            bind:on={isPublicShown}
-          >
-            Visibility: {isPublic ? "public" : "private"}
+        <div class="rows">
+          {#if isOwner}
+            <MenuRow
+              class="plain"
+              disabled={isSavingVisibility}
+              icon="public"
+              on:click={toggleVisibility}
+              bind:on={isPublicShown}
+            >
+              {isPublic ? "Public game" : "Private game"}
+            </MenuRow>
+          {:else}
+            <MenuRow icon="public" isReadOnly>
+              Game is {isPublic ? "public" : "private"}
+            </MenuRow>
+          {/if}
+          <MenuRow class="plain" icon="help" on:click={() => dispatch("rules")} opensWindow>
+            How to play
           </MenuRow>
-        {:else}
-          <MenuRow icon="public" isReadOnly on={isPublic}>
-            Game is {isPublic ? "public" : "private"}
-          </MenuRow>
-        {/if}
-        <MenuRow icon="help" on:click={() => dispatch("rules")}>How to play</MenuRow>
+        </div>
       </div>
     </Window>
   </Over>
@@ -167,6 +177,18 @@
   }
   .info > .answers > .btn {
     flex: 1;
+    padding-inline: 10px;
+    white-space: nowrap;
+  }
+  /* the code is as wide as the button under it */
+  .info > :global(.digits > .digit) {
+    max-width: none;
+  }
+  .rows > :global(.row + .row) {
+    border-top: 1.5px dotted rgba(205, 191, 152, 0.3);
+  }
+  .rows > :global(.row) {
+    min-height: 54px;
   }
   .leaving {
     display: grid;

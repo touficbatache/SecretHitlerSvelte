@@ -8,6 +8,9 @@
 .new-look .i-back {
   --i: url(art/icons/back.svg);
 }
+.new-look .i-open {
+  --i: url(art/icons/open.svg);
+}
 .new-look .i-check {
   --i: url(art/icons/check.svg);
 }
@@ -123,9 +126,6 @@
   cursor: default;
   filter: none;
   transform: none;
-}
-.new-look .row.told.no > .i {
-  color: var(--mute);
 }
 
 /* ---------- text field ---------- */

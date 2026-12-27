@@ -16,6 +16,7 @@
     | "link"
     | "list"
     | "menu"
+    | "open"
     | "play"
     | "public"
     | "refresh"

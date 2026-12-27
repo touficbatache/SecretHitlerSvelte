@@ -22,6 +22,7 @@
   <Tile id="icon-install"><IconLooks of="icon-install" /></Tile>
   <Tile id="icon-undo"><IconLooks of="icon-undo" /></Tile>
   <Tile id="icon-back"><IconLooks of="icon-back" /></Tile>
+  <Tile id="icon-open"><IconLooks of="icon-open" /></Tile>
   <Tile id="icon-refresh"><IconLooks of="icon-refresh" /></Tile>
   <Tile id="icon-play"><IconLooks of="icon-play" /></Tile>
   <Tile id="icon-watch"><IconLooks of="icon-watch" /></Tile>

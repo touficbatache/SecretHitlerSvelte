@@ -13,7 +13,8 @@
   fascists={2}
   isInfoOpen={!asksToLeave}
   isLeaveAsked={asksToLeave}
-  isOwner
+  isOwner={!$page.url.searchParams.has("guest")}
+  isPublic={$page.url.searchParams.has("public")}
   isStreaming={$page.url.searchParams.has("streamer")}
   liberalPictures={["liberal_1", "liberal_2", "liberal_3", "liberal_6"]}
   liberals={4}
