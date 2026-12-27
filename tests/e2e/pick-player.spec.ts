@@ -212,6 +212,29 @@ for (const { title, code, subStatus, asks, tellsOthers, confirm, ...picking } of
 }
 
 test("the new look shows who can't be picked, says why, and doesn't pick them", async () => {
+test("on a phone, the size of each team stays in sight while somebody plays", async () => {
+  test.skip(!isNewLook, "Today's look has it in Game info")
+  const code: string = "700139"
+  await alice.setViewportSize({ width: 320, height: 568 })
+  for (const subStatus of [
+    "election_presidentChoosingChancellor",
+    "legislativeSession_presidentDiscardingPolicy",
+    "presidentialPower_policyPeek",
+  ]) {
+    const game: Record<string, unknown> = {
+      status: subStatus.split("_")[0],
+      subStatus,
+      currentSession: { presidentId: BOB.uid, chancellorId: "carol" },
+      policies: BOARD,
+    }
+    await db("PUT", `ongoingGames/${code}`, gameInProgress(game))
+    await enterGame(alice, code, "/gameplay")
+    await expect(alice.getByText("3 liberals", { exact: true })).toBeInViewport({ ratio: 1 })
+    await expect(alice.getByText("2 fascists", { exact: true })).toBeInViewport({ ratio: 1 })
+  }
+  await alice.setViewportSize({ width: 1280, height: 720 })
+})
+
   test.skip(!isNewLook, "today's window leaves them out")
   const code: string = "700126"
   await db(

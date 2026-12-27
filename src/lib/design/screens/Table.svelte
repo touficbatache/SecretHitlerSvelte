@@ -222,7 +222,7 @@
             <span>Fascists win if Hitler is elected Chancellor</span>
           </p>
         {/if}
-        {#if !isWide && (!hasBar || hasPiles)}
+        {#if !isWide}
           <div class="teams" class:between={hasPiles}>
             {#if hasPiles}
               <Pile count={gameData.policies.drawPileCount} name="Draw" width="var(--pile)" />
@@ -453,9 +453,6 @@
   }
   .picks > .boards {
     margin-top: env(safe-area-inset-top, 0px);
-  }
-  .picks .stack {
-    --rest: 34px;
   }
   .piles .stack {
     --pile: 27px;
