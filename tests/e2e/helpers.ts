@@ -401,10 +401,10 @@ export const ballotToPick: (page: Page, ballot: "ja" | "nein") => Locator = (pag
     ? page.getByRole("button", { name: ballot === "ja" ? "Ja" : "Nein", exact: true })
     : page.locator(`button:has(.bg-card-ballot-${ballot})`)
 
-/** The players' ballots, by the side they show. In the new look, without the player's own cards. */
+/** The players' ballots, by the side they show. In the new look, without the two to pick from. */
 export const shownBallots: (page: Page, side: "ja" | "nein" | "back") => Locator = (page, side) =>
   isNewLook
-    ? ballotsIn(page.getByRole("region", { name: "Players" }), side)
+    ? ballotsIn(page.getByRole("region", { name: "Election" }).locator(".seat"), side)
     : page.locator(`[data-ballot="${side}"]`)
 
 /** The new look's ballots in a part of the page. */

@@ -1032,7 +1032,9 @@ test("ballots show who has voted, and only show how once the vote has ended", as
   )
   await Promise.all([enterGame(alice, code, "/gameplay"), enterGame(bob, code, "/gameplay")])
   // Alice has voted and sees the "Votes" list. Bob hasn't: he sees the two ballots to pick from.
-  await alice.getByText("Waiting for all votes...").waitFor()
+  await alice
+    .getByText(isNewLook ? "Waiting for bob and eve" : "Waiting for all votes...")
+    .waitFor()
   await bob.getByRole("button", { name: /^Vote( Vote)?$/ }).waitFor()
 
   // In today's look, each player is drawn twice: in the player list (or as oneself), and in the
@@ -1048,7 +1050,7 @@ test("ballots show who has voted, and only show how once the vote has ended", as
     const player: Locator = page
       .locator("div:visible:has(> .aspect-square [data-ballot])")
       .filter({ hasText: name })
-    const seat: Locator = page.getByRole("listitem").filter({ hasText: name })
+    const seat: Locator = page.locator(".seat").filter({ hasText: name })
     for (const face of ["ja", "nein", "back"] as const) {
       await expect(
         isNewLook ? ballotsIn(seat, face) : player.locator(`[data-ballot="${face}"]`),
@@ -1091,6 +1093,10 @@ test("ballots show who has voted, and only show how once the vote has ended", as
   })
   for (const page of [alice, bob]) {
     await expect(page.getByText("The Government has succeeded")).toBeVisible()
+    if (isNewLook) {
+      await expect(page.getByRole("heading", { name: "Elected" })).toBeVisible()
+      await expect(page.getByText("3 ja, 2 nein")).toBeVisible()
+    }
     for (const name of ["alice", "bob", "carol"]) await expectBallots(page, name, { ja: drawn })
     for (const name of ["dave", "eve"]) await expectBallots(page, name, { nein: drawn })
     if (!isNewLook) {
@@ -1105,6 +1111,7 @@ test("ballots show who has voted, and only show how once the vote has ended", as
   for (const page of [alice, bob]) {
     await expect(page.getByText("The Government has failed")).toBeVisible()
     await expect(page.getByText("The Government has succeeded")).toHaveCount(0)
+    if (isNewLook) await expect(page.getByRole("heading", { name: "Rejected" })).toBeVisible()
   }
 })
 
@@ -1435,7 +1442,8 @@ test("every player counts down together and moves on at the same time, even with
   const shown: (page: Page) => Promise<string> = async (page: Page) =>
     (await page.getByRole("timer").first().innerText()).trim()
   for (const [msBefore, expected] of [
-    [4500, ""],
+    // The new look counts the whole pause
+    [4500, isNewLook ? "5" : ""],
     [2500, "3"],
     [1500, "2"],
     [500, "1"],

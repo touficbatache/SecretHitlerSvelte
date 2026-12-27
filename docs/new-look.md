@@ -66,10 +66,15 @@ page's own menus are made with it too: "Menu" on a phone, "My account" on a comp
 During a game, what somebody has to do is in a bar at the bottom of a phone, and in the panel on the right of a
 computer, so the boards stay in sight: a player to pick
 ([`PickBar.svelte`](../src/lib/design/PickBar.svelte)), and the policies in somebody's hand or the next three that
-the President looks at ([`CardBar.svelte`](../src/lib/design/CardBar.svelte)). Two things still cover the game: the membership card that the President sees
+the President looks at ([`CardBar.svelte`](../src/lib/design/CardBar.svelte)), and the government to elect with everybody's
+ballots ([`ElectionBar.svelte`](../src/lib/design/ElectionBar.svelte)). Two things still cover the game: the membership card that the President sees
 ([`Membership.svelte`](../src/lib/design/screens/Membership.svelte)), and what an executed player is told, once
 ([`Executed.svelte`](../src/lib/design/screens/Executed.svelte)). Nothing can be minimized: today's look still can.
 
+- The election's bar has the same height from the first vote to the result. The table shows it by itself, so the game
+  and the page to watch one have the same. The President and the Chancellor are always both on its first line: when you are
+  one of them, you are there and at the bottom, with your ballots.
+- After a vote that fails, the server has already counted it in `electionTracker`: at 1, two more fails are left.
 - The bar keeps its height when a card is tapped. The boards take the height that is left, so a text that gets one
   line longer would move them under the player's finger.
 - The two piles show on a phone only while a government holds policies. The cards come from one and go to the other.

@@ -701,7 +701,8 @@ function recordShownRevisions(viewer: { ownName: string; isNewLook: boolean }): 
     // The bar's own seat has no name: the title under it is read below
     for (const seat of onTable(".seat:not(.actor > .seat), .choice")) {
       const name: string = seat.querySelector(".name")?.textContent ?? "?"
-      players.push(name)
+      // In an election, a player of the government also sees themselves at the bottom
+      if (!players.includes(name)) players.push(name)
       // The tag of the player the President has just picked is only on their own screen
       const tag: string | undefined =
         seat.getAttribute("aria-checked") === "true"
@@ -718,18 +719,15 @@ function recordShownRevisions(viewer: { ownName: string; isNewLook: boolean }): 
       if (ballot != null) ballots[name] = faces[ballot] ?? ballot
     }
 
-    for (const heading of onTable(".picking h2")) {
+    for (const heading of onTable(".picking:not(.election) h2")) {
       const text: string = heading.textContent?.trim() ?? ""
       const president: string = text === "You are the President" ? viewer.ownName : text
       players.push(president)
       placards[president] = "president"
     }
 
-    // A phone shows its own player at the bottom, by their role card and their ballots
+    // A phone shows its own player at the bottom, by their role card
     if (!players.includes(viewer.ownName)) {
-      for (const card of onTable('[aria-label="Your ballots"] > .chosen:not(button)')) {
-        ballots[viewer.ownName] = faces[card.getAttribute("aria-label") ?? ""] ?? "?"
-      }
       if (onTable('[aria-label^="Secret role"][aria-label$="executed"]').length > 0) {
         executed[viewer.ownName] = "true"
       }
@@ -836,6 +834,13 @@ function expectedInNewLook(game: any, viewerId: string, isPhone: boolean): Shown
     }
   }
   if (isPicking) return { ...shown, placards, ballots: {} }
+  // An election has everybody in its bar, also on a phone, and only the labels of its government
+  if (game.subStatus.startsWith("election_voting")) {
+    const government: [string, string][] = Object.entries(placards).filter(
+      ([, placard]) => placard !== "last term",
+    )
+    return { ...shown, placards: Object.fromEntries(government) }
+  }
   const isPresident: boolean = viewerId === presidentId
   // The President has the membership card in a window, over the players
   const isShownCard: boolean =
@@ -858,12 +863,11 @@ function expectedInNewLook(game: any, viewerId: string, isPhone: boolean): Shown
   if (!isPhone) return { ...shown, placards }
 
   const ownName: string = playersOf(game).find(({ id }) => id === viewerId).name
-  const isVote: boolean = game.subStatus.startsWith("election_voting")
   return {
     ...shown,
     players: shown.players.filter((name) => name !== ownName),
     placards: without(placards, ownName),
-    ballots: isVote ? shown.ballots : without(shown.ballots, ownName),
+    ballots: without(shown.ballots, ownName),
   }
 }
 

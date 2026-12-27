@@ -19,11 +19,12 @@
    *
    * The slot "bar" takes the place of the players and of the bottom strip while the President picks
    * a player, or while the government holds policies: the two piles are there then, also on a phone.
+   * During an election, the table shows its own bar there (see ElectionBar.svelte).
    * The default slot is for what lies over the table.
    */
   import { createEventDispatcher, type EventDispatcher, onMount } from "svelte"
 
-  import { ballotFace, hasElectionSucceeded } from "$lib/ballots"
+  import { ballotFace } from "$lib/ballots"
   import CountDown from "$lib/components/CountDown.svelte"
   import membershipFascist from "$lib/design/art/membership-fascist.svg"
   import membershipLiberal from "$lib/design/art/membership-liberal.svg"
@@ -33,6 +34,7 @@
   import { knownCharacter } from "$lib/design/candidates"
   import Card from "$lib/design/Card.svelte"
   import type { Character } from "$lib/design/characters"
+  import ElectionBar from "$lib/design/ElectionBar.svelte"
   import Icon from "$lib/design/Icon.svelte"
   import { teamName } from "$lib/design/move_words"
   import Pile from "$lib/design/Pile.svelte"
@@ -108,23 +110,13 @@
 
   $: hasPiles = hasBar && gameData.status === "legislativeSession"
 
-  $: isVoteOpen = gameData.subStatus === "election_voting"
-  $: hasVoteEnded = gameData.subStatus === "election_votingEnded"
-  $: sentVote = isVoteOpen || hasVoteEnded ? self?.vote() : undefined
-  $: canVote = isVoteOpen && self !== undefined && !self.isExecuted && sentVote === undefined
+  $: isElection =
+    gameData.subStatus === "election_voting" || gameData.subStatus === "election_votingEnded"
+  /** The bar takes the place of the players and of the bottom strip. */
+  $: showsBar = hasBar || isElection
 
-  // The ballot stays picked until the vote shows in the game, so a vote that failed can be sent again
-  let picked: boolean | undefined
-  $: if (!canVote) picked = undefined
-  $: shownVote = canVote ? picked : typeof sentVote === "boolean" ? sentVote : undefined
-
-  $: said = hasVoteEnded
-    ? hasElectionSucceeded(gameData.currentSession, players.alive().length)
-      ? "The Government has succeeded"
-      : "The Government has failed"
-    : title
   // Who has to play stands out: "The President" is choosing..., "Your turn:" cast your vote
-  $: parts = /^(The President|The Chancellor|The Government|Your turn:)( .*)$/.exec(said ?? "")
+  $: parts = /^(The President|The Chancellor|The Government|Your turn:)( .*)$/.exec(title ?? "")
 
   $: eligibleIds = players.eligibleForChancellor().map((player) => player.id)
   // On a phone you have no seat, so your label is on your role card
@@ -160,11 +152,11 @@
   <main
     class="table"
     class:crowd={isCrowded}
-    class:picks={hasBar}
+    class:picks={showsBar}
     class:piles={hasPiles}
     class:wide={isWide}
   >
-    {#if !hasBar}
+    {#if !showsBar}
       <section aria-label="Players" class="top" class:panel={isWide}>
         <ul class="players">
           {#each seated as player (player.id)}
@@ -188,7 +180,7 @@
           <span
             >{#if reconnecting !== undefined}<b>{reconnecting.who}</b
               >{reconnecting.rest}{:else if parts !== null}<b>{parts[1]}</b
-              >{parts[2]}{:else}{said ?? ""}{/if}</span
+              >{parts[2]}{:else}{title ?? ""}{/if}</span
           >
           {#if gameData.pendingTransition !== undefined}
             <CountDown
@@ -238,14 +230,17 @@
     </section>
 
     <!-- Always there, so that what it holds keeps what it knows from one step to the next -->
-    <div class="bar {hasBar && isWide ? `panel ${colour}` : ''}" class:on={hasBar}>
+    <div class="bar {showsBar && isWide ? `panel ${colour}` : ''}" class:on={showsBar}>
+      {#if isElection}
+        <ElectionBar {gameData} {isSending} on:info on:leave on:vote {reconnecting} {watching} />
+      {/if}
       <slot name="bar" />
     </div>
 
-    {#if !hasBar || isWide}
+    {#if !showsBar || isWide}
       <section
         aria-label="Your cards"
-        class="own {hasBar ? 'foot' : isWide ? 'panel' : 'strip'} {colour}"
+        class="own {showsBar ? 'foot' : isWide ? 'panel' : 'strip'} {colour}"
         class:dotted={!isWide && team === undefined}
       >
         <div class="keys">
@@ -278,8 +273,7 @@
           <p class="watching"><Icon name="watch" />Watching</p>
         {:else}
           {#if !watching}<i aria-hidden="true" class="pillar" />{/if}
-          <!-- On a phone, the button takes the place of the role card once a ballot is picked -->
-          {#if ownCharacter !== undefined && (isWide || !canVote || picked === undefined)}
+          {#if ownCharacter !== undefined}
             <div class="role">
               <RoleCard character={ownCharacter} isExecuted={self?.isExecuted} width="var(--role)">
                 {#if ownPlate !== undefined}
@@ -288,16 +282,6 @@
               </RoleCard>
             </div>
           {/if}
-          {#if canVote && (isWide || picked !== undefined)}
-            <button
-              class="btn green cast"
-              disabled={picked === undefined || isSending}
-              on:click={() => picked !== undefined && dispatch("vote", picked)}
-              type="button"
-            >
-              <span class="e">Vote</span>
-            </button>
-          {/if}
           {#if winner !== undefined}
             <div class="over">
               <p class="ts">{teamName(winner)} won the game</p>
@@ -305,37 +289,10 @@
                 <span class="e">See the result</span>
               </button>
             </div>
-          {:else if self?.isExecuted !== true && !hasBar}
+          {:else if self?.isExecuted !== true && !showsBar}
             <div class="votes">
-              {#if canVote || sentVote !== undefined}
-                <p class="ts" role="status">
-                  {#if canVote}{picked === undefined ? "Vote" : ""}{:else if isVoteOpen}Waiting for
-                    all votes...{/if}
-                </p>
-                <div aria-label="Your ballots" class:asks={canVote} role="group">
-                  <Card
-                    button={canVote}
-                    chosen={shownVote}
-                    disabled={isSending}
-                    kind="ballot-ja"
-                    on:click={() => (picked = true)}
-                    width="var(--ballot)"
-                  />
-                  <Card
-                    button={canVote}
-                    chosen={shownVote === undefined ? undefined : !shownVote}
-                    disabled={isSending}
-                    kind="ballot-nein"
-                    on:click={() => (picked = false)}
-                    width="var(--ballot)"
-                  />
-                </div>
-              {:else}
-                <div class="idle">
-                  <Card kind="ballot-back" width="var(--ballot)" />
-                  <Card kind="ballot-back" width="var(--ballot)" />
-                </div>
-              {/if}
+              <Card kind="ballot-back" width="var(--ballot)" />
+              <Card kind="ballot-back" width="var(--ballot)" />
             </div>
           {/if}
         {/if}
@@ -553,35 +510,11 @@
     transform: translateX(-50%);
   }
   .votes {
-    flex: 0 1 auto;
-    text-align: center;
-  }
-  .votes > p {
-    height: 21px;
-    font-size: min(16px, 4.2vw);
-    line-height: 21px;
-    white-space: nowrap;
-    color: var(--amber);
-  }
-  .votes > div {
     display: flex;
+    flex: 0 1 auto;
     justify-content: center;
     gap: 8px;
-    margin-top: calc(11 * var(--k));
-  }
-  .votes :global(.chosen) {
-    transform: none;
-  }
-  .votes > .idle {
     margin-top: calc(18 * var(--k));
-  }
-  .strip > .cast {
-    flex: none;
-    align-self: center;
-    width: var(--role);
-    min-height: calc(66 * var(--k));
-    padding: 4px;
-    font-size: calc(25 * var(--k));
   }
   .over {
     flex: 1 1 0;
@@ -830,10 +763,6 @@
     grid-area: 1/1 / 2 / -1;
     align-self: center;
     justify-content: center;
-  }
-  .wide .cast {
-    grid-area: 2/1 / 3 / -1;
-    min-height: 56px;
   }
   .wide .role {
     grid-area: 3/1 / 5 / 2;

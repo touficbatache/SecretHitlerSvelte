@@ -31,7 +31,8 @@ const PICTURES: readonly string[] = [
 /**
  * A made-up game for the previews, set from the address: ?players=7&team=fascist&phase=vote. With
  * &offline=phishman,seif these players are away: the game says so after 5 seconds. With &dead, this player
- * was executed.
+ * was executed. ?fails=2: the governments that failed in a
+ * row, the one of the vote included.
  */
 export function previewGame(subStatus: GameSubStatus, query: URLSearchParams): GameData {
   const count: number = Number(query.get("players") ?? 6)
@@ -44,9 +45,14 @@ export function previewGame(subStatus: GameSubStatus, query: URLSearchParams): G
   const pictures: string[] = PICTURES.slice(0, count)
   if (isFascist) pictures[0] = "fascist_lizard"
 
+  function isExecuted(index: number): boolean {
+    return ((count > 6 || isOver) && index === 4) || (index === 0 && query.has("dead"))
+  }
+
   function vote(index: number): Vote | undefined {
-    if (!isVote || (index === 0 && !query.has("voted"))) return undefined
-    if (subStatus === "election_votingEnded" || index === 0) return index % 3 !== 1
+    if (!isVote || isExecuted(index)) return undefined
+    if (subStatus === "election_votingEnded") return index % 3 !== 1
+    if (index === 0) return query.has("voted") ? true : undefined
     return index % 2 === 0 ? "secret" : undefined
   }
 
@@ -69,7 +75,7 @@ export function previewGame(subStatus: GameSubStatus, query: URLSearchParams): G
       membership: pictures[index].startsWith("liberal") ? "liberal" : "fascist",
       self: index === 0,
       isConnected: !offline.includes(name),
-      isExecuted: ((count > 6 || isOver) && index === 4) || (index === 0 && query.has("dead")),
+      isExecuted: isExecuted(index),
       isInvestigated: count > 6 && index === 2,
       isPresident: index === president,
       isPreviousPresident: index === 3,
@@ -89,16 +95,21 @@ export function previewGame(subStatus: GameSubStatus, query: URLSearchParams): G
       chancellorId: all.find((player) => player.isChancellor)?.id,
       hand,
       votes: undefined,
+      hasSucceeded: isVote ? !query.has("fails") : undefined,
       beingInvestigatedPlayerId: isPowerUsed ? "seif" : undefined,
       enactedPolicy: undefined,
       executedPlayerId: query.has("done") ? "seif" : undefined,
       isVetoRefused: query.has("refused") ? true : undefined,
     },
-    electionTracker: 1,
+    electionTracker: Number(query.get("fails") ?? 1),
     gameType: undefined,
     isOwner: true,
     nextGameCode: undefined,
-    pendingTransition: undefined,
+    // The pause after a vote is as long as in a game, then nobody moves the preview on
+    pendingTransition:
+      subStatus === "election_votingEnded"
+        ? { at: Date.now() + 6000, kind: "nextElection" }
+        : undefined,
     pictures,
     players: {
       self: all[0],

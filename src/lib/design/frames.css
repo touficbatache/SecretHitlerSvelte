@@ -398,6 +398,30 @@
   --in: var(--blue-face);
   --at: 8px;
 }
+/* a sign over a bar: light words on a dark centre, with a thin line around them */
+.new-look .banner.sign {
+  --d: 4px;
+  --at: 15.2px;
+  --mid: 17px;
+  --spot: initial;
+  width: min(196px, var(--W, 100vw) - 142px);
+  min-height: 46px;
+  padding: 0 14px;
+  font-size: 27px;
+  line-height: 1;
+  color: var(--ink);
+}
+.new-look .banner.sign.green {
+  --fr: url(art/frames/green.svg);
+  --face: var(--green-face);
+  --in: #1c2a25;
+  --ink: #c9f0de;
+}
+.new-look .banner.sign.red {
+  --fr: url(art/frames/red.svg);
+  --in: var(--red-in);
+  --ink: #ffe3d2;
+}
 .new-look .stamp {
   --fr: url(art/frames/black.svg);
   --d: 4px;
@@ -791,9 +815,9 @@
 .new-look .coin > .card {
   position: absolute;
   z-index: 1;
-  right: -13%;
-  top: -6%;
-  transform: rotate(12deg);
+  right: -20%;
+  top: -9.5%;
+  transform: rotate(38deg);
 }
 /* a seat round the table: seal, title plate, name. A player to pick is in picking.css */
 .new-look .seat {
