@@ -37,7 +37,7 @@
 .new-look .seal::after {
   z-index: -1;
   inset: 0;
-  background: var(--grain-soft), var(--disc) 0 0/100% 100% no-repeat;
+  background: var(--grain), var(--disc) 0 0/100% 100% no-repeat;
 }
 .new-look .seal > img {
   position: absolute;

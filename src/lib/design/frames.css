@@ -53,12 +53,11 @@
   z-index: -1;
   inset: 2px;
   pointer-events: none;
-  background: var(--paper);
+  background: var(--grain), var(--grain);
 }
-/* the light specks stand out more on dark paper */
 .new-look :is(.btn.dark, .stamp, .row, .panel)::before,
 .new-look .strip::after {
-  opacity: 0.55;
+  background: var(--grain);
 }
 .new-look .btn,
 .new-look .stamp,
@@ -684,7 +683,7 @@
   align-self: stretch;
   flex: 0 0 94.6px;
   margin: -0.6px 0 -0.6px -0.6px;
-  background: linear-gradient(rgba(0, 0, 0, 0) 10%, rgba(0, 0, 0, 0.075)), var(--paper),
+  background: linear-gradient(rgba(0, 0, 0, 0) 10%, rgba(0, 0, 0, 0.075)), var(--grain),
     var(--w) 7.6px calc(50% + 1.4px) / 79px auto no-repeat var(--face);
 }
 .new-look .word {

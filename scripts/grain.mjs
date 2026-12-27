@@ -1,5 +1,5 @@
 /**
- * Draws the paper grain of the stamped frames: `node scripts/paper.mjs` writes src/lib/design/art/paper.webp.
+ * Draws the paper grain of the new look: `node scripts/grain.mjs` writes src/lib/design/art/grain.webp.
  *
  * Fine and even, with as much light as dark: the paper keeps its colour and its brightness. A grain that
  * only darkens makes it look dirty, a coarse one looks like stains, and fibres look like hair.
@@ -9,7 +9,7 @@ import { writeFileSync } from "node:fs"
 
 import { chromium } from "@playwright/test"
 
-const OUT = process.argv[2] ?? "src/lib/design/art/paper.webp"
+const OUT = process.argv[2] ?? "src/lib/design/art/grain.webp"
 
 const browser = await chromium.launch()
 const page = await browser.newPage()
@@ -18,7 +18,7 @@ const picture = await page.evaluate(() => {
   const LIGHT = [255, 255, 255]
   const DARK = [96, 58, 10]
   /** How see-through the grain is: the strongest of its steps, of 255. */
-  const STRONGEST = 24
+  const STRONGEST = 13
   const STEPS = 4
 
   let seed = 20261227

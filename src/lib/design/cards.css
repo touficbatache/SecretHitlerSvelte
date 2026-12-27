@@ -45,8 +45,8 @@
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  background: linear-gradient(165deg, rgba(0, 0, 0, 0) 15%, rgba(0, 0, 0, var(--shade, 0.13))),
-    var(--grain-soft);
+  background: linear-gradient(165deg, rgba(90, 54, 0, 0) 15%, rgba(90, 54, 0, var(--shade, 0.07))),
+    var(--grain);
   box-shadow: inset calc(0.55 * var(--u)) calc(0.6 * var(--u)) 0 var(--hi),
     inset calc(0.6 * var(--u)) calc(1.4 * var(--u)) calc(0.8 * var(--u)) rgba(255, 255, 255, 0.35);
 }
@@ -99,8 +99,8 @@
   --of: 90;
   --k: calc(var(--w) / 46.02);
   --hi: #fffdf6;
-  --face: var(--grain-soft), var(--art) 0 0/100% 100% no-repeat,
-    linear-gradient(160deg, #f7ead5, #e6d9c3);
+  --face: var(--grain), var(--art) 0 0/100% 100% no-repeat,
+    linear-gradient(160deg, #fef3df, #f3e6d0);
   border-radius: calc(2.97 * var(--k));
   background: none;
   box-shadow: 0 calc(0.45 * var(--k)) 0 #c5b797, 0 calc(0.9 * var(--k)) 0 #a4946f,

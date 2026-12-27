@@ -650,7 +650,7 @@ const CATALOGUE = [
     group: "Panels and labels",
     name: "Dark window",
     format: "CSS with SVG edges",
-    files: ["art/frames/panel.svg", "art/paper.webp"],
+    files: ["art/frames/panel.svg", "art/grain.webp"],
     variants: [
       "title, dotted line and close button",
       "scrolling long text",
