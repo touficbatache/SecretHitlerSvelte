@@ -2,7 +2,7 @@
   import Icon from "@iconify/svelte"
   import { Canvas } from "@threlte/core"
   import { getContext } from "svelte"
-  import type { Readable } from "svelte/store"
+  import type { Readable, Writable } from "svelte/store"
   import { v4 as uuidV4 } from "uuid"
 
   import { page } from "$app/stores"
@@ -24,6 +24,11 @@
   import PresidentReviewingVeto from "$lib/components/PresidentReviewingVeto.svelte"
   import VoteView from "$lib/components/VoteView.svelte"
   import WaitingForReconnect from "$lib/components/WaitingForReconnect.svelte"
+  import {
+    provideReconnecting,
+    type ReconnectingWords,
+    reconnectingWords,
+  } from "$lib/design/reconnecting"
   import { type ActionResult, describeFailure, type GameAction } from "$lib/game_action"
   import type { GameData } from "$lib/game_data"
   import { winningTeam } from "$lib/game_ending"
@@ -190,15 +195,15 @@
   $: nextPresident = $gameData?.players.all.find(
     (player) => player.id === $gameData?.specialElectionPlayer,
   )
-  // Who the game waits for takes the place of the title, unless this player still has to play. While
-  // the title is hidden, it is a message
-  let reconnectText: string | undefined
+  // Who the game waits for takes the place of the title, unless this player still has to play. The bar
+  // says it too, and over a window it is a message
+  const reconnecting: Writable<readonly Player[]> = provideReconnecting()
+  let reconnectWords: ReconnectingWords | undefined
+  $: reconnectWords = reconnectingWords($reconnecting)
   $: title =
-    ownTurn === undefined && reconnectText !== undefined && !isTitleHidden
-      ? reconnectText
-      : $gameData?.subStatus === "presidentialPower_callSpecialElection" &&
-        $gameData.presidentialPower !== undefined &&
-        nextPresident !== undefined
+    $gameData?.subStatus === "presidentialPower_callSpecialElection" &&
+    $gameData.presidentialPower !== undefined &&
+    nextPresident !== undefined
       ? `The next President is ${nameInText(nextPresident.name)}`
       : minimizedText
 
@@ -224,6 +229,7 @@
           gameData={$gameData}
           {hasBar}
           {isSending}
+          reconnecting={ownTurn === undefined && !isTitleHidden ? reconnectWords : undefined}
           on:info={openInfo}
           on:leave={askToLeave}
           on:result={() => (isMinimized = false)}
@@ -391,11 +397,12 @@
             {/if}
             <WaitingForReconnect
               players={playersToWaitFor($gameData)}
-              bind:shownText={reconnectText}
-              let:text
+              bind:shownPlayers={$reconnecting}
             >
-              {#if isTitleHidden}
-                <svelte:component this={look.Message} icon="spinner">{text}</svelte:component>
+              {#if isTitleHidden && !hasBar && reconnectWords !== undefined}
+                <svelte:component this={look.Message} icon="spinner">
+                  {reconnectWords.who}{reconnectWords.rest}
+                </svelte:component>
               {/if}
             </WaitingForReconnect>
             {#if isMinimized && minimizedText !== undefined && !hasGameEnded}

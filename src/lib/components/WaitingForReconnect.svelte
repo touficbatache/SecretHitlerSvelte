@@ -12,8 +12,8 @@
   export let players: Player[] = []
   /** Ignores short drops, such as a page reload or a network switch. */
   export let gracePeriodMs: number = 5000
-  /** For the page to read: what this says now, undefined while nobody is offline. */
-  export let shownText: string | undefined = undefined
+  /** For the page to read: who this is about now. */
+  export let shownPlayers: readonly Player[] = []
 
   const offlineSince: Map<string, number> = new Map()
   let now: number = Date.now()
@@ -24,8 +24,6 @@
   $: shownPlayers = offlinePlayers.filter(
     (player) => now - (offlineSince.get(player.id) ?? now) >= gracePeriodMs,
   )
-
-  $: shownText = shownPlayers.length > 0 ? waitingText(shownPlayers) : undefined
 
   function trackOffline(offlinePlayers: Player[]) {
     const offlineIds: Set<string> = new Set(offlinePlayers.map((player) => player.id))
@@ -45,7 +43,7 @@
     }
   }
 
-  function waitingText(players: Player[]): string {
+  function waitingText(players: readonly Player[]): string {
     const who: string =
       players.length <= 2
         ? players.map((player) => nameInText(player.name)).join(" and ")
@@ -57,8 +55,8 @@
 </script>
 
 {#if shownPlayers.length > 0}
-  <!-- The new look shows the same text in its own way -->
-  <slot text={waitingText(shownPlayers)}>
+  <!-- The new look says it in its own way -->
+  <slot>
     <div
       class="pointer-events-none absolute inset-x-6 top-20 md:top-6 z-max flex justify-center"
       role="status"

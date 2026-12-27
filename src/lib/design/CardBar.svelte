@@ -7,12 +7,13 @@
    */
   import { createEventDispatcher, type EventDispatcher, onMount } from "svelte"
 
+  import BarActor from "$lib/design/BarActor.svelte"
+  import BarText from "$lib/design/BarText.svelte"
   import type { CardKind } from "$lib/design/Card.svelte"
   import type { Character } from "$lib/design/characters"
   import Icon from "$lib/design/Icon.svelte"
   import type { MoveWords, OwnMoveWords } from "$lib/design/move_words"
   import { deal, flyToPile } from "$lib/design/moves"
-  import Seat from "$lib/design/Seat.svelte"
   import TurningCard from "$lib/design/TurningCard.svelte"
   import { cardCaptions } from "$lib/discard"
   import { fitWidth } from "$lib/fit_width"
@@ -119,22 +120,10 @@
     </button>
     <div aria-live="polite">
       {#if actor !== undefined}
-        <div class="actor">
-          <Seat
-            character={actorCharacter}
-            colour={actorCharacter === undefined
-              ? "cream"
-              : actorCharacter.startsWith("liberal")
-              ? "blue"
-              : "red"}
-            isReconnecting={!actor.isConnected}
-            plate={actorPlate}
-            size={64}
-          />
-        </div>
+        <BarActor character={actorCharacter} plate={actorPlate} player={actor} />
       {/if}
       <h2 class="e ts" dir="auto" use:fitWidth={says.title}>{says.title}</h2>
-      <p class="question ts">{says.text}</p>
+      <BarText {actor} text={says.text} />
     </div>
     <button
       aria-label={team === undefined ? "Stop watching" : "Leave for now"}
@@ -223,24 +212,10 @@
     align-self: stretch;
     height: auto;
   }
-  .actor {
-    display: flex;
-    justify-content: center;
-    margin: calc(-6px + 4 * var(--g)) 0 calc(4 * var(--g));
-  }
-  .picking .question {
-    white-space: normal;
-    text-wrap: balance;
-  }
-  /* The whole width: the stamps are higher, next to the seal or to the title */
-  .picking .question.question {
-    margin-inline: -48px;
-    padding: 0;
-  }
   .own-move h2 {
     line-height: calc(44px + 2 * var(--g));
   }
-  .own-move .question {
+  .own-move :global(.question) {
     margin-top: calc(7px + var(--g));
     font-size: min(14px + 2 * var(--g), var(--W) * 0.0385);
     line-height: 1.2;

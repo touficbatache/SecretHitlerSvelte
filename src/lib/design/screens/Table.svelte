@@ -36,6 +36,7 @@
   import Icon from "$lib/design/Icon.svelte"
   import { teamName } from "$lib/design/move_words"
   import Pile from "$lib/design/Pile.svelte"
+  import type { ReconnectingWords } from "$lib/design/reconnecting"
   import RoleCard from "$lib/design/RoleCard.svelte"
   import Screen from "$lib/design/screens/Screen.svelte"
   import Seat, { PLATES } from "$lib/design/Seat.svelte"
@@ -48,6 +49,8 @@
   export let gameData: GameData
   /** What happens now, in the words of the page. */
   export let title: string | undefined = undefined
+  /** Who the game waits for, in place of the title. */
+  export let reconnecting: ReconnectingWords | undefined = undefined
   /** The slot "bar" is shown: the President picks a player, or the government holds policies. */
   export let hasBar: boolean = false
   /** The vote is on its way. */
@@ -181,8 +184,11 @@
           {/each}
         </ul>
         <h1 class="title e ts" role="status">
+          {#if reconnecting !== undefined}<Icon name="spinner" size={21} />{/if}
           <span
-            >{#if parts !== null}<b>{parts[1]}</b>{parts[2]}{:else}{said ?? ""}{/if}</span
+            >{#if reconnecting !== undefined}<b>{reconnecting.who}</b
+              >{reconnecting.rest}{:else if parts !== null}<b>{parts[1]}</b
+              >{parts[2]}{:else}{said ?? ""}{/if}</span
           >
           {#if gameData.pendingTransition !== undefined}
             <CountDown

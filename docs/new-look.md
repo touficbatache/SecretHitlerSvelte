@@ -76,6 +76,11 @@ membership card) still opens a window over the game.
   today's look keeps its question and its "Are you sure?".
 - The Chancellor taps the policy to **enact**. The server is still told which one is **discarded**, the other one.
 
+- For the other players, the bar shows who has to play. When that player is away for more than 5 seconds,
+  "Reconnecting…" takes the place of the text. The hidden text keeps its room, so the boards don't move. Without a
+  bar, it is in place of the title over the boards, and with a window open, a message over it. To see it with
+  made-up players: `/design/gameplay?phase=election_presidentChoosingChancellor&offline=phishman`.
+
 ## Installing the app
 
 Chrome tells the page when it can install the app, and the page then shows a button. iPhones and iPads

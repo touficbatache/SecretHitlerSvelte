@@ -13,7 +13,7 @@ import {
   db,
   enterGame,
   executedPlayers,
-  expectBannerText,
+  expectReconnecting,
   failApi,
   FAKE_API_PORT,
   gameInfo,
@@ -91,7 +91,7 @@ test("presence stays connected from the waiting room, through the intro, to the 
   expect(await isConnected(code, ALICE.uid)).toBe(true)
 })
 
-test("an offline President shows 'Waiting for carol to reconnect…' after 5 seconds", async () => {
+test("the game says that an offline President is reconnecting after 5 seconds", async () => {
   const code: string = "700002"
   await db("PUT", `ongoingGames/${code}`, gameInProgress())
   await Promise.all([enterGame(alice, code, "/gameplay"), enterGame(bob, code, "/gameplay")])
@@ -108,8 +108,8 @@ test("an offline President shows 'Waiting for carol to reconnect…' after 5 sec
   await db("PUT", `ongoingGames/${code}/connected/carol`, false)
   await sleep(3000)
   await expect(reconnectBanner(alice)).toHaveCount(0)
-  await expectBannerText(alice, "Waiting for carol to reconnect…")
-  await expectBannerText(bob, "Waiting for carol to reconnect…")
+  await expectReconnecting(alice, "carol")
+  await expectReconnecting(bob, "carol")
 
   await db("PUT", `ongoingGames/${code}/connected/carol`, true)
   await expect(reconnectBanner(alice)).toHaveCount(0, { timeout: 3000 })
@@ -137,7 +137,7 @@ test("a vote only waits for the offline players who haven't voted", async () => 
     },
     connected: { [ALICE.uid]: true, [BOB.uid]: true, carol: false, dave: false, eve: true },
   })
-  await expectBannerText(bob, "Waiting for dave to reconnect…")
+  await expectReconnecting(bob, "dave")
 })
 
 test("'Leave for now' makes the others wait, and rejoining ends the wait", async () => {
@@ -153,7 +153,7 @@ test("'Leave for now' makes the others wait, and rejoining ends the wait", async
   await alice.getByText("The game will wait for you. Rejoin from Game history.").waitFor()
   await alice.locator("button", { hasText: "Leave for now" }).click()
   await until(async () => (await isConnected(code, ALICE.uid)) === false, "alice offline")
-  await expectBannerText(bob, "Waiting for alice to reconnect…")
+  await expectReconnecting(bob, "alice")
 
   await enterGame(alice, code, "/gameplay")
   await until(async () => (await isConnected(code, ALICE.uid)) === true, "alice back")

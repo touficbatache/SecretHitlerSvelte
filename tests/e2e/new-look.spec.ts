@@ -14,6 +14,7 @@ import {
   pinBoxes,
   playfulButton,
   rawDb,
+  expectReconnecting,
   reconnectBanner,
   resetApi,
   setPublicGames,
@@ -127,28 +128,34 @@ test("a game that can't be downloaded says so, and opens with another try", asyn
   await expect(ballotToPick(alice, "ja")).toBeVisible({ timeout: 20_000 })
 })
 
-test("who the game waits for shows over the boards, on a phone and on a computer", async () => {
+test("who the game waits for shows in the bar or over a window, on a phone and on a computer", async () => {
   const code: string = "700204"
+  const peeking: Record<string, unknown> = {
+    status: "presidentialPower",
+    subStatus: "presidentialPower_policyPeek",
+    currentSession: { presidentId: "carol", chancellorId: "dave" },
+  }
   for (const size of [PHONE, COMPUTER]) {
     await alice.setViewportSize(size)
-    await db("PUT", `ongoingGames/${code}`, gameInProgress(discarding("carol")))
-    await db("PUT", `ongoingGames/${code}/connected/dave`, true)
-    await db("PUT", `ongoingGames/${code}/connected/carol`, false)
-    await enterGame(alice, code, "/gameplay")
-    const banner: Locator = reconnectBanner(alice)
-    await expect(banner).toHaveText("Waiting for carol to reconnect…", { timeout: 20_000 })
-    // What a player sees at its middle is the message itself, not a window over it
-    const isOnTop: boolean = await banner.evaluate((element) => {
-      const style: HTMLStyleElement = document.createElement("style")
-      // The message lets clicks through, so it would never be found
-      style.textContent = ".messages * { pointer-events: auto !important }"
-      document.head.append(style)
-      const { x, y, width, height }: DOMRect = element.getBoundingClientRect()
-      const top: Element | null = document.elementFromPoint(x + width / 2, y + height / 2)
-      style.remove()
-      return element.contains(top)
-    })
-    expect(isOnTop).toBe(true)
+    for (const phase of [discarding("carol"), peeking]) {
+      await db("PUT", `ongoingGames/${code}`, gameInProgress(phase))
+      await db("PUT", `ongoingGames/${code}/connected/dave`, true)
+      await db("PUT", `ongoingGames/${code}/connected/carol`, false)
+      await enterGame(alice, code, "/gameplay")
+      await expectReconnecting(alice, "carol")
+      // What a player sees at its middle is the text itself, not a window over it
+      const isOnTop: boolean = await reconnectBanner(alice).evaluate((element) => {
+        const style: HTMLStyleElement = document.createElement("style")
+        // The message lets clicks through, so it would never be found
+        style.textContent = ".messages * { pointer-events: auto !important }"
+        document.head.append(style)
+        const { x, y, width, height }: DOMRect = element.getBoundingClientRect()
+        const top: Element | null = document.elementFromPoint(x + width / 2, y + height / 2)
+        style.remove()
+        return element.contains(top)
+      })
+      expect(isOnTop).toBe(true)
+    }
   }
 })
 

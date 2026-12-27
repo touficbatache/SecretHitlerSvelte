@@ -28,12 +28,16 @@ const PICTURES: readonly string[] = [
   "liberal_5",
 ]
 
-/** A made-up game for the previews, set from the address: ?players=7&team=fascist&phase=vote */
+/**
+ * A made-up game for the previews, set from the address: ?players=7&team=fascist&phase=vote. With
+ * &offline=phishman,seif these players are away: the game says so after 5 seconds.
+ */
 export function previewGame(subStatus: GameSubStatus, query: URLSearchParams): GameData {
   const count: number = Number(query.get("players") ?? 6)
   const isFascist: boolean = query.get("team") === "fascist"
   const me: string | null = query.get("me")
   const president: number = me === "president" ? 0 : 1
+  const offline: string[] = (query.get("offline") ?? "olivier").split(",")
   const isOver: boolean = subStatus.startsWith("gameEnded")
   const isVote: boolean = subStatus.startsWith("election_voting")
   const pictures: string[] = PICTURES.slice(0, count)
@@ -61,7 +65,7 @@ export function previewGame(subStatus: GameSubStatus, query: URLSearchParams): G
       role: undefined,
       membership: pictures[index].startsWith("liberal") ? "liberal" : "fascist",
       self: index === 0,
-      isConnected: index !== 5,
+      isConnected: !offline.includes(name),
       isExecuted: (count > 6 || isOver) && index === 4,
       isInvestigated: count > 6 && index === 2,
       isPresident: index === president,
