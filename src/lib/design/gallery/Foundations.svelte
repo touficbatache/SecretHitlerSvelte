@@ -88,13 +88,10 @@
     <Variant isWide name="long reading text with section titles">
       <div class="reading">
         <h3>How to win</h3>
-        <p>Liberals win when 5 liberal policies are enacted, or when Hitler is executed.</p>
-        <p>
-          Fascists win when 6 fascist policies are enacted, or when Hitler is elected Chancellor
-          once 3 fascist policies are enacted.
-        </p>
+        <p>Liberals win when their board is filled, meaning 5 liberal policies are enacted.</p>
+        <p>Fascists win when their board is filled, meaning 6 fascist policies are enacted.</p>
         <h3>Election tracker</h3>
-        <p>Each government that is voted down moves the tracker one step.</p>
+        <p>Each time a government is voted down, the tracker moves one step.</p>
       </div>
     </Variant>
   </Tile>

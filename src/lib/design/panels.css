@@ -400,41 +400,20 @@
   background: radial-gradient(circle, var(--sand) 0.8px, rgba(205, 191, 152, 0) 1.15px) 50% 0/3.75px
     2px repeat-x;
 }
-.new-look .powers {
-  position: relative;
-  box-sizing: border-box;
-  margin: 0;
-  padding: 15px 18px 17px;
-  font-size: 15px;
-  line-height: 1.5;
+/* the powers: words instead of numbers, and the column of the game being played */
+.new-look .numbers.words {
+  table-layout: auto;
+  font-size: 14px;
+  line-height: 1.25;
 }
-/* the powers of other games: a dotted box, as inside a text field */
-.new-look .powers:not(.panel) {
-  border-radius: 3px;
-  background: var(--field);
+.new-look .numbers.words :is(th, td) {
+  padding: 6px 2px;
 }
-.new-look .powers:not(.panel)::after {
-  content: "";
-  position: absolute;
-  inset: 5px;
-  border: 1.5px dotted rgba(205, 191, 152, 0.45);
-  border-radius: 2px;
-  pointer-events: none;
+.new-look .numbers.words tr > :first-child {
+  width: auto;
 }
-.new-look .powers > h4 {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px 10px;
-  margin: 0 0 5px;
-  color: var(--amber);
-  font: var(--weight) 17px/1.3 var(--text-font);
-}
-.new-look .powers > ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.new-look .numbers .of-game {
+  background: var(--red2);
 }
 
 /* ---------- windows ---------- */

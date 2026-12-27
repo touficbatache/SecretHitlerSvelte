@@ -61,7 +61,7 @@ test("the rules open from the home page's menu, and About from their last line",
   await alice.goto("/")
   await openMenu(alice)
   await playfulButton(alice, "How to play").click()
-  await expect(rules(alice).getByText("win when 5 liberal policies are enacted")).toBeVisible()
+  await expect(rules(alice).getByText("meaning 5 liberal policies are enacted")).toBeVisible()
   // Nothing to point out: there is no game
   await expect(rules(alice).getByText("This game", { exact: true })).toHaveCount(0)
   await rules(alice).getByRole("button", { name: "About this game" }).click()
@@ -69,7 +69,7 @@ test("the rules open from the home page's menu, and About from their last line",
   await expect(rules(alice)).toHaveCount(0)
   // Its arrow goes back to the rules, from their first line
   await about(alice).getByRole("button", { name: "Back" }).click()
-  await expect(rules(alice).getByText("Everyone gets a secret role.")).toBeInViewport()
+  await expect(rules(alice).getByText("each player gets a secret role")).toBeInViewport()
   await expect(rules(alice).getByRole("button", { name: "Back" })).toHaveCount(0)
 
   // Closed from About, they open on the rules the next time
@@ -104,6 +104,13 @@ test("the rules open over a move window, which still works once they are closed"
   await gameInfo(alice).click()
   await playfulButton(alice, "How to play").click()
   await expect(rules(alice).locator('[aria-current="true"]')).toContainText("5 or 6 players")
+  await expect(rules(alice).locator("td.of-game")).toHaveText([
+    "–",
+    "–",
+    "Policy peek",
+    "Execution",
+    "Execution",
+  ])
   // Only the rules are left over the move window
   await expect(alice.getByText("Game info")).toHaveCount(0)
   await close(rules(alice))
@@ -163,7 +170,13 @@ test("in a 7-player game, the rules point out the powers for 7 or 8 players", as
   const highlighted: Locator = rules(alice).locator('[aria-current="true"]')
   await expect(highlighted).toHaveCount(1)
   await expect(highlighted).toContainText("7 or 8 players")
-  await expect(highlighted).toContainText("2nd: Investigation")
+  await expect(rules(alice).locator("td.of-game")).toHaveText([
+    "–",
+    "Investigation",
+    "Special election",
+    "Execution",
+    "Execution",
+  ])
   await close(rules(alice))
 })
 
