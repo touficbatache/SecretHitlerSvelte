@@ -111,3 +111,24 @@ coins, the strips and the words). To change one, change the script and run `node
 Chrome tells the page when it can install the app, and the page then shows a button. iPhones and iPads
 have nothing of the kind: only the player can do it, with Share, then "Add to Home Screen". See
 [`src/lib/install.ts`](../src/lib/install.ts).
+
+## The top of the installed app
+
+Since iOS 26, an iPhone blurs the top of an app opened from the Home Screen, down to about 105 px, so the
+first row of the game table was blurred. Moving the page down doesn't remove the blur, and `theme-color` and the
+page's background have no effect on it. Safari looks at the middle of the screen, 4 px from the top, for an
+element that is `fixed` or `sticky`, solid and at least 90% wide. When it finds one, it paints the area
+behind the clock in that element's colour and doesn't blur anything.
+
+`#ios-top-bar` in [`src/app.html`](../src/app.html) is that element. It is in both looks, and can't be seen:
+
+- Above 10 px high, Safari reads the colour from the CSS without looking at what is drawn. With
+  `background-clip: text` and no text, nothing is drawn. So it has to stay 11 px high or more.
+- It must be in the page from the start, above everything else, and without `backdrop-filter`.
+- `apple-mobile-web-app-status-bar-style` must not be `black-translucent`: the blur then always stays. An
+  app keeps the value it had when it was added to the Home Screen.
+- A window opened with `showModal()` is above it, whatever its `z-index`.
+
+It works on a real iPhone, with our `black` status bar (December 2026). None of this is documented by Apple, so it
+can change, and only a real iPhone shows it:
+[the rules, read in Safari's source](https://github.com/rexdotsh/ios-pwa-top-blur).

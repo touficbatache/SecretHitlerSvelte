@@ -34,9 +34,36 @@
       addEventListener("appinstalled", () => (window.installPrompt = undefined))
     </script>
 
+    <!-- iOS 27 blurs the top of an installed app, unless it finds a solid bar fixed there: see
+      "The top of the installed app" in docs/new-look.md before changing anything here -->
+    <style>
+      #ios-top-bar {
+        display: none;
+      }
+      @supports (-webkit-touch-callout: none) {
+        @media (display-mode: standalone) {
+          #ios-top-bar {
+            display: block;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 11px;
+            z-index: 2147483647;
+            pointer-events: none;
+            background-color: #0d0d0d;
+            /* Only behind its text, and it has none: nothing is drawn over the page */
+            -webkit-background-clip: text;
+            background-clip: text;
+          }
+        }
+      }
+    </style>
+
     %sveltekit.head%
   </head>
   <body data-sveltekit-preload-data="hover">
+    <div id="ios-top-bar" aria-hidden="true"></div>
     <div style="display: contents">%sveltekit.body%</div>
   </body>
 </html>

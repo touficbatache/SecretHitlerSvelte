@@ -1,4 +1,5 @@
 import {
+  type APIResponse,
   type BrowserContext,
   devices,
   expect,
@@ -136,4 +137,39 @@ test("installing: on a computer, the button is at the bottom right of the home p
   await button.click()
   await expect(page.locator("body")).toHaveAttribute("data-install-prompts", "1")
   await expect(button).toHaveCount(0)
+})
+
+test("installed on an iPhone: an invisible bar at the top keeps iOS from blurring it", async ({
+  browser,
+}) => {
+  const context: BrowserContext = await browser.newContext(devices["iPhone 13"])
+  const page: Page = await context.newPage()
+  const bar: Locator = page.locator("#ios-top-bar")
+  await page.goto("/")
+  await expect(bar).toBeHidden()
+
+  // Chromium can't be an installed iPhone app, so both conditions are made true in the page
+  await page.route("/", async (route) => {
+    const response: APIResponse = await route.fetch()
+    let html: string = await response.text()
+    for (const [condition, always] of [
+      ["@supports (-webkit-touch-callout: none)", "@supports (display: block)"],
+      ["@media (display-mode: standalone)", "@media all"],
+    ]) {
+      expect(html).toContain(condition)
+      html = html.replace(condition, always)
+    }
+    await route.fulfill({ response, body: html })
+  })
+  await page.reload()
+  await expect(bar).toBeVisible()
+
+  // What iOS looks for: fixed at the top, the whole width, more than 10 px high, and a solid colour
+  expect(await bar.boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 11 })
+  await expect(bar).toHaveCSS("position", "fixed")
+  await expect(bar).toHaveCSS("background-color", "rgb(13, 13, 13)")
+  // What the player must not notice: it draws nothing, and taps go through it
+  await expect(bar).toHaveCSS("background-clip", "text")
+  await expect(bar).toHaveCSS("pointer-events", "none")
+  await context.close()
 })
