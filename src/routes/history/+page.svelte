@@ -55,10 +55,13 @@
     return subStatus?.split("gameEnded_")[1]
   }
 
+  function isOngoing({ status, subStatus }: Pick<GameInfo, "status" | "subStatus">): boolean {
+    return getWinningTeam(subStatus) === undefined && status !== "waiting"
+  }
+
   /** What the new look says of a game. */
   function listed(game: GameInfo): HistoryGame {
     const winner: string | undefined = getWinningTeam(game.subStatus)
-    const isOngoing: boolean = winner === undefined && game.status !== "waiting"
     return {
       code: game.code,
       facts: [
@@ -68,10 +71,10 @@
       result:
         winner !== undefined
           ? (`${winner} win` as HistoryGame["result"])
-          : isOngoing
+          : isOngoing(game)
           ? "ongoing"
           : "not started",
-      phase: isOngoing ? camelCaseToWords(game.status) : undefined,
+      phase: isOngoing(game) ? camelCaseToWords(game.status) : undefined,
       isPublic: game.visibility === "public",
       isArchived: game.archived === true,
     }
@@ -129,7 +132,7 @@
       on:copy={({ detail }) => copyGameCode(detail)}
       on:create={() => goto("/createGame")}
       on:join={() => goto("/joinGame")}
-      on:rejoin={({ detail }) => join(detail)}
+      on:open={({ detail }) => join(detail)}
       on:retry={() => invalidateAll()}
       press={revealHold.press}
       release={revealHold.release}
@@ -306,8 +309,10 @@
                           enabled={!isJoining}
                           extraClasses="text-sm"
                           on:click={() => join(code)}
-                          size="extra-small">Rejoin</PlayfulButton
+                          size="extra-small"
                         >
+                          {isOngoing({ status, subStatus }) ? "Rejoin" : "View"}
+                        </PlayfulButton>
                       {/if}
                     </div>
                   </td>

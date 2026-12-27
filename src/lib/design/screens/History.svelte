@@ -40,21 +40,21 @@
   export let release: () => void
   export let copiedCode: string | undefined = undefined
   export let isJoining: boolean = false
-  /** Why a game couldn't be rejoined. */
+  /** Why a game couldn't be opened. */
   export let error: string = ""
   export let isErrorOpen: boolean = false
 
   const dispatch: EventDispatcher<{
     back: null
     copy: string
-    rejoin: string
+    open: string
     retry: null
     create: null
     join: null
   }> = createEventDispatcher<{
     back: null
     copy: string
-    rejoin: string
+    open: string
     retry: null
     create: null
     join: null
@@ -97,13 +97,13 @@
           <!-- No key: an old game's code can be used again by a newer one -->
           {#each games as { code, facts, result, phase, isPublic, isArchived }}
             <GameTicket
-              canRejoin={!isArchived}
+              canOpen={!isArchived}
               {code}
               disabled={isJoining}
               {facts}
               isCodeHidden={hasHiddenCodes && !isRevealed}
               {isPublic}
-              on:click={() => dispatch("rejoin", code)}
+              on:click={() => dispatch("open", code)}
               {phase}
               {result}
             >
