@@ -76,21 +76,21 @@ const TARGET = {
 }
 
 /* The teeth: points that start `from` the corner, or scallops of the radius `from`, one every `step`,
-   up to a side `long` */
+   up to a side `long`: at least 1200, so that a file opened on its own is whole too */
 const points = (from, step, long) => ({ kind: "points", from, step, long })
 const scallops = (from, step, long) => ({ kind: "scallops", from, step, long })
 const plain = (from, long) => ({ kind: "plain", from, long })
 
 /* thick: how thick the paper is. dots: colour, how far in, width, one every. centre: colour, how far in.
    lines: colour, how far in, width. rounds: the quarter circles in the corners of the centre: colour, radius,
-   radius of the bend of the line around them. hole: where the hole in
-   the middle starts: the colour of the middle is --in, in frames.css. light: what the light does inside the
+   radius of the bend of the line around them. hole: where the hole in the middle starts. Its colour is --in, in
+   frames.css, and has to be the one of centre. light: what the light does inside the
    first line, at the top and at the bottom; "glow" is for paper without a line, in its middle. */
 const ON_DARK = ["#fff", 0.05, "#000", 0.12]
 const FRAMES = {
   black: {
     ...BLACK,
-    teeth: points(4.5, 4.8, 200),
+    teeth: points(4.5, 4.8, 1200),
     thick: 4,
     dots: ["#0c0c0b", 5, 1.84, 2.556],
     centre: ["#141413", 8],
@@ -109,7 +109,7 @@ const FRAMES = {
   "blue-banner": {
     ...BLUE,
     glow: ["#d8ffff", 0.45],
-    teeth: scallops(3.4, 6.171, 900),
+    teeth: scallops(3.4, 6.171, 1200),
     thick: 7,
     dots: ["#004e6e", 6.2, 2.1, 2.892],
     hole: 13,
@@ -124,7 +124,7 @@ const FRAMES = {
   },
   "blue-icon": {
     ...BLUE,
-    teeth: scallops(2.5, 4.667, 200),
+    teeth: scallops(2.5, 4.667, 1200),
     thick: 4,
     dots: ["#004e6e", 4.8, 1.7, 2.6],
     centre: ["#005477", 7],
@@ -132,7 +132,7 @@ const FRAMES = {
   },
   "blue-tag": {
     ...BLUE,
-    teeth: scallops(1.8, 3.044, 600),
+    teeth: scallops(1.8, 3.044, 1200),
     thick: 1.5,
     centre: ["#005477", 2.4],
     hole: 5,
@@ -168,10 +168,10 @@ const FRAMES = {
     lines: [["#6d695c", 10.4, 1]],
     hole: 13,
   },
-  digit: { ...CREAM, teeth: points(4, 4, 200), thick: 4, lines: [["#2b2c2a", 4, 1]], hole: 5 },
+  digit: { ...CREAM, teeth: points(4, 4, 1200), thick: 4, lines: [["#2b2c2a", 4, 1]], hole: 5 },
   "gold-tag": {
     ...GOLD,
-    teeth: points(4.7, 3.086, 600),
+    teeth: points(4.7, 3.086, 1200),
     thick: 2.5,
     lines: [["#6b4a14", 2.9, 0.7]],
     hole: 5,
@@ -182,6 +182,14 @@ const FRAMES = {
     thick: 4,
     dots: ["#1f4236", 5.2, 1.9, 2.573],
     centre: ["#1f4236", 7.6],
+    hole: 13,
+  },
+  "green-sign": {
+    ...GREEN,
+    teeth: points(4.5, 5, 1200),
+    thick: 4,
+    dots: ["#1f4236", 5.2, 1.9, 2.573],
+    centre: ["#1c2a25", 7.6],
     hole: 13,
   },
   grey: {
@@ -227,7 +235,7 @@ const FRAMES = {
   "red-banner": {
     ...RED,
     glow: ["#ffc08a", 0.4],
-    teeth: points(4, 6, 900),
+    teeth: points(4, 6, 1200),
     thick: 7,
     dots: ["#930606", 6.2, 2.1, 2.892],
     hole: 13,
@@ -242,7 +250,7 @@ const FRAMES = {
   },
   "red-icon": {
     ...RED,
-    teeth: points(5, 4.4, 200),
+    teeth: points(5, 4.4, 1200),
     thick: 4,
     dots: ["#930606", 4.8, 1.7, 2.036],
     centre: ["#9d0606", 7],
@@ -250,7 +258,7 @@ const FRAMES = {
   },
   "red-tag": {
     ...RED,
-    teeth: points(4.25, 3.214, 600),
+    teeth: points(4.25, 3.214, 1200),
     thick: 1.5,
     centre: ["#9d0606", 2.4],
     hole: 5,
@@ -277,14 +285,14 @@ const FRAMES = {
   },
   "silver-tag": {
     ...SILVER,
-    teeth: scallops(1.6, 3.089, 600),
+    teeth: scallops(1.6, 3.089, 1200),
     thick: 2.5,
     lines: [["#55524a", 2.9, 0.7]],
     hole: 5,
   },
   "target-tag": {
     ...TARGET,
-    teeth: points(5, 3, 600),
+    teeth: points(5, 3, 1200),
     thick: 2.5,
     lines: [["#fbf3b0", 2.9, 0.75]],
     hole: 5,

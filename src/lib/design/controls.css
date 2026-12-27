@@ -100,7 +100,11 @@
 /* held down, as long as the code shows */
 .new-look .stamp.held {
   --ink: var(--amber);
-  --in: #2c2415;
+}
+/* a veil of amber over the centre of its frame, which has one colour */
+.new-look .stamp.held::before {
+  inset: 8px;
+  background-color: rgba(251, 200, 80, 0.07);
 }
 
 /* so that "Streamer mode" keeps its one line on a phone */

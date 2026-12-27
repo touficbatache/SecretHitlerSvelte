@@ -891,7 +891,7 @@ const CATALOGUE = [
     group: "Panels and labels",
     name: "Sign of the election",
     format: "CSS with SVG edges",
-    files: ["art/frames/green.svg", "art/frames/red.svg"],
+    files: ["art/frames/green-sign.svg", "art/frames/red.svg"],
     variants: ["vote open, or government elected", "government rejected"],
     screens: ["Vote", "Vote result", "Watching a game"],
   },

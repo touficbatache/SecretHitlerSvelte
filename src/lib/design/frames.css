@@ -55,7 +55,7 @@
   pointer-events: none;
   background: var(--grain), var(--grain);
 }
-.new-look :is(.btn.dark, .stamp, .row, .panel)::before,
+.new-look :is(.btn.dark, .stamp, .row, .panel, .banner.sign, .tag.red, .tag.blue)::before,
 .new-look .strip::after {
   background: var(--grain);
 }
@@ -388,7 +388,7 @@
   color: var(--ink);
 }
 .new-look .banner.sign.green {
-  --fr: url(art/frames/green.svg);
+  --fr: url(art/frames/green-sign.svg);
   --face: var(--green-face);
   --in: #1c2a25;
   --ink: #c9f0de;
