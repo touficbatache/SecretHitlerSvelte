@@ -408,17 +408,12 @@ export const ballotsIn: (within: Locator, side: "ja" | "nein" | "back") => Locat
   side,
 ) => within.getByLabel({ ja: "Ja", nein: "Nein", back: "Ballot, face down" }[side], { exact: true })
 
-/** The players shown as executed. The new look has a cross on them, or a label while others are picked. */
+/** The players shown as executed. The new look has a label on them. */
 export const executedPlayers: (page: Page) => Locator = (page) =>
   isNewLook
-    ? page
-        .getByRole("listitem")
-        .filter({ has: page.getByAltText("Executed").or(page.getByText("executed")) })
+    ? page.getByRole("listitem").filter({ has: page.getByText("executed") })
     : page.locator(".opacity-30:visible")
 
-/** On a computer, the new look has the lines of the menu at the top, and the account's under a button. */
-export const hasMenuBar: (page: Page) => boolean = (page) =>
-  isNewLook && (page.viewportSize()?.width ?? 0) >= 900
 /** What Game history says to a player who has no games. */
 export const NO_GAMES: string = isNewLook ? "No games yet" : "You haven't played any games yet."
 

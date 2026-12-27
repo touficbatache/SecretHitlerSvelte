@@ -424,7 +424,7 @@ test("both screens name the player who was executed, for as long as the pause la
   })
   for (const page of [alice, bob]) {
     await expect(page.getByText("eve was executed")).toBeVisible()
-    // Still in the window, dimmed. In the new look, there is no window: a cross in the players' list
+    // Still in the window, dimmed. In the new look, there is no window: a label in the players' list
     const executed: Locator = isNewLook ? executedPlayers(page) : page.locator(".z-max .opacity-30")
     await expect(executed).toHaveCount(1)
     await expect(executed).toHaveText(/eve/)
@@ -1185,7 +1185,7 @@ test("Game info lists each team's pictures in a fixed order, the executed like t
     ? [...liberals, ...fascists]
     : [...fascists, ...liberals]
   // Which team eve was on stays secret: no picture is dimmed
-  const marked: Locator = isNewLook ? info.getByAltText("Executed") : info.locator(".opacity-30")
+  const marked: Locator = isNewLook ? info.getByText("executed") : info.locator(".opacity-30")
   await expect(faces).toHaveCount(5)
   await expect(marked).toHaveCount(0)
   expect(await pictures()).toEqual(inPictureOrder)

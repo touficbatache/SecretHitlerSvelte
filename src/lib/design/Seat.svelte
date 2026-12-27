@@ -11,7 +11,6 @@
 <script lang="ts">
   /** A player: their seal, what is on it, and their name. Choices.svelte has the players to pick. */
   import badge from "$lib/design/art/badge-reconnecting.svg"
-  import cross from "$lib/design/art/cross.svg"
   import laurel from "$lib/design/art/laurel.svg"
   import unknown from "$lib/design/art/portrait-neutral.svg"
   import Card from "$lib/design/Card.svelte"
@@ -46,13 +45,15 @@
     <span class="coin {colour}" class:executed={isExecuted} style="--s: {size}px">
       <img alt="" src={character === undefined ? unknown : CHARACTERS[character].portrait} />
       {#if plate === "President"}<img alt="" class="laurel" src={laurel} />{/if}
-      {#if isExecuted}<img alt="Executed" class="cross" src={cross} />{/if}
       {#if ballot !== undefined}<Card kind="ballot-{ballot}" width="calc(var(--s) * 0.46)" />{/if}
       {#if isReconnecting}
         <img alt="Reconnecting" class="lost" class:left={ballot !== undefined} src={badge} />
       {/if}
     </span>
-    {#if plate !== undefined}<span class="tag {PLATES[plate]}">{plate.toUpperCase()}</span>{/if}
+    {#if isExecuted}
+      <span class="tag dead">EXECUTED</span>
+    {:else if plate !== undefined}<span class="tag {PLATES[plate]}">{plate.toUpperCase()}</span
+      >{/if}
   {/if}
   {#if isNameHidden}
     <span aria-label="Hidden name" class="hidden-name" role="img" />

@@ -181,7 +181,7 @@
     </Variant>
   </Tile>
 
-  <Tile id="executed-cross" on="quilt">
+  <Tile id="executed-label" on="quilt">
     <Variant name="over a seal">
       <div class="line">
         <Seat isExecuted name="vivi" size={72} />
