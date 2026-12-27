@@ -16,6 +16,7 @@
   import PickBar from "$lib/design/PickBar.svelte"
   import type { Candidate } from "$lib/design/picking"
   import { somebody } from "$lib/design/screens/previews/players"
+  import RulesDrawing from "$lib/design/screens/RulesDrawing.svelte"
   import Seat from "$lib/design/Seat.svelte"
   import TeamRow from "$lib/design/TeamRow.svelte"
   import Window from "$lib/design/Window.svelte"
@@ -545,6 +546,52 @@
     {/each}
   </Tile>
 
+  <Tile id="rules-drawings" isWide>
+    <Variant name="roles and teams">
+      <div class="drawings">
+        <RulesDrawing name="roles" />
+        <RulesDrawing name="who-knows" />
+      </div>
+    </Variant>
+    <Variant name="two ways to win">
+      <div class="drawings">
+        <RulesDrawing name="liberals-win" />
+        <RulesDrawing name="fascists-win" />
+      </div>
+    </Variant>
+    <Variant name="a round">
+      <div class="drawings">
+        <RulesDrawing name="government" />
+        <RulesDrawing name="votes" />
+        <RulesDrawing name="legislation" />
+        <RulesDrawing name="policies" />
+      </div>
+    </Variant>
+    <Variant name="term limits">
+      <div class="drawings">
+        <RulesDrawing name="term-limits" />
+      </div>
+    </Variant>
+    <Variant name="election tracker">
+      <div class="drawings">
+        <RulesDrawing name="tracker" />
+      </div>
+    </Variant>
+    <Variant name="powers">
+      <div class="drawings">
+        <RulesDrawing name="policy-peek" />
+        <RulesDrawing name="investigation" />
+        <RulesDrawing name="special-election" />
+        <RulesDrawing name="execution" />
+      </div>
+    </Variant>
+    <Variant name="veto">
+      <div class="drawings">
+        <RulesDrawing name="veto" />
+      </div>
+    </Variant>
+  </Tile>
+
   <Tile id="countdown" on="quilt">
     <Variant name="small, next to a message">
       <Message policy="liberal" {seconds}>A liberal policy was enacted</Message>
@@ -648,6 +695,15 @@
 
   .side .status {
     margin-top: 16px;
+  }
+
+  .drawings {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    width: 318px;
+    max-width: 100%;
   }
 
   .low-bar {

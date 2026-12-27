@@ -9,6 +9,8 @@
   export let title: string
   /** The button before the title, which sends "back". */
   export let hasBack: boolean = false
+  /** In the new look: a wider window on a computer, with drawings beside the text. */
+  export let isDrawn: boolean = false
 
   const dispatch: EventDispatcher<{ back: null }> = createEventDispatcher<{ back: null }>()
 
@@ -18,7 +20,8 @@
 {#if isNewLook}
   {#if open}
     {#await import("$lib/design/screens/Reading.svelte") then { default: Reading }}
-      <Reading {hasBack} on:back on:close={() => (open = false)} {title}><slot /></Reading>
+      <Reading {hasBack} {isDrawn} on:back on:close={() => (open = false)} {title}><slot /></Reading
+      >
     {/await}
   {/if}
 {:else}

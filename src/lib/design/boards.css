@@ -195,8 +195,17 @@
   top: 9.7%;
   width: 7.104%;
   height: 51.59%;
-  border-radius: 50%;
   transition: left 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+/* the token without its tracker, in How to play */
+.new-look .token {
+  --u: 1px;
+  width: 26px;
+  height: 26px;
+}
+.new-look .tracker > i,
+.new-look .token {
+  border-radius: 50%;
   background: radial-gradient(
       closest-side,
       #68abe2 21%,

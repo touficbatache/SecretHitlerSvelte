@@ -80,6 +80,36 @@ test("the rules open from the home page's menu, and About from their last line",
   await close(rules(alice))
 })
 
+test("each part of the rules has its drawing, only in the new look and only for the eyes", async ({
+  browser,
+}) => {
+  // 318 pixels is the width they are laid out in: a narrow phone gets them smaller
+  for (const width of [320, 1280]) {
+    const page: Page = await (
+      await browser.newContext({ viewport: { width, height: 700 } })
+    ).newPage()
+    await signIn(page, ALICE)
+    await page.goto("/")
+    await openMenu(page)
+    await playfulButton(page, "How to play").click()
+    await expect(rules(page).getByText("the President peeks at the next 3 policies")).toBeVisible()
+    const drawings: Locator = rules(page).locator(".drawing")
+    await expect(drawings).toHaveCount(isNewLook ? 18 : 0)
+    await expect(rules(page).locator('.drawing:not([aria-hidden="true"])')).toHaveCount(0)
+    // Nothing is wider than the window
+    const text: Locator = rules(page).getByText("The game is played in rounds.")
+    const isTooWide: boolean = await text.evaluate((element) => {
+      let scroller: HTMLElement | null = element.parentElement
+      while (scroller && getComputedStyle(scroller).overflowY !== "auto") {
+        scroller = scroller.parentElement
+      }
+      return scroller === null || scroller.scrollWidth > scroller.clientWidth
+    })
+    expect(isTooWide).toBe(false)
+    await page.context().close()
+  }
+})
+
 test("the rules open from the waiting room", async () => {
   const code: string = "700060"
   await db(

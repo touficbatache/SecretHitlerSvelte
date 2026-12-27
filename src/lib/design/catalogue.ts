@@ -915,6 +915,23 @@ const CATALOGUE = [
     screens: ["How to play"],
   },
   {
+    id: "rules-drawings",
+    group: "Panels and labels",
+    name: "Drawings of the rules",
+    format: "The game's own pieces, put together",
+    files: [],
+    variants: [
+      "roles and teams",
+      "two ways to win",
+      "a round",
+      "term limits",
+      "election tracker",
+      "powers",
+      "veto",
+    ],
+    screens: ["How to play"],
+  },
+  {
     id: "countdown",
     group: "Panels and labels",
     name: "Countdown number",
