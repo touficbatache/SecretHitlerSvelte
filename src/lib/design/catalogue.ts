@@ -381,6 +381,15 @@ const CATALOGUE = [
     screens: ["Public games", "Game history"],
   },
   {
+    id: "icon-open",
+    group: "Icons",
+    name: "Opens another window",
+    format: "SVG",
+    files: ["art/icons/open.svg"],
+    variants: ["gold"],
+    screens: ["Game info: How to play"],
+  },
+  {
     id: "icon-refresh",
     group: "Icons",
     name: "Refresh",
@@ -586,6 +595,7 @@ const CATALOGUE = [
       "icon and text",
       "icon, text and switch",
       "text and switch without a frame (visibility)",
+      "opens another window, without a frame",
       "read only: Game is public or private",
       "normal",
       "hover",

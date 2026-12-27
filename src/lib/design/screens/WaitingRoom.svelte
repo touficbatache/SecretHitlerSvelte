@@ -211,7 +211,7 @@
         </div>
       {:else}
         <div class="told">
-          <MenuRow icon="public" isReadOnly on={isPublic}>
+          <MenuRow icon="public" isReadOnly>
             Game is {isPublic ? "public" : "private"}
           </MenuRow>
         </div>

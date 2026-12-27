@@ -693,10 +693,12 @@
 .new-look .team.red {
   --w: url(art/frames/word-fascist.svg);
   --face: var(--red-face);
+  color: var(--red-ink);
 }
 .new-look .team.blue {
   --w: url(art/frames/word-liberal.svg);
   --face: var(--blue-face);
+  color: var(--blue-ink);
 }
 
 /* ---------- states ---------- */
