@@ -43,6 +43,7 @@ import {
   updateUser,
   useNewGoogleAccount,
   confirmEmail,
+  waitingRoomText,
 } from "./helpers"
 
 /*
@@ -156,7 +157,7 @@ test("nothing is asked in a game, to watch one or to read the history", async ({
 
   await db("PUT", `ongoingGames/${code}`, lobbyOf(user))
   await enterGame(page, code, "/waitingRoom")
-  await page.getByText("Waiting for others to join...").waitFor()
+  await waitingRoomText(page).waitFor()
   await expect(screen(page, "Add your email")).toHaveCount(0)
 
   await db("PUT", `ongoingGames/${code}`, gameOf(user, { status: "settingUp", subStatus: null }))
@@ -600,7 +601,7 @@ test("a join link opened signed out joins once the email is verified and a nickn
 
   await page.getByLabel("Your nickname").fill("lena")
   await playfulButton(page, "Save").click()
-  await page.getByText("Waiting for others to join...").waitFor()
+  await waitingRoomText(page).waitFor()
   expect(await callsTo("joinGame")).toEqual([{ endpoint: "joinGame", code }])
   expect(path(page)).toBe("/waitingRoom")
   await page.context().close()

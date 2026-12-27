@@ -54,6 +54,8 @@ export interface GameDataPlayers {
   readonly self: Player | undefined
   readonly all: Player[]
   readonly others: Player[]
+  /** The player who created the game: only they can start it. */
+  readonly owner: Player | undefined
   /** The players this player knows to be fascists: all of them once the game is over. */
   readonly fascists: Player[]
   /** The players this player knows to be liberals: all of them once the game is over. */
