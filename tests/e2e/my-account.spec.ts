@@ -648,13 +648,13 @@ test("the home menu has every line of the account, and no nickname", async ({ br
   await expect(menu.locator("> *")).toHaveText(
     isNewLook
       ? [
-          "How to play",
           "Game history",
-          "My account",
+          "How to play",
           "",
           "Streamer mode",
           "New design (beta)",
           "",
+          "My account",
           "Sign out",
         ]
       : [
