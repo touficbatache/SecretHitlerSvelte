@@ -25,8 +25,8 @@
   export let facts: readonly string[] = []
   /** Everybody can see it. */
   export let isPublic: boolean = false
-  /** An old game can't be rejoined: it has no button. */
-  export let canRejoin: boolean = false
+  /** An old game can't be opened: it has no button. */
+  export let canOpen: boolean = false
   export let disabled: boolean = false
 
   $: digits = isCodeHidden ? "•".repeat(code.length) : code
@@ -58,9 +58,14 @@
       </span>
       <span class="facts">{facts.join(" · ")}</span>
     </span>
-    {#if canRejoin}
-      <button class="btn small {isOver ? 'dark' : 'mint'}" {disabled} on:click type="button">
-        <span class="e">Rejoin</span>
+    {#if canOpen}
+      <button
+        class="btn small {result === 'ongoing' ? 'mint' : 'dark'}"
+        {disabled}
+        on:click
+        type="button"
+      >
+        <span class="e">{result === "ongoing" ? "Rejoin" : "View"}</span>
       </button>
     {/if}
   </span>

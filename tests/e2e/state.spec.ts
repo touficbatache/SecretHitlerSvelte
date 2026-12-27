@@ -644,7 +644,28 @@ test("refreshing the public games shows a new one and keeps the typed code", asy
   expect(await hasMarker(alice)).toBe(true)
 })
 
-test("an archived game can't be rejoined from Game history, nor its code copied", async () => {
+test("Game history says Rejoin for a game being played, and View for the others", async () => {
+  await setGamesForSelf([
+    aGame("700091"),
+    { ...aGame("700092"), status: "gameEnded", subStatus: "gameEnded_liberal" },
+    { ...aGame("700093"), status: "waiting", subStatus: undefined },
+  ])
+  await alice.goto("/history")
+  const rows: Locator = isNewLook ? alice.getByRole("listitem") : alice.locator("tbody tr")
+  await expect(rows).toHaveCount(3)
+  // By their state, not their place in the list
+  for (const [state, action, other] of [
+    ["ongoing", "Rejoin", "View"],
+    ["liberal win", "View", "Rejoin"],
+    ["not started", "View", "Rejoin"],
+  ]) {
+    const row: Locator = rows.filter({ hasText: new RegExp(state, "i") })
+    await expect(row.getByRole("button", { name: action })).toBeVisible()
+    await expect(row.getByRole("button", { name: other })).toHaveCount(0)
+  }
+})
+
+test("an archived game can't be opened from Game history, nor its code copied", async () => {
   await setGamesForSelf([{ ...aGame("700038"), archived: true }, aGame("700039")])
   await alice.goto("/history")
   const rows: Locator = isNewLook ? alice.getByRole("listitem") : alice.locator("tbody tr")

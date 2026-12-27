@@ -75,7 +75,7 @@
   on:copy={({ detail }) => (copiedCode = detail)}
   on:create={() => openPreview("create")}
   on:join={() => openPreview("join")}
-  on:rejoin={() => (isErrorOpen = true)}
+  on:open={() => (isErrorOpen = true)}
   press={hold.press}
   release={hold.release}
 />
