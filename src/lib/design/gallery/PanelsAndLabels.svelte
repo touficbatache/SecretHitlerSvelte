@@ -217,6 +217,13 @@
     <Variant name="red (fascist and Hitler)"><div class="panel red side" /></Variant>
   </Tile>
 
+  <Tile id="election-sign" on="blue">
+    <Variant name="vote open, or government elected">
+      <div class="banner green sign">Election</div>
+    </Variant>
+    <Variant name="government rejected"><div class="banner red sign">Rejected</div></Variant>
+  </Tile>
+
   <Tile id="pick-bar" isWide on="quilt">
     <Variant name="nobody is picked yet">
       <div class="phone-width">

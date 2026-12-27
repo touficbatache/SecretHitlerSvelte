@@ -887,6 +887,15 @@ const CATALOGUE = [
     screens: ["Game history"],
   },
   {
+    id: "election-sign",
+    group: "Panels and labels",
+    name: "Sign of the election",
+    format: "CSS with SVG edges",
+    files: ["art/frames/green.svg", "art/frames/red.svg"],
+    variants: ["vote open, or government elected", "government rejected"],
+    screens: ["Vote", "Vote result", "Watching a game"],
+  },
+  {
     id: "rules-table",
     group: "Panels and labels",
     name: "Rules table and powers box",

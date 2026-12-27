@@ -1,3 +1,4 @@
+import { FAILED_GOVERNMENTS_LIMIT } from "$lib/board"
 import type { PlayerMembership } from "$lib/player"
 
 /**
@@ -16,6 +17,21 @@ export interface MoveWords {
 export interface OwnMoveWords extends MoveWords {
   /** What the player taps: the card that goes, or the one that stays. */
   readonly picks: "discard" | "enact"
+}
+
+/** What the bar says during an election (see ElectionBar.svelte). */
+export interface ElectionWords {
+  /** On the sign. */
+  readonly title: string
+  /** The sign is red once a government is rejected. */
+  readonly look: "green" | "red"
+  readonly text: string
+  /** After the text, in gold. */
+  readonly who?: string
+  /** At the bottom, for a player who has nothing to do. Left out for a spectator until the result. */
+  readonly note?: string
+  /** Under the note, in gold. */
+  readonly detail?: string
 }
 
 /** Who looks at the screen. */
@@ -86,6 +102,67 @@ export function vetoWords(chancellor: string, { isPresident }: Viewer): MoveWord
         text: "The Chancellor asks for a veto.",
         note: "If the President accepts, both policies will be discarded.",
       }
+}
+
+/** An election, from the first vote to its result. */
+export function electionWords({
+  result,
+  missing,
+  canVote,
+  vote,
+  isExecuted,
+}: {
+  /** Left out while the vote is open. `fails` counts this one. */
+  readonly result?: {
+    readonly hasSucceeded: boolean
+    readonly ja: number
+    readonly nein: number
+    readonly fails: number
+  }
+  /** The names of those who still have to vote. */
+  readonly missing: readonly string[]
+  readonly canVote: boolean
+  /** What the player who looks voted. */
+  readonly vote: boolean | undefined
+  readonly isExecuted: boolean
+}): ElectionWords {
+  if (result !== undefined) {
+    const text: string = `${result.ja} ja, ${result.nein} nein`
+    return result.hasSucceeded
+      ? { title: "Elected", look: "green", text, note: "The Government has succeeded" }
+      : {
+          title: "Rejected",
+          look: "red",
+          text,
+          note: "The Government has failed",
+          detail: `Election tracker: ${failsLeftText(result.fails)}`,
+        }
+  }
+
+  const note: string | undefined = isExecuted
+    ? "You were executed, you can't vote"
+    : vote === undefined
+    ? undefined
+    : `You voted ${vote ? "ja" : "nein"}. Now the others have to vote too`
+  const words: Pick<ElectionWords, "title" | "look" | "note"> = {
+    title: "Election",
+    look: "green",
+    note,
+  }
+  return canVote || missing.length === 0
+    ? { ...words, text: "Elect this government?" }
+    : {
+        ...words,
+        text: "Waiting for",
+        who: missing.length > 2 ? `${missing.length} players` : missing.join(" and "),
+      }
+}
+
+/** How far the election tracker is from its end. */
+function failsLeftText(fails: number): string {
+  const left: number = FAILED_GOVERNMENTS_LIMIT - fails
+  if (left <= 0) return "the top policy passes"
+  return `${left === 1 ? "one more fail" : "two more fails"}\nand the top policy passes`
 }
 
 /** The next three policies. The President looks at them, the others see their backs. */

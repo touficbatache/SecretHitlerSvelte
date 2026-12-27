@@ -19,7 +19,7 @@
 <script lang="ts">
   /**
    * A policy, a ballot or a party membership card. The secret role has its own component,
-   * RoleCard.svelte. A card to tap is a button: it lifts under the mouse and goes down when pressed.
+   * RoleCard.svelte. A card to tap is a button: it grows a little under the mouse, and comes forward when chosen.
    */
   export let kind: CardKind
   /** Any CSS length. */

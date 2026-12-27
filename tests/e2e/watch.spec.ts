@@ -65,7 +65,9 @@ test("the Watch button opens a public game, and shows a vote and a policy withou
     subStatus: "election_voting",
     currentSession: { presidentId: "carol", chancellorId: "eve", votes: { dave: true } },
   })
-  await expect(sam.getByText("A vote is taking place")).toBeVisible()
+  await expect(
+    sam.getByText(isNewLook ? "Waiting for 4 players" : "A vote is taking place"),
+  ).toBeVisible()
   // Dave has voted, and only the back of the ballot shows
   await expect(shownBallots(sam, "back").filter({ visible: true })).toHaveCount(1)
   for (const side of ["ja", "nein"] as const) await expect(shownBallots(sam, side)).toHaveCount(0)

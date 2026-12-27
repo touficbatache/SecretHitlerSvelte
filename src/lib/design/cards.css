@@ -221,38 +221,50 @@
 }
 
 /* ---------- states ---------- */
+/* The size is animated through this number, not through "transform" itself: the browser would stretch a
+   picture of the card and its glow, then swap it for a sharp one at the end, and that swap shows */
+@property --grow {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+.new-look button.card,
+.new-look .card.hovered,
+.new-look .card.chosen {
+  transform: scale(var(--grow));
+  transform-origin: bottom;
+}
 .new-look button.card {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
   appearance: none;
-  transition: transform 0.2s, filter 0.2s;
+  /* starts fast, ends slowly */
+  transition: 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-property: --grow, filter, box-shadow;
 }
-.new-look button.card:active,
-.new-look .card.down {
-  transform: translateY(3px);
-}
+/* A tap only brings the card up: going down first, as a button does, looks like a hiccup. And a chosen
+   card stays where it is under the mouse */
 @media (hover: hover) {
-  .new-look button.card:hover:not(:active) {
-    transform: translateY(-4px);
+  .new-look button.card:not(.chosen):hover {
+    --grow: 1.04;
   }
 }
 .new-look .card.hovered {
   filter: none;
-  transform: translateY(-4px);
+  --grow: 1.04;
 }
 .new-look button.card:disabled {
   filter: grayscale(0.6) brightness(0.62);
   pointer-events: none;
 }
-/* once chosen: this one comes forward, the others step back */
+/* once chosen: this one comes forward, the others only get darker */
 .new-look .card.chosen {
   z-index: 2;
-  transform: translateY(-9%) scale(1.14);
+  --grow: 1.14;
   --glow: 0 0 calc(17 * var(--u)) calc(4 * var(--u)) rgba(255, 214, 130, 0.95);
 }
 .new-look .card.dimmed {
-  transform: scale(0.94);
   filter: brightness(0.5);
 }
 .new-look .card:focus-visible,
@@ -260,32 +272,7 @@
   outline: 3px solid var(--focus);
   outline-offset: 4px;
 }
-/* a choice waits: warm glow under the two votes, and a white veil whose opacity moves (no repaint) */
-.new-look .asks {
-  position: relative;
-}
-.new-look .asks > .card {
-  --glow: 0 calc(4 * var(--u)) calc(22 * var(--u)) calc(4 * var(--u)) rgba(240, 207, 134, 0.5);
-}
-.new-look .asks > .card::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: #fff;
-  opacity: 0;
-  animation: look-asks 1.8s ease-in-out infinite;
-}
-@keyframes look-asks {
-  50% {
-    opacity: 0.14;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .new-look .asks > .card::before {
-    animation: none;
-  }
   .new-look button.card {
     transition: none;
   }

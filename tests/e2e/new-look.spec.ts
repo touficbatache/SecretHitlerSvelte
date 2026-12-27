@@ -99,7 +99,7 @@ test("in a low window, the ballots leave the whole Vote button free", async () =
       for (const y of [6, box.height - 6]) await vote.click({ position: { x, y }, trial: true })
     }
   }
-  await vote.click({ position: { x: 200, y: 8 } })
+  await vote.click({ position: { x: 20, y: 8 } })
   await until(async () => (await actionCalls()).length === 1, "the vote")
   expect((await actionCalls())[0].body.action).toEqual({ type: "vote", ja: true })
 })
@@ -180,11 +180,21 @@ test("the end screen's pillars and swords stop above the banner, next to the pic
   }
 })
 
-test("on a phone, your role card says that you are the proposed Chancellor", async () => {
+test("on a phone, the proposed Chancellor is in the government, then on your role card", async () => {
   const code: string = "700205"
   await alice.setViewportSize(PHONE)
   await db("PUT", `ongoingGames/${code}`, voteOn(ALICE.uid))
   await enterGame(alice, code, "/gameplay")
+  const government: Locator = alice.getByRole("list", { name: "Government" })
+  await expect(government.getByRole("listitem").filter({ hasText: "alice" })).toHaveText(
+    /CHANCELLOR/,
+  )
+  await expect(ballotToPick(alice, "ja")).toBeVisible()
+
+  await db("PATCH", `ongoingGames/${code}`, {
+    status: "legislativeSession",
+    subStatus: "legislativeSession_sessionEndedWithPolicyEnactment",
+  })
   const ownCards: Locator = alice.getByRole("region", { name: "Your cards" })
   await expect(ownCards.getByText("CHANCELLOR", { exact: true })).toBeVisible()
   // On a computer, it is on your seat only

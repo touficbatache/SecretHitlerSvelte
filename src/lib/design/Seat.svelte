@@ -45,7 +45,7 @@
     <span class="coin {colour}" class:executed={isExecuted} style="--s: {size}px">
       <img alt="" src={character === undefined ? unknown : CHARACTERS[character].portrait} />
       {#if plate === "President"}<img alt="" class="laurel" src={laurel} />{/if}
-      {#if ballot !== undefined}<Card kind="ballot-{ballot}" width="calc(var(--s) * 0.46)" />{/if}
+      {#if ballot !== undefined}<Card kind="ballot-{ballot}" width="calc(var(--s) * 0.6)" />{/if}
       {#if isReconnecting}
         <img alt="Reconnecting" class="lost" class:left={ballot !== undefined} src={badge} />
       {/if}

@@ -34,7 +34,7 @@
       </div>
     </Variant>
     <Variant name="can be tapped">
-      <div class="asks line">
+      <div class="line">
         <Card button kind="ballot-ja" width="93px" /><Card button kind="ballot-nein" width="93px" />
       </div>
     </Variant>
@@ -80,7 +80,7 @@
     <Variant name="Nein"><Card kind="ballot-nein" width="132px" /></Variant>
     <Variant name="face down"><Card kind="ballot-back" width="132px" /></Variant>
     <Variant name="large, in the bottom bar">
-      <div class="ballots" class:asks={vote === undefined}>
+      <div class="ballots">
         <Card
           button
           chosen={vote && vote === "ja"}
