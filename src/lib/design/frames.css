@@ -1,15 +1,15 @@
 /* Frames and controls: buttons, menu rows, windows, banners, labels, fields, switches, seals and the
    bottom bar. Everything sits under .new-look (see base.css).
 
-   A frame is one small SVG stretched with border-image: its corners stay whole and its teeth
-   repeat, so it fits any size. The thickness of the paper is in the SVG, soft shadows are CSS.
-   Each SVG is as large as it is drawn, in whole pixels: Safari cuts any other half a pixel off.
+   A frame is one SVG that takes the size of its piece and places its own teeth (scripts/frames.mjs
+   draws them all). It is never cut or repeated here: that leaves hairlines when the page is zoomed.
+   The thickness of the paper is in the SVG, soft shadows are CSS.
 
      <button class="btn dark"><span class="e">Join game</span></button>
 
-   For a new framed piece: --fr is the picture, --cut and --wid its slices, --d its thickness, --face
-   and --in the colours of the frame and of the centre, --at how far in the centre starts, --ink the
-   text and --shade how dark the light gets towards the bottom.
+   For a new framed piece: --fr is the picture, --d its thickness, --face and --in the colours of the
+   frame and of the centre, --at how far in the centre starts, --ink the text and --shade how dark the
+   light gets towards the bottom. A frame drawn larger or smaller has the class "resized" and --zoom.
 
    .hovered, .down and .focused show a state without the mouse or the keyboard, on the design page. */
 
@@ -23,20 +23,18 @@
 .new-look .digit {
   position: relative;
   z-index: 0;
-  --cut: 24 24 32;
-  --wid: 24px 24px 32px;
-  --out: 2px 2px 10px;
   --mid: 20px;
   isolation: isolate;
   box-sizing: border-box;
   margin: 0;
   border: 0 solid transparent;
   /* the frame picture has a hole in the middle; colours lie under it and the centre is painted over the hole edge
-     (see ::before), so no hairline shows between two slices at 1.5x or 2.625x */
+     (see ::before) */
   background: linear-gradient(var(--in), var(--in)) 50% 50% / calc(100% - var(--at))
       calc(100% - var(--at)) no-repeat,
     linear-gradient(var(--face), var(--face)) 50% 50% / calc(100% - 6px) calc(100% - 6px) no-repeat;
-  border-image: var(--fr) var(--cut) / var(--wid) / var(--out) round;
+  /* in one piece, 2px larger than the piece and 10px at the bottom, where its thickness is */
+  border-image: var(--fr) 0 fill / 0 / 2px 2px 10px stretch;
   box-shadow: 0 calc(var(--d) + 5px) 8px rgba(0, 0, 0, 0.5),
     0 calc(var(--d) + 1.5px) 2.6px rgba(0, 0, 0, 0.5);
   color: var(--ink, var(--text));
@@ -70,6 +68,27 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
+}
+/* A frame at another size: it's drawn for a larger or smaller piece, then shrunk or enlarged */
+.new-look .btn.small,
+.new-look .digit.small,
+.new-look .resized {
+  border-image: none;
+}
+.new-look .btn.small::after,
+.new-look .digit.small::after,
+.new-look .resized::after {
+  content: "";
+  position: absolute;
+  z-index: -2;
+  left: calc(-2px * var(--zoom));
+  top: calc(-2px * var(--zoom));
+  width: calc(100% / var(--zoom) + 4px);
+  height: calc(100% / var(--zoom) + 12px);
+  background: var(--fr) 0 0/100% 100% no-repeat;
+  transform: scale(var(--zoom));
+  transform-origin: 0 0;
+  pointer-events: none;
 }
 .new-look .btn {
   display: flex;
@@ -116,8 +135,7 @@
   min-height: 42px;
   padding: 5px 16px;
   font-size: 19px;
-  --wid: 16px 16px 21.4px;
-  --out: 1.4px 1.4px 6.7px;
+  --zoom: 0.667;
   /* the centre covers the edge of the hole in the picture */
   --mid: 11.4px;
 }
@@ -159,8 +177,6 @@
   width: 48px;
   height: 48px;
   padding: 0;
-  --cut: 16 16 24;
-  --wid: 16px 16px 24px;
   --ink: var(--cream);
   --shade: 0.08;
 }
@@ -275,8 +291,6 @@
   line-height: 1;
   letter-spacing: 0.02em;
   white-space: nowrap;
-  --cut: 8 16 16;
-  --wid: 8px 16px 16px;
   --mid: 4px;
   --shade: 0.08;
 }
@@ -300,9 +314,6 @@
   font-size: 8.8px;
   letter-spacing: 0;
   --ink: var(--black);
-}
-.new-look .tag {
-  border-image-repeat: round stretch;
 }
 .new-look .digit {
   display: flex;
@@ -445,8 +456,6 @@
 }
 .new-look .digit {
   --fr: url(art/frames/digit.svg);
-  --cut: 8 8 16;
-  --wid: 8px 8px 16px;
   --d: 4px;
   --face: #fff3cf;
   --in: #fff3cf;
@@ -966,6 +975,5 @@
   --d: 2px;
   --at: 4px;
   --mid: 2.6px;
-  --wid: 4px 4px 8px;
-  --out: 1px 1px 5px;
+  --zoom: 0.5;
 }

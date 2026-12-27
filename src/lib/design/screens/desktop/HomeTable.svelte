@@ -189,10 +189,10 @@
         <span>From 5 to 10 players</span>
       </p>
     {/if}
-    <button class="btn big create" on:click={() => dispatch("create")} type="button">
+    <button class="btn big resized create" on:click={() => dispatch("create")} type="button">
       <span class="lines e">Create game</span>
     </button>
-    <button class="btn dark big join" on:click={() => dispatch("join")} type="button">
+    <button class="btn dark big resized join" on:click={() => dispatch("join")} type="button">
       <span class="lines e">Join game</span>
     </button>
   </main>
@@ -408,8 +408,7 @@
   /* the frames of the phone, in the units of a computer */
   main > .btn {
     --f: calc(1.1 * var(--u));
-    --wid: calc(24 * var(--f)) calc(24 * var(--f)) calc(32 * var(--f));
-    --out: calc(2 * var(--f)) calc(2 * var(--f)) calc(10 * var(--f));
+    --zoom: tan(atan2(var(--f), 1px));
     --mid: calc(20 * var(--f));
     --at: calc(8 * var(--f));
     --d: calc(6 * var(--f));

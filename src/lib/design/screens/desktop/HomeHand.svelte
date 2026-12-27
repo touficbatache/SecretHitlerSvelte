@@ -90,7 +90,7 @@
 
     <main>
       <h1><img alt="Secret Hitler" height="308" src={logo} width="438" /></h1>
-      <div class="panel play">
+      <div class="panel resized play">
         <div class="nickname">
           <label for="nickname">Your nickname</label>
           <TextField
@@ -103,10 +103,10 @@
             saved={savedName ?? ""}
           />
         </div>
-        <button class="btn big" on:click={() => dispatch("create")} type="button">
+        <button class="btn big resized" on:click={() => dispatch("create")} type="button">
           <span class="lines e">Create game</span>
         </button>
-        <button class="btn dark big" on:click={() => dispatch("join")} type="button">
+        <button class="btn dark big resized" on:click={() => dispatch("join")} type="button">
           <span class="e">Join game</span>
         </button>
       </div>
@@ -297,8 +297,7 @@
     --d: calc(8 * var(--u));
     --at: calc(21 * var(--u));
     --mid: calc(35 * var(--u));
-    --wid: calc(26 * var(--u)) calc(26 * var(--u)) calc(35 * var(--u));
-    --out: calc(2 * var(--u)) calc(2 * var(--u)) calc(11 * var(--u));
+    --zoom: tan(atan2(calc(1.083 * var(--u)), 1px));
     display: grid;
     grid-template-columns: 1.68fr 1fr;
     gap: calc(24 * var(--u)) calc(18 * var(--u));
@@ -336,8 +335,7 @@
     --d: calc(7 * var(--u));
     --at: calc(9 * var(--u));
     --mid: calc(23 * var(--u));
-    --wid: calc(27 * var(--u)) calc(27 * var(--u)) calc(36 * var(--u));
-    --out: calc(2 * var(--u)) calc(2 * var(--u)) calc(11 * var(--u));
+    --zoom: tan(atan2(calc(1.125 * var(--u)), 1px));
     min-height: calc(82 * var(--u));
     padding: calc(8 * var(--u)) calc(16 * var(--u));
     font-size: calc(37 * var(--u));

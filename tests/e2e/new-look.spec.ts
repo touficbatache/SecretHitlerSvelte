@@ -1,4 +1,13 @@
-import { type Browser, expect, type Locator, type Page, test } from "@playwright/test"
+import { readdirSync, readFileSync } from "node:fs"
+
+import {
+  type Browser,
+  type BrowserContext,
+  expect,
+  type Locator,
+  type Page,
+  test,
+} from "@playwright/test"
 
 import {
   actionCalls,
@@ -283,3 +292,87 @@ test("the join page takes a code while the public games load, and in a low windo
   }
   await bob.context().close()
 })
+
+for (const zoom of [1.5, 1.6, 2.2]) {
+  // 1.6 is 80% on a screen with two pixels per px
+  test(`nothing shows through the frames when a px is ${zoom} pixels of the screen`, async ({
+    browser,
+  }) => {
+    const design: string = "src/lib/design"
+    const css: string = readFileSync(`${design}/frames.css`, "utf8")
+    const rule: string = /border-image: (var\(--fr\)[^;]+);/.exec(css)?.[1] ?? ""
+    const frames: string[] = readdirSync(`${design}/art/frames`).filter(
+      (file) => !/^(coin|quilt|strip|word)/.test(file),
+    )
+    expect(rule).not.toBe("")
+    expect(frames.length).toBeGreaterThan(20)
+    const context: BrowserContext = await browser.newContext({
+      deviceScaleFactor: zoom,
+      viewport: { width: 420, height: 40 + frames.length * 90 },
+    })
+    const page: Page = await context.newPage()
+    await page.setContent(
+      frames
+        .map((file, index) => {
+          const svg: string = readFileSync(`${design}/art/frames/${file}`).toString("base64")
+          return `<div style="position:absolute; left:10.3px; top:${10 + index * 90.37}px;
+            width:${
+              90.4 + (index % 8) * 9.7
+            }px; height:67px; --fr:url(data:image/svg+xml;base64,${svg});
+            border:0 solid transparent; border-image:${rule}"></div>`
+        })
+        .join(""),
+    )
+    // The same picture on white and on black, or something is see-through
+    const shots: string[] = []
+    for (const colour of ["#fff", "#000"]) {
+      await page.evaluate((value) => (document.body.style.background = value), colour)
+      shots.push((await page.screenshot()).toString("base64"))
+    }
+    const showThrough: number[] = await page.evaluate(
+      async ({ shots, zoom }) => {
+        const pictures: CanvasRenderingContext2D[] = await Promise.all(
+          shots.map(async (shot) => {
+            const image: HTMLImageElement = new Image()
+            image.src = `data:image/png;base64,${shot}`
+            await image.decode()
+            const canvas: HTMLCanvasElement = document.createElement("canvas")
+            canvas.width = image.width
+            canvas.height = image.height
+            const context: CanvasRenderingContext2D = canvas.getContext(
+              "2d",
+            ) as CanvasRenderingContext2D
+            context.drawImage(image, 0, 0)
+            return context
+          }),
+        )
+        return [...document.querySelectorAll("div")].map((frame) => {
+          // Along the four sides, just inside the teeth
+          const { left, top, right, bottom } = frame.getBoundingClientRect()
+          const sides: number[][] = [
+            [left + 3.6, top + 3.6, right - 3.6, top + 3.6],
+            [left + 3.6, bottom - 3.6, right - 3.6, bottom - 3.6],
+            [left + 3.6, top + 3.6, left + 3.6, bottom - 3.6],
+            [right - 3.6, top + 3.6, right - 3.6, bottom - 3.6],
+          ]
+          const differences: number[] = sides.flatMap(([x, y, toX, toY]) => {
+            const [onWhite, onBlack]: Uint8ClampedArray[] = pictures.map(
+              (picture) =>
+                picture.getImageData(
+                  Math.floor(x * zoom),
+                  Math.floor(y * zoom),
+                  Math.max(1, Math.round((toX - x) * zoom)),
+                  Math.max(1, Math.round((toY - y) * zoom)),
+                ).data,
+            )
+            return Array.from(onWhite, (value, index) => Math.abs(value - onBlack[index]))
+          })
+          return Math.max(...differences)
+        })
+      },
+      { shots, zoom },
+    )
+    expect(frames.filter((_, index) => showThrough[index] > 5)).toEqual([])
+    await context.close()
+  })
+}

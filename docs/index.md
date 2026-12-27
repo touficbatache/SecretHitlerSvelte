@@ -3,7 +3,7 @@
 What isn't obvious from the code. The rules for adding to it are in [`AGENTS.md`](../AGENTS.md). How to
 install, run and deploy the app is in the [`README`](../README.md).
 
-| File                         | What it contains                                                                                                                          |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| [`testing.md`](testing.md)   | Running the tests on a computer, the two looks, what GitHub runs and when, and traps when writing browser tests                           |
-| [`new-look.md`](new-look.md) | The new design: how it is turned on, its two layouts, the screen sizes to check, how windows open and close, and the bar under the boards |
+| File                         | What it contains                                                                                                                                                            |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`testing.md`](testing.md)   | Running the tests on a computer, the two looks, what GitHub runs and when, and traps when writing browser tests                                                             |
+| [`new-look.md`](new-look.md) | The new design: how it is turned on, its two layouts, the screen sizes to check, how windows open and close, the bar under the boards, and how the stamped frames are drawn |

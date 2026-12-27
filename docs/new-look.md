@@ -86,6 +86,20 @@ ballots ([`ElectionBar.svelte`](../src/lib/design/ElectionBar.svelte)). Two thin
   bar, it is in place of the title over the boards. To see it with made-up players:
   `/design/gameplay?phase=election_presidentChoosingChancellor&offline=phishman`.
 
+## The stamped frames
+
+[`scripts/frames.mjs`](../scripts/frames.mjs) draws every frame in `src/lib/design/art/frames` (not the
+coins, the strips and the words). To change one, change the script and run `node scripts/frames.mjs`.
+
+- A frame is one SVG without a size of its own: it takes the size of its piece (`100vw` by `100vh` inside
+  it), and works out how many teeth and dots fit. The CSS only puts it there, in one piece.
+- Don't cut a frame into corners and sides with `border-image`, and don't repeat a part of it. When a part
+  doesn't end on a whole pixel of the screen, what is behind shows through as a line. It can't be seen at 1,
+  2 or 3 pixels per px, but at 80% zoom on a Retina screen, and on some Android phones, it can.
+- A frame at another size (a small button, the home page on a computer) is the class `resized` and `--zoom`.
+- In Safari, an `<svg>` inside something drawn with `<use>` lands in the wrong place.
+- Browsers without `round()` or `atan2()` in CSS don't adjust the teeth: the last one is cut by the corner.
+
 ## Installing the app
 
 Chrome tells the page when it can install the app, and the page then shows a button. iPhones and iPads
