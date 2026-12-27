@@ -50,7 +50,12 @@ Don't change any file before the user's OK. If the plan has to change along the 
    network.
 3. Do the work, then run the tests of the plan. Whatever changes on the screen is tested in both
    looks (see [`docs/testing.md`](docs/testing.md)).
-4. Finish with a short summary: what changed, what was tested and the results, and what is left.
+4. **Always keep the tests up to date with the change**, in the same commit. Before every push, search
+   the tests for everything the change touches: texts, labels, names, the order of lines, what a screen
+   shows, for example with `grep -rn "the old text" tests src`. Update what expects the old version, add
+   a test for what is new, and run the tests you touched. A pull request must never fail because a test
+   still expects the old version.
+5. Finish with a short summary: what changed, what was tested and the results, and what is left.
 
 ## 4. Commit and push: only with an OK
 
