@@ -14,6 +14,7 @@
     idle: "legislativeSession_presidentDiscardingPolicy",
     vote: "election_voting",
     ended: "election_votingEnded",
+    over: "gameEnded_fascist",
     nomination: "election_presidentChoosingChancellor",
     execution: "presidentialPower_execution",
     investigation: "presidentialPower_investigateLoyalty",
@@ -22,7 +23,7 @@
 
   const query: URLSearchParams = $page.url.searchParams
   const phase: string = query.get("phase") ?? "idle"
-  const isPicking: boolean = !["idle", "vote", "ended"].includes(phase)
+  const isPicking: boolean = !["idle", "vote", "ended", "over"].includes(phase)
   const reason: PickReason = phase as PickReason
 
   const gameData: GameData = previewGame(PHASES[phase], query)
@@ -30,7 +31,7 @@
 
 <Table
   {gameData}
-  {isPicking}
+  hasBar={isPicking}
   title={ownTurnText(gameData) ?? statusText(gameData.subStatus)}
   watching={query.has("watching")}
 >

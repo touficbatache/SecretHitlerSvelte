@@ -32,7 +32,9 @@ const PICTURES: readonly string[] = [
 export function previewGame(subStatus: GameSubStatus, query: URLSearchParams): GameData {
   const count: number = Number(query.get("players") ?? 6)
   const isFascist: boolean = query.get("team") === "fascist"
-  const president: number = query.get("me") === "president" ? 0 : 1
+  const me: string | null = query.get("me")
+  const president: number = me === "president" ? 0 : 1
+  const isOver: boolean = subStatus.startsWith("gameEnded")
   const isVote: boolean = subStatus.startsWith("election_voting")
   const pictures: string[] = PICTURES.slice(0, count)
   if (isFascist) pictures[0] = "fascist_lizard"
@@ -43,7 +45,10 @@ export function previewGame(subStatus: GameSubStatus, query: URLSearchParams): G
     return index % 2 === 0 ? "secret" : undefined
   }
 
-  // The policies in this player's hand, for the windows that need them
+  const isSession: boolean = subStatus.startsWith("legislativeSession")
+  const chancellor: number = me === "chancellor" ? 0 : 2
+
+  // The policies in this player's hand
   const hand: string[] = ["fascist", "liberal", "fascist"].slice(
     subStatus.startsWith("legislativeSession_president") ? 0 : 1,
   )
@@ -57,11 +62,11 @@ export function previewGame(subStatus: GameSubStatus, query: URLSearchParams): G
       membership: pictures[index].startsWith("liberal") ? "liberal" : "fascist",
       self: index === 0,
       isConnected: index !== 5,
-      isExecuted: count > 6 && index === 4,
+      isExecuted: (count > 6 || isOver) && index === 4,
       isInvestigated: count > 6 && index === 2,
       isPresident: index === president,
       isPreviousPresident: index === 3,
-      isChancellor: isVote && index === 2,
+      isChancellor: (isVote || isSession || isOver) && index === chancellor,
       isPreviousChancellor: false,
       vote: () => vote(index),
     }),
@@ -80,7 +85,7 @@ export function previewGame(subStatus: GameSubStatus, query: URLSearchParams): G
       beingInvestigatedPlayerId: query.has("done") ? "seif" : undefined,
       enactedPolicy: undefined,
       executedPlayerId: query.has("done") ? "seif" : undefined,
-      isVetoRefused: undefined,
+      isVetoRefused: query.has("refused") ? true : undefined,
     },
     electionTracker: 1,
     gameType: undefined,
@@ -92,8 +97,8 @@ export function previewGame(subStatus: GameSubStatus, query: URLSearchParams): G
       self: all[0],
       all,
       others: all.slice(1),
-      fascists: [],
-      liberals: [],
+      fascists: all.filter((player) => player.membership === "fascist"),
+      liberals: all.filter((player) => player.membership === "liberal"),
       alive: () => alive,
       eligibleForChancellor: () =>
         alive.filter((player) => !player.isPresident && player.isPreviousPresident !== true),
@@ -111,7 +116,7 @@ export function previewGame(subStatus: GameSubStatus, query: URLSearchParams): G
     specialElectionPlayer: query.has("done") ? "seif" : undefined,
     startedAt: undefined,
     visibility: "private",
-    status: "playing" as GameData["status"],
+    status: subStatus.split("_")[0] as GameData["status"],
     subStatus,
   }
 }

@@ -2,6 +2,7 @@
   // One dynamic import brings the screen and everything the page's own components show during the
   // game. A window downloaded only when its phase starts would be missing if the network is down
   // at that moment, and the whole table would wait for a player who sees nothing to press
+  export { default as CardBar } from "$lib/design/CardBar.svelte"
   export { default as Message } from "$lib/design/Message.svelte"
   export { default as PickBar } from "$lib/design/PickBar.svelte"
   export { default as Ending } from "$lib/design/screens/Ending.svelte"
@@ -17,7 +18,8 @@
    * player who looks. On a computer, the boards are on the left and the rest in a panel on the right.
    *
    * The slot "bar" takes the place of the players and of the bottom strip while the President picks
-   * a player. The default slot is for what lies over the table.
+   * a player, or while the government holds policies: the two piles are there then, also on a phone.
+   * The default slot is for what lies over the table.
    */
   import { createEventDispatcher, type EventDispatcher, onMount } from "svelte"
 
@@ -32,26 +34,28 @@
   import Card from "$lib/design/Card.svelte"
   import type { Character } from "$lib/design/characters"
   import Icon from "$lib/design/Icon.svelte"
+  import { teamName } from "$lib/design/move_words"
   import Pile from "$lib/design/Pile.svelte"
   import RoleCard from "$lib/design/RoleCard.svelte"
   import Screen from "$lib/design/screens/Screen.svelte"
   import Seat, { PLATES } from "$lib/design/Seat.svelte"
   import Tracker from "$lib/design/Tracker.svelte"
   import type { GameData } from "$lib/game_data"
+  import { winningTeam } from "$lib/game_ending"
   import type { Player } from "$lib/player"
   import { teamPanelPlayers } from "$lib/teams"
 
   export let gameData: GameData
   /** What happens now, in the words of the page. */
   export let title: string | undefined = undefined
-  /** The President picks a player: the slot "bar" is shown. */
-  export let isPicking: boolean = false
+  /** The slot "bar" is shown: the President picks a player, or the government holds policies. */
+  export let hasBar: boolean = false
   /** The vote is on its way. */
   export let isSending: boolean = false
   export let watching: boolean = false
 
-  const dispatch: EventDispatcher<{ info: null; leave: null; vote: boolean }> =
-    createEventDispatcher<{ info: null; leave: null; vote: boolean }>()
+  const dispatch: EventDispatcher<{ info: null; leave: null; result: null; vote: boolean }> =
+    createEventDispatcher<{ info: null; leave: null; result: null; vote: boolean }>()
 
   // The cards that have to be read come with the table too: without its picture, a card is blank
   onMount(() => {
@@ -81,6 +85,8 @@
 
   $: liberalPolicies = gameData.policies.board?.liberal ?? 0
   $: fascistPolicies = gameData.policies.board?.fascist ?? 0
+  /** The game is over, and the player came back to the boards: no role is secret any more. */
+  $: winner = winningTeam(gameData)
   $: isHitlerDangerous = fascistPolicies >= 3 && gameData.status !== "gameEnded"
   $: fails = Math.min(3, Math.max(0, gameData.electionTracker)) as 0 | 1 | 2 | 3
 
@@ -96,6 +102,8 @@
     }
     previous = { liberal, fascist }
   }
+
+  $: hasPiles = hasBar && gameData.status === "legislativeSession"
 
   $: isVoteOpen = gameData.subStatus === "election_voting"
   $: hasVoteEnded = gameData.subStatus === "election_votingEnded"
@@ -117,7 +125,8 @@
 
   $: eligibleIds = players.eligibleForChancellor().map((player) => player.id)
   // On a phone you have no seat, so your label is on your role card
-  $: ownPlate = isWide || self === undefined ? undefined : plateOf(self, eligibleIds)
+  $: ownPlate =
+    isWide || self === undefined || winner !== undefined ? undefined : plateOf(self, eligibleIds)
 
   function plateOf(
     player: Player,
@@ -132,6 +141,7 @@
   }
 
   function characterOf(player: Player): Character | undefined {
+    if (winner !== undefined) return player.assetReference as Character | undefined
     return player.self ? ownCharacter : knownCharacter(player, players)
   }
 
@@ -144,8 +154,14 @@
 <svelte:window bind:innerHeight bind:innerWidth />
 
 <Screen>
-  <main class="table" class:crowd={isCrowded} class:picks={isPicking} class:wide={isWide}>
-    {#if !isPicking}
+  <main
+    class="table"
+    class:crowd={isCrowded}
+    class:picks={hasBar}
+    class:piles={hasPiles}
+    class:wide={isWide}
+  >
+    {#if !hasBar}
       <section aria-label="Players" class="top" class:panel={isWide}>
         <ul class="players">
           {#each seated as player (player.id)}
@@ -158,7 +174,7 @@
                 isReconnecting={!player.isConnected}
                 isSelf={player.self}
                 name={player.name}
-                plate={plateOf(player, eligibleIds)}
+                plate={winner === undefined ? plateOf(player, eligibleIds) : undefined}
                 size={seatSize}
               />
             </li>
@@ -200,24 +216,30 @@
             <span>Fascists win if Hitler is elected Chancellor</span>
           </p>
         {/if}
-        {#if !isPicking && !isWide}
-          <p class="teams">
+        {#if !isWide && (!hasBar || hasPiles)}
+          <div class="teams" class:between={hasPiles}>
+            {#if hasPiles}
+              <Pile count={gameData.policies.drawPileCount} name="Draw" width="var(--pile)" />
+            {/if}
             <span class="tag blue">{liberals} liberals</span>
             <span class="tag red">{fascists} fascists</span>
-          </p>
+            {#if hasPiles}
+              <Pile count={gameData.policies.discardPileCount} name="Discard" width="var(--pile)" />
+            {/if}
+          </div>
         {/if}
       </div>
     </section>
 
     <!-- Always there, so that what it holds keeps what it knows from one step to the next -->
-    <div class="bar {isPicking && isWide ? `panel ${colour}` : ''}" class:on={isPicking}>
+    <div class="bar {hasBar && isWide ? `panel ${colour}` : ''}" class:on={hasBar}>
       <slot name="bar" />
     </div>
 
-    {#if !isPicking || isWide}
+    {#if !hasBar || isWide}
       <section
         aria-label="Your cards"
-        class="own {isPicking ? 'foot' : isWide ? 'panel' : 'strip'} {colour}"
+        class="own {hasBar ? 'foot' : isWide ? 'panel' : 'strip'} {colour}"
         class:dotted={!isWide && team === undefined}
       >
         <div class="keys">
@@ -246,10 +268,10 @@
             <span class="tag red">{fascists} fascists</span>
           </p>
         {/if}
-        {#if watching}
+        {#if watching && winner === undefined}
           <p class="watching"><Icon name="watch" />Watching</p>
         {:else}
-          <i aria-hidden="true" class="pillar" />
+          {#if !watching}<i aria-hidden="true" class="pillar" />{/if}
           <!-- On a phone, the button takes the place of the role card once a ballot is picked -->
           {#if ownCharacter !== undefined && (isWide || !canVote || picked === undefined)}
             <div class="role">
@@ -270,7 +292,14 @@
               <span class="e">Vote</span>
             </button>
           {/if}
-          {#if self?.isExecuted !== true && !isPicking}
+          {#if winner !== undefined}
+            <div class="over">
+              <p class="ts">{teamName(winner)} won the game</p>
+              <button class="btn again" on:click={() => dispatch("result")} type="button">
+                <span class="e">See the result</span>
+              </button>
+            </div>
+          {:else if self?.isExecuted !== true && !hasBar}
             <div class="votes">
               {#if canVote || sentVote !== undefined}
                 <p class="ts" role="status">
@@ -422,6 +451,10 @@
   .picks .stack {
     --rest: 34px;
   }
+  .piles .stack {
+    --pile: 27px;
+    --rest: 78px;
+  }
   @supports (width: 1cqh) {
     .stack {
       --board: min(100cqw - 16px, 620px, (100cqh - var(--rest)) / var(--share));
@@ -447,6 +480,27 @@
   .teams {
     display: flex;
     gap: 8px;
+  }
+  /* the two piles at its ends, each with its words on the inside */
+  .teams.between {
+    box-sizing: border-box;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    max-width: 480px;
+    padding: 0 14px;
+  }
+  .between > :global([role="img"]) {
+    flex-direction: row;
+    white-space: nowrap;
+    font-size: 12.5px;
+  }
+  .between > :global([role="img"]:first-child) {
+    margin-right: auto;
+  }
+  .between > :global([role="img"]:last-child) {
+    flex-direction: row-reverse;
+    margin-left: auto;
   }
 
   /* ---------- what is yours ---------- */
@@ -526,6 +580,23 @@
     padding: 4px;
     font-size: calc(25 * var(--k));
   }
+  .over {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: calc(12 * var(--k));
+    min-width: 0;
+    max-width: 260px;
+    text-align: center;
+  }
+  .over > .btn {
+    width: 100%;
+    min-height: calc(62 * var(--k));
+    padding: 4px 8px;
+    font-size: min(25 * var(--k), 6vw);
+    white-space: nowrap;
+  }
   .watching {
     flex: 1;
     display: flex;
@@ -535,6 +606,14 @@
     min-height: calc(100 * var(--k));
   }
   @media (max-width: 359px) {
+    .teams.between {
+      gap: 4px;
+      padding: 0 8px;
+    }
+    .between > :global([role="img"]) {
+      gap: 4px;
+      font-size: 11px;
+    }
     .players :global(.seat > .tag) {
       min-width: 0;
       padding: 0 3px;
@@ -730,6 +809,12 @@
   .wide .votes {
     grid-area: 1/1 / 2 / -1;
     align-self: center;
+  }
+  .wide .over {
+    grid-area: 1/1 / 3 / -1;
+    align-self: center;
+    justify-self: center;
+    width: 100%;
   }
   .wide .watching {
     grid-area: 1/1 / 2 / -1;

@@ -140,6 +140,10 @@ async function openHand(code: string): Promise<void> {
     }),
   )
   await enterGame(alice, code, "/gameplay")
+  if (isNewLook) {
+    await alice.getByText("You drew three policies").waitFor({ timeout: 20_000 })
+    return
+  }
   await expect(alice.getByText("Bottom card", { exact: true })).toHaveCSS("opacity", "1", {
     timeout: 20_000,
   })
@@ -224,8 +228,22 @@ test("a line of the menu lights up under a finger, until the menu is gone", asyn
 
 test("a window that goes with its phase closes too, with what it showed", async () => {
   const code: string = "700190"
-  await openHand(code)
-  const title: string = "Choose 1 policy to discard"
+  let title: string = "Choose 1 policy to discard"
+  if (isNewLook) {
+    // The new look has the cards to discard under the boards, not in a window
+    title = "The President is peeking at the next 3 policies"
+    await db(
+      "PUT",
+      `ongoingGames/${code}`,
+      gameInProgress({
+        status: "presidentialPower",
+        subStatus: "presidentialPower_policyPeek",
+        currentSession: { presidentId: BOB.uid },
+      }),
+    )
+    await enterGame(alice, code, "/gameplay")
+    await windowWith(alice, title).waitFor()
+  } else await openHand(code)
   const { closed } = await record(alice, async () => {
     await db("PATCH", `ongoingGames/${code}`, {
       status: "election",

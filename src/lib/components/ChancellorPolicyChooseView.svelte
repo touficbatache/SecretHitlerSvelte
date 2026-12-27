@@ -8,8 +8,10 @@
   import PlayerView from "$lib/components/PlayerView.svelte"
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
   import PolicyRow from "$lib/components/PolicyRow.svelte"
+  import { knownCharacter } from "$lib/design/candidates"
+  import type CardBar from "$lib/design/CardBar.svelte"
+  import { chancellorWaitingWords, chancellorWords } from "$lib/design/move_words"
   import type { GameDataPlayers, GameDataSession } from "$lib/game_data"
-  import { usesNewLook } from "$lib/new_look"
 
   export let boardFascistPolicyCount: number | undefined
   export let currentSession: GameDataSession | undefined = undefined
@@ -17,13 +19,14 @@
   export let players: GameDataPlayers | undefined = undefined
   /** This player's move is on its way to the server. */
   export let sending: boolean = false
+  /** The new look: the cards are in the bar under the boards, not in a window. */
+  export let cardBar: typeof CardBar | undefined = undefined
 
-  const isNewLook: boolean = usesNewLook()
+  const dispatch: EventDispatcher<{ click: string; turn: null; veto: null }> =
+    createEventDispatcher<{ click: string; turn: null; veto: null }>()
 
-  const dispatch: EventDispatcher<{ click: string; veto: null }> = createEventDispatcher<{
-    click: string
-    veto: null
-  }>()
+  let discarded: number | undefined
+  $: if (!open) discarded = undefined
 
   $: isPresident = players?.self?.isPresident ?? false
   $: isChancellor = players?.self?.isChancellor ?? false
@@ -31,80 +34,52 @@
 
   $: isVetoRefused = currentSession?.isVetoRefused === true
   $: canAskForVeto = boardFascistPolicyCount === 5 && !isVetoRefused
+  $: hand = currentSession?.hand ?? []
+
+  /** `turn`: the player chose another card, so what they were doing no longer counts. */
+  function pick(index: number) {
+    discarded = index
+    dispatch("turn")
+  }
 </script>
 
-{#if isNewLook}
+{#if cardBar !== undefined}
   {#if open}
-    {#await import("$lib/design/screens/Table.svelte") then { PolicyMove }}
-      <DiscardPages
-        hand={isChancellor ? currentSession?.hand : undefined}
-        let:choose
-        let:chosenIndex
-        let:confirm
-        let:goBack
-        on:discard={({ detail }) => dispatch("click", detail)}
-        on:turn
-        outcome="enact"
-        {sending}
-      >
-        <PolicyMove
-          canChoose={isChancellor}
-          cards={isChancellor ? currentSession?.hand ?? [] : ["", ""]}
-          chancellor={currentSession?.chancellor()}
-          {chosenIndex}
-          hasCaptions={isChancellor}
-          heading={isPresident || isChancellor ? "Your Government" : "The Government"}
-          on:back={goBack}
-          on:choose={({ detail }) => choose(detail)}
-          on:confirm={confirm}
-          on:minimize
-          outcome="enact"
-          president={currentSession?.president()}
-          {sending}
-          team={players?.self?.membership}
-          title={isChancellor
-            ? "Choose 1 policy to discard"
-            : "The Chancellor is discarding 1 policy"}
-          {visibleRolePlayerIds}
-        >
-          <svelte:fragment slot="note">
-            {#if isChancellor}
-              {#if !isVetoRefused}
-                The President handed you 2 policies, you have to discard one and enact the other
-                {#if canAskForVeto}or you can ask for a veto{/if}
-              {:else}
-                The President refused your veto request, you're now forced to enact a policy
-              {/if}
-            {:else if isPresident}
-              {#if !isVetoRefused}
-                You handed your Chancellor 2 policies, they have to discard one and enact the other
-                {#if canAskForVeto}or they can ask for a veto{/if}
-              {:else}
-                You refused your Chancellor's veto request, they're now forced to enact a policy
-              {/if}
-            {:else if !isVetoRefused}
-              The Chancellor was handed 2 policies, they have to discard one and enact the other
-              {#if canAskForVeto}or they can ask for a veto{/if}
-            {:else}
-              The President refused the Chancellor's veto request, they're now forced to enact a
-              policy
-            {/if}
-          </svelte:fragment>
-          <svelte:fragment slot="actions">
-            {#if isChancellor && canAskForVeto && currentSession?.hand !== undefined}
-              <button
-                class="btn dark"
-                disabled={sending}
-                on:click={() => dispatch("veto")}
-                type="button"
-              >
-                <span class="e">Ask for Veto</span>
-              </button>
-            {/if}
-          </svelte:fragment>
-        </PolicyMove>
-      </DiscardPages>
-    {/await}
+    <svelte:component
+      this={cardBar}
+      actor={isChancellor ? undefined : currentSession?.chancellor()}
+      actorCharacter={knownCharacter(currentSession?.chancellor(), players)}
+      actorPlate="Chancellor"
+      cards={isChancellor ? hand : ["", ""]}
+      {discarded}
+      isSending={sending}
+      on:confirm={({ detail }) => dispatch("click", hand[detail])}
+      on:info
+      on:leave
+      on:pick={({ detail }) => pick(detail)}
+      says={isChancellor
+        ? chancellorWords(isVetoRefused, canAskForVeto)
+        : chancellorWaitingWords(
+            currentSession?.chancellor()?.name ?? "",
+            { isPresident, isChancellor },
+            isVetoRefused,
+            canAskForVeto,
+          )}
+      team={players?.self?.membership}
+    >
+      <svelte:fragment slot="actions">
+        {#if isChancellor && canAskForVeto && hand.length > 0}
+          <button
+            class="btn dark"
+            disabled={sending}
+            on:click={() => dispatch("veto")}
+            type="button"
+          >
+            <span class="e">Ask for Veto</span>
+          </button>
+        {/if}
+      </svelte:fragment>
+    </svelte:component>
   {/if}
 {:else}
   <FloatingWindow

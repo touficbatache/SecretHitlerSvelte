@@ -16,6 +16,7 @@
     path.split("/").at(-1)?.replace(".svelte", "") ?? ""
 
   const YOUR_MOVE: string = "me=president&president=me&phase="
+  const SESSION: string = "phase=legislativeSession_"
 
   // [What the list says, its address]
   const SCREENS: [string, string][] = [
@@ -42,14 +43,24 @@
     ["Another player chooses", "gameplay?phase=election_presidentChoosingChancellor"],
     ["Vote", "gameplay?phase=election_voting"],
     ["Votes are shown", "gameplay?phase=election_votingEnded"],
-    ["President discards", `gameplay?${YOUR_MOVE}legislativeSession_presidentDiscardingPolicy`],
-    ["Veto", `gameplay?${YOUR_MOVE}legislativeSession_chancellorSeekingVeto`],
+    ["You draw", `gameplay?me=president&${SESSION}presidentDiscardingPolicy`],
+    ["Others draw", `gameplay?${SESSION}presidentDiscardingPolicy`],
+    ["You are the Chancellor", `gameplay?me=chancellor&${SESSION}chancellorDiscardingPolicy`],
+    [
+      "The same, with veto power",
+      `gameplay?me=chancellor&fascist=5&${SESSION}chancellorDiscardingPolicy`,
+    ],
+    ["Others enact", `gameplay?${SESSION}chancellorDiscardingPolicy`],
+    ["Veto, you answer", `gameplay?me=president&fascist=5&${SESSION}chancellorSeekingVeto`],
+    ["Veto, others", `gameplay?fascist=5&${SESSION}chancellorSeekingVeto`],
     ["Investigate", `gameplay?${YOUR_MOVE}presidentialPower_investigateLoyalty`],
     ["Membership card", "membership"],
+    ["Peek at the next policies", "policies"],
     ["Choose the next President", `gameplay?${YOUR_MOVE}presidentialPower_callSpecialElection`],
     ["Execute", `gameplay?${YOUR_MOVE}presidentialPower_execution`],
     ["A player was executed", "gameplay?phase=presidentialPower_execution&done"],
     ["Game info", "gameInfo"],
+    ["After the game", "table?phase=over"],
     ["Liberals won", "ending"],
     ["Fascists won", "ending?team=fascist"],
   ]

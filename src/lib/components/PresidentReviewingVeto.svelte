@@ -5,16 +5,18 @@
   import FloatingWindow from "$lib/components/FloatingWindow.svelte"
   import PlayerView from "$lib/components/PlayerView.svelte"
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
+  import { knownCharacter } from "$lib/design/candidates"
+  import type CardBar from "$lib/design/CardBar.svelte"
+  import { vetoWords } from "$lib/design/move_words"
   import type { GameDataPlayers, GameDataSession } from "$lib/game_data"
-  import { usesNewLook } from "$lib/new_look"
 
   export let currentSession: GameDataSession | undefined = undefined
   export let open: boolean
   export let players: GameDataPlayers | undefined = undefined
   /** This player's move is on its way to the server. */
   export let sending: boolean = false
-
-  const isNewLook: boolean = usesNewLook()
+  /** The new look: the cards are in the bar under the boards, not in a window. */
+  export let cardBar: typeof CardBar | undefined = undefined
 
   const dispatch: EventDispatcher<{ answer: boolean }> = createEventDispatcher<{
     answer: boolean
@@ -25,49 +27,42 @@
   $: visibleRolePlayerIds = players?.visibleRolePlayerIds() ?? []
 </script>
 
-{#if isNewLook}
+{#if cardBar !== undefined}
   {#if open}
-    {#await import("$lib/design/screens/Table.svelte") then { PolicyMove }}
-      <PolicyMove
-        cards={isPresident || isChancellor ? currentSession?.hand ?? [] : ["", ""]}
-        chancellor={currentSession?.chancellor()}
-        heading={isPresident || isChancellor ? "Your Government" : "The Government"}
-        on:minimize
-        president={currentSession?.president()}
-        team={players?.self?.membership}
-        text={isPresident
-          ? "If you accept, both policies will be discarded"
-          : "If accepted, both policies will be discarded"}
-        title={isPresident
-          ? "Your Chancellor is seeking a Veto"
-          : "The Chancellor is seeking a Veto"}
-        {visibleRolePlayerIds}
-      >
-        <svelte:fragment slot="note">
-          {#if !isPresident}Waiting for the President's decision...{/if}
-        </svelte:fragment>
-        <svelte:fragment slot="actions">
-          {#if isPresident}
-            <button
-              class="btn dark"
-              disabled={sending}
-              on:click={() => dispatch("answer", false)}
-              type="button"
-            >
-              <span class="e">Reject</span>
-            </button>
-            <button
-              class="btn green"
-              disabled={sending}
-              on:click={() => dispatch("answer", true)}
-              type="button"
-            >
-              <span class="e">Accept veto</span>
-            </button>
-          {/if}
-        </svelte:fragment>
-      </PolicyMove>
-    {/await}
+    <svelte:component
+      this={cardBar}
+      actor={isPresident ? undefined : currentSession?.chancellor()}
+      actorCharacter={knownCharacter(currentSession?.chancellor(), players)}
+      actorPlate="Chancellor"
+      cards={isPresident || isChancellor ? currentSession?.hand ?? [] : ["", ""]}
+      isSending={sending}
+      isVeto
+      on:info
+      on:leave
+      says={vetoWords(currentSession?.chancellor()?.name ?? "", { isPresident, isChancellor })}
+      team={players?.self?.membership}
+    >
+      <svelte:fragment slot="actions">
+        {#if isPresident}
+          <button
+            class="btn dark"
+            disabled={sending}
+            on:click={() => dispatch("answer", false)}
+            type="button"
+          >
+            <span class="e">Reject</span>
+          </button>
+          <button
+            class="btn mint"
+            disabled={sending}
+            on:click={() => dispatch("answer", true)}
+            type="button"
+          >
+            <span class="e">Accept veto</span>
+          </button>
+        {/if}
+      </svelte:fragment>
+    </svelte:component>
   {/if}
 {:else}
   <FloatingWindow

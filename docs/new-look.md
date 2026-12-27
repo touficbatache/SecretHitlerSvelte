@@ -61,6 +61,21 @@ page's own menus are made with it too: "Menu" on a phone, "My account" on a comp
   the sign-in and My account, which share its layout (see
   [`page_groups.ts`](../src/lib/page_groups.ts)), nor for people who asked their device to reduce motion.
 
+## The bar under the boards
+
+During a game, what somebody has to do is in a bar at the bottom of a phone, and in the panel on the right of a
+computer, so the boards stay in sight: a player to pick
+([`PickBar.svelte`](../src/lib/design/PickBar.svelte)) and the policies in somebody's hand
+([`CardBar.svelte`](../src/lib/design/CardBar.svelte)). Only what a power shows (the next three policies, a
+membership card) still opens a window over the game.
+
+- The bar keeps its height when a card is tapped. The boards take the height that is left, so a text that gets one
+  line longer would move them under the player's finger.
+- The two piles show on a phone only while a government holds policies. The cards come from one and go to the other.
+- What the bar says is in [`move_words.ts`](../src/lib/design/move_words.ts). Its texts are the new look's own:
+  today's look keeps its question and its "Are you sure?".
+- The Chancellor taps the policy to **enact**. The server is still told which one is **discarded**, the other one.
+
 ## Installing the app
 
 Chrome tells the page when it can install the app, and the page then shows a button. iPhones and iPads

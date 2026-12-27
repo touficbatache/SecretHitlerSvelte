@@ -58,6 +58,13 @@ const PHONE: { width: number; height: number } = isNewLook
   ? { width: 390, height: 645 }
   : { width: 375, height: 667 }
 
+/** A government holds policies: the President discards, the Chancellor does, then maybe a veto. */
+const HAND_PHASES: string[] = [
+  "legislativeSession_presidentDiscardingPolicy",
+  "legislativeSession_chancellorDiscardingPolicy",
+  "legislativeSession_chancellorSeekingVeto",
+]
+
 // How long a move, or the pause after it, may take to show. Only reached when something is wrong:
 // it leaves plenty of room for a slow machine and a cold server
 const SLOW_MS: number = 90_000
@@ -158,7 +165,7 @@ export class FullGame {
     const { rev: lastRev }: any = await this.expectSameScreens()
 
     for (const { page, name } of this.seats) {
-      const ending: Locator = windowWith(page, "won the game")
+      const ending: Locator = windowWith(page, isNewLook ? `${winners} win` : "won the game")
       await expect(ending, `${name}'s end screen`).toContainText(winners)
       await expect(ending, `${name}'s end screen`).toContainText(reason)
     }
@@ -174,7 +181,9 @@ export class FullGame {
         const common: string[] = shown[rev].players.filter((player) =>
           first.shown[rev].players.includes(player),
         )
-        // In the new look, each of two phones leaves out its own player
+        // In the new look, while a government holds policies, the screens only say who is playing
+        if (isNewLook && HAND_PHASES.includes(shown[rev].phase)) continue
+        // Each of two phones leaves out its own player
         expect(
           common.length,
           `the players that both show at revision ${rev}`,
@@ -392,9 +401,24 @@ export class FullGame {
     return this.expectSameScreens()
   }
 
-  /** Clicks a card, once the cards are dealt, then "Yes". */
+  /**
+   * Clicks a card, once the cards are dealt, then "Yes". In the new look, the Chancellor clicks the
+   * other one, which they enact.
+   */
   private async discard(playerId: string, policy: Policy): Promise<void> {
     const page: Page = this.pageOf(playerId)
+    const { currentSession }: any = await this.read()
+    if (isNewLook && playerId === currentSession.chancellorId) {
+      const [first, second]: Policy[] = currentSession.chancellorPolicies.split(",")
+      const enacted: Policy = first === policy ? second : first
+      const kept: Locator = page.getByRole("button", {
+        name: new RegExp(`^Enact the .*, a ${enacted} policy$`),
+      })
+      await expect(kept.first()).toBeEnabled({ timeout: SLOW_MS })
+      await kept.first().click()
+      await button(page, "Enact").click()
+      return
+    }
     const cards: Locator = page.getByRole("button", { name: /^Discard the / })
     // The cards can't be clicked before their captions show
     await expect(cards.first()).toBeEnabled({ timeout: SLOW_MS })
@@ -402,7 +426,7 @@ export class FullGame {
       .and(page.getByRole("button", { name: `a ${policy} policy` }))
       .first()
       .click()
-    await button(page, "Yes").click()
+    await button(page, isNewLook ? "Discard" : "Yes").click()
   }
 
   /** The President picks a player, in the bar of the new look or in a window, and confirms. */
@@ -653,6 +677,16 @@ function recordShownRevisions(viewer: { ownName: string; isNewLook: boolean }): 
     const ballots: Record<string, string> = {}
     const executed: Record<string, string> = {}
 
+    // A government holds policies: only who is playing, unless it is this player
+    const [hand]: Element[] = onTable('[aria-label="Policies"]')
+    if (hand !== undefined) {
+      const tag: string | null | undefined = hand.querySelector(".seat > .tag")?.textContent
+      const actor: string = hand.querySelector("h2")?.textContent?.trim() ?? "?"
+      return tag == null
+        ? { players, placards, ballots, executed }
+        : { players: [actor], placards: { [actor]: tag.toLowerCase() }, ballots, executed }
+    }
+
     for (const seat of onTable(".seat, .choice")) {
       const name: string = seat.querySelector(".name")?.textContent ?? "?"
       players.push(name)
@@ -790,6 +824,20 @@ function expectedInNewLook(game: any, viewerId: string, isPhone: boolean): Shown
     }
   }
   if (isPicking) return { ...shown, placards, ballots: {} }
+  if (HAND_PHASES.includes(game.subStatus)) {
+    const [discarding, , vetoing]: string[] = HAND_PHASES
+    const isPresident: boolean = viewerId === presidentId
+    const actorId: string = game.subStatus === discarding ? presidentId : chancellorId
+    const isOwnMove: boolean = game.subStatus === vetoing ? isPresident : viewerId === actorId
+    const actor: string = playersOf(game).find(({ id }) => id === actorId).name
+    return {
+      ...shown,
+      players: isOwnMove ? [] : [actor],
+      placards: isOwnMove ? {} : { [actor]: actorId === presidentId ? "president" : "chancellor" },
+      ballots: {},
+      executed: {},
+    }
+  }
   if (!isPhone) return { ...shown, placards }
 
   const ownName: string = playersOf(game).find(({ id }) => id === viewerId).name

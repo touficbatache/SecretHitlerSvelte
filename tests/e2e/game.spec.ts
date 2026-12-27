@@ -2,6 +2,7 @@ import { type Browser, expect, type Locator, type Page, test } from "@playwright
 
 import { NEXT_GAME_CODE } from "./fake-api"
 import {
+  endScreen,
   actionCalls,
   ALICE,
   apiCalls,
@@ -161,36 +162,33 @@ test("'Leave for now' makes the others wait, and rejoining ends the wait", async
 
 test("in the new look, minimizing lasts one phase too, and never hides the end screen", async () => {
   test.skip(!isNewLook, "the next test, in today's look")
-  // Only the windows about the policies can be minimized: nothing hides a nomination or a vote
+  // Only what the President learns has a window that can be minimized: the rest is under the boards
   const code: string = "700003"
-  const session: Record<string, unknown> = {
-    presidentId: ALICE.uid,
-    chancellorId: BOB.uid,
-    hasSucceeded: true,
-  }
+  const session: Record<string, unknown> = { presidentId: "carol", chancellorId: BOB.uid }
   await db(
     "PUT",
     `ongoingGames/${code}`,
     gameInProgress({
-      status: "legislativeSession",
-      subStatus: "legislativeSession_presidentDiscardingPolicy",
-      currentSession: { ...session, presidentPolicies: "liberal,fascist,fascist" },
+      status: "presidentialPower",
+      subStatus: "presidentialPower_policyPeek",
+      currentSession: session,
     }),
   )
   await enterGame(alice, code, "/gameplay")
   await alice.getByRole("button", { name: "Minimize" }).click()
-  await alice.getByRole("button", { name: "Your turn: discard a policy" }).waitFor()
+  await alice.getByRole("button", { name: "The President is peeking at the policies" }).waitFor()
 
   await db("PATCH", `ongoingGames/${code}`, {
-    subStatus: "legislativeSession_chancellorDiscardingPolicy",
-    currentSession: { ...session, chancellorPolicies: "liberal,fascist" },
+    subStatus: "presidentialPower_investigateLoyalty",
+    presidentialPower: "consumed",
+    currentSession: { ...session, beingInvestigatedPlayerId: "dave" },
   })
   // The next window opens by itself: minimizing only lasted for the previous phase
   await alice.getByRole("button", { name: "Minimize" }).click()
-  await alice.getByRole("button", { name: "The Chancellor is discarding a policy" }).waitFor()
+  await alice.getByRole("button", { name: "The President is investigating a player" }).waitFor()
 
   await db("PATCH", `ongoingGames/${code}`, { status: "gameEnded", subStatus: "gameEnded_liberal" })
-  await expect(alice.getByText("won the game").first()).toBeVisible({ timeout: 5000 })
+  await expect(endScreen(alice)).toBeVisible({ timeout: 5000 })
 })
 
 test("minimizing lasts one phase, shows whose turn it is, and never hides the end screen", async () => {
@@ -218,7 +216,7 @@ test("minimizing lasts one phase, shows whose turn it is, and never hides the en
   await alice.getByRole("button", { name: "A vote is taking place" }).waitFor()
 
   await db("PATCH", `ongoingGames/${code}`, { status: "gameEnded", subStatus: "gameEnded_liberal" })
-  await expect(alice.getByText("won the game").first()).toBeVisible({ timeout: 5000 })
+  await expect(endScreen(alice)).toBeVisible({ timeout: 5000 })
 })
 
 test("an executed player who minimized still sees the end screen", async () => {
@@ -242,10 +240,8 @@ test("an executed player who minimized still sees the end screen", async () => {
 
   await db("PATCH", `ongoingGames/${code}/players/0`, { isExecuted: true })
   await db("PATCH", `ongoingGames/${code}`, { status: "gameEnded", subStatus: "gameEnded_fascist" })
-  await expect(alice.getByText("won the game").first()).toBeVisible({ timeout: 5000 })
+  await expect(endScreen(alice)).toBeVisible({ timeout: 5000 })
 })
-
-const endScreen: (page: Page) => Locator = (page) => page.getByText("won the game")
 
 test("the policy that ends the game opens the end screen at once, and shows on the board", async () => {
   const code: string = "700051"
@@ -293,7 +289,9 @@ test("the policy that ends the game opens the end screen at once, and shows on t
   // The board, with the last policy on it, is one tap away, and so is the result
   await alice.getByRole("button", { name: "See the board" }).click()
   await expect(endScreen(alice)).toHaveCount(0)
-  await alice.getByRole("button", { name: "The game is over" }).click()
+  await alice
+    .getByRole("button", { name: isNewLook ? "See the result" : "The game is over" })
+    .click()
   await expect(endScreen(alice)).toBeVisible()
 
   // The same for a player who opens the game once it's over
@@ -482,8 +480,9 @@ test("a policy without a power, and an accepted veto, each say so during the pau
     subStatus: "legislativeSession_chancellorSeekingVeto",
     policies: policies(2),
   })
-  // The new look also has it behind the window
-  await alice.getByText("The Chancellor is seeking a Veto").last().waitFor()
+  await alice
+    .getByText(isNewLook ? "The Chancellor asks for a veto." : "The Chancellor is seeking a Veto")
+    .waitFor()
   await db("PATCH", `ongoingGames/${code}`, {
     subStatus: "legislativeSession_sessionEndedWithVeto",
     electionTracker: 1,
@@ -555,11 +554,14 @@ test("an ending without a new policy opens the end screen at once", async () => 
   await alice.getByText("Vote", { exact: true }).first().waitFor()
 
   // Measured in the page, between the news and the window, so that a slow computer doesn't count
-  await alice.evaluate(() => {
+  await alice.evaluate((isNewLook) => {
     const seen: { news?: number; window?: number } = {}
     const look: () => void = () => {
       if (document.querySelector('[data-phase="gameEnded_fascist"]')) seen.news ??= Date.now()
-      if (document.body.textContent?.includes("won the game")) seen.window ??= Date.now()
+      const isOver: boolean = isNewLook
+        ? document.querySelector("h1.banner") !== null
+        : document.body.textContent?.includes("won the game") === true
+      if (isOver) seen.window ??= Date.now()
     }
     new MutationObserver(look).observe(document.body, {
       attributes: true,
@@ -567,7 +569,7 @@ test("an ending without a new policy opens the end screen at once", async () => 
       subtree: true,
     })
     ;(window as any).endSeen = seen
-  })
+  }, isNewLook)
 
   // The last vote elects Hitler as Chancellor: the game ends, the board doesn't change
   await db("PATCH", `ongoingGames/${code}`, {

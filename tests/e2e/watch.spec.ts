@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test"
 
 import {
+  endScreen,
   apiCalls,
   board,
   db,
@@ -141,14 +142,14 @@ test("the end shows every role, without Play again, and leaving keeps the specta
     nextGameCode: "700073",
     policies: { drawPile: "liberal", board: { liberal: 0, fascist: 6 } },
   })
-  await expect(sam.getByText("won the game")).toBeVisible()
+  await expect(endScreen(sam)).toBeVisible()
   await expect(sam.getByText("Six fascist policies were enacted")).toBeVisible()
   const roles: string = isNewLook ? 'img[src*="portrait-"]' : '[class*="bg-player-"]'
   await expect(sam.locator(`.z-max ${roles}`)).toHaveCount(5)
   await expect(sam.getByRole("button", { name: /Play again|Join the next game/ })).toHaveCount(0)
 
   await sam.getByRole("button", { name: "See the board" }).click()
-  await sam.getByRole("button", { name: "The game is over" }).click()
+  await sam.getByRole("button", { name: isNewLook ? "See the result" : "The game is over" }).click()
   await sam.getByRole("button", { name: "Leave", exact: false }).last().click()
   await sam.waitForURL((url) => url.pathname === "/")
   expect(await sam.evaluate(() => localStorage.getItem("gameCode"))).toBe(ownCode)

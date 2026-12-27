@@ -1,23 +1,11 @@
 /* The end screens and the top of the intro: banners and the panel of the team that lost. */
 
-/* "Liberals", then "won the game" in small letters */
+/* "Liberals win" */
 .new-look .banner.win {
-  flex-direction: column;
-  gap: 1px;
   min-height: 96px;
   padding: 10px 14px 13px;
   font-size: 47px;
   line-height: 1;
-}
-.new-look .banner > small {
-  font: var(--weight) 15px/1.2 var(--text-font);
-  letter-spacing: 0.17em;
-  text-indent: 0.17em;
-  text-transform: uppercase;
-}
-/* the red letters are too close to this red for a small text */
-.new-look .banner.red > small {
-  color: #3d0202;
 }
 /* why they won, under the banner */
 .new-look .why {
