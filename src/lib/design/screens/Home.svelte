@@ -6,6 +6,7 @@
   import "$lib/design/new_look.css"
   import { createEventDispatcher, type EventDispatcher, onMount } from "svelte"
 
+  import Overlay from "$lib/components/Overlay.svelte"
   import logo from "$lib/design/art/logo.svg"
   import frog from "$lib/design/art/portrait-fascist-frog.webp"
   import snake from "$lib/design/art/portrait-fascist-snake.webp"
@@ -121,7 +122,7 @@
     </button>
     {#if isMenuOpen}
       <div class="behind" on:click={closeMenu} role="presentation" />
-      <div class="menu">
+      <Overlay classes="contents" windowClasses="menu">
         <HomeMenu
           bind:isStreamer={isStreamerShown}
           {isSavingStreamer}
@@ -129,7 +130,7 @@
           on:choose={choose}
           on:toggleStreamer
         />
-      </div>
+      </Overlay>
     {/if}
 
     <div class="stage">
@@ -354,7 +355,7 @@
       display: none;
     }
   }
-  .menu {
+  .home > :global(* > .menu) {
     position: absolute;
     z-index: 5;
     right: max(10px, env(safe-area-inset-right));
@@ -367,5 +368,7 @@
     box-sizing: content-box;
     overflow: hidden auto;
     overscroll-behavior: contain;
+    /* it grows out of its button */
+    transform-origin: top right;
   }
 </style>

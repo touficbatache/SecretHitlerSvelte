@@ -417,7 +417,7 @@ export const executedPlayers: (page: Page) => Locator = (page) =>
     : page.locator(".opacity-30:visible")
 
 /** On a computer, the new look has the lines of the menu at the top, and the account's under a button. */
-const hasMenuBar: (page: Page) => boolean = (page) =>
+export const hasMenuBar: (page: Page) => boolean = (page) =>
   isNewLook && (page.viewportSize()?.width ?? 0) >= 900
 
 /** Shows every line of the home page's menu, for a signed-in player. */
