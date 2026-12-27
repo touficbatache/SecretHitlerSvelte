@@ -92,6 +92,11 @@
   $: fascistPolicies = gameData.policies.board?.fascist ?? 0
   /** The game is over, and the player came back to the boards: no role is secret any more. */
   $: winner = winningTeam(gameData)
+  $: leaveLabel = watching
+    ? "Stop watching"
+    : gameData.status === "gameEnded"
+    ? "Leave"
+    : "Leave for now"
   $: isHitlerDangerous = fascistPolicies >= 3 && gameData.status !== "gameEnded"
   $: fails = Math.min(3, Math.max(0, gameData.electionTracker)) as 0 | 1 | 2 | 3
 
@@ -254,10 +259,10 @@
             <Icon name="info" />
           </button>
           <button
-            aria-label={watching ? "Stop watching" : "Leave for now"}
+            aria-label={leaveLabel}
             class="stamp {colour}"
             on:click={() => dispatch("leave")}
-            title={watching ? "Stop watching" : "Leave for now"}
+            title={leaveLabel}
             type="button"
           >
             <Icon name="leave" />
