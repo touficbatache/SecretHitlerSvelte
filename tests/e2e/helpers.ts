@@ -489,16 +489,16 @@ const SMALL_SCREENS: { width: number; height: number }[] = [
 
 /**
  * Checks that an account screen can be used on small phones: scrolled like a player does, it shows
- * all of its title and of its button "Back" at the top, and all of what is last at the bottom, with
+ * all of its title and of its button "Back", or "Close" for a window, at the top, and all of what is last at the bottom, with
  * nothing over them.
  *
  * @param last what is last on the screen. Without it, that is the last button or text of its box, and
- *   the screen must have the button "Back".
+ *   the screen must have one of these buttons.
  */
 export async function expectFitsSmallPhones(page: Page, last?: Locator): Promise<void> {
   const initialSize: { width: number; height: number } | null = page.viewportSize()
   const title: Locator = page.getByRole("heading", { level: 1 })
-  const back: Locator = playfulButton(page, "Back")
+  const back: Locator = playfulButton(page, "Back").or(playfulButton(page, "Close")).first()
   const shownLast: Locator =
     last ??
     page.locator('form :is(button:not([aria-label="Close"], [aria-label="Back"]), p)').last()

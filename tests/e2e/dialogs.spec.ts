@@ -3,11 +3,13 @@ import { expect, type Locator, type Page, test } from "@playwright/test"
 import {
   ALICE,
   BOB,
+  createEmailUser,
   createPhoneUser,
   db,
   enterGame,
   gameInProgress,
   isNewLook,
+  openAccount,
   openMenu,
   phoneLink,
   playfulButton,
@@ -25,6 +27,8 @@ import {
 interface Movement {
   /** How long it takes: 0 without any movement. */
   ms: number
+  /** It only starts once the window is on the screen, however long that takes the browser. */
+  isWaiting: boolean
   text: string
 }
 
@@ -64,14 +68,16 @@ async function record(page: Page, act: () => Promise<unknown>): Promise<Recordin
         if (box === null || known.has(box)) continue
         known.add(box)
         const text: string = box.textContent ?? ""
-        const ms: number = Number(box.getAnimations()[0]?.effect?.getTiming().duration ?? 0)
+        const animation: Animation | undefined = box.getAnimations()[0]
+        const ms: number = Number(animation?.effect?.getTiming().duration ?? 0)
+        const isWaiting: boolean = animation?.playState === "paused"
         // What closes is an inert copy of the window: see playClosing
         if ((overlay as HTMLElement).inert) {
-          const closed: Recording["closed"][number] = { ms, text, lastText: text }
+          const closed: Recording["closed"][number] = { ms, isWaiting, text, lastText: text }
           closing.set(box, closed)
           recording.closed.push(closed)
         } else {
-          recording.opened.push({ ms, text })
+          recording.opened.push({ ms, isWaiting, text })
         }
       }
     })
@@ -144,9 +150,14 @@ test("a window opens and closes with the same movement", async () => {
     await windowWith(alice, RULES).getByRole("button", { name: "Close" }).click()
     await expect(windowWith(alice, RULES)).toHaveCount(0)
   })
-  expect(opened).toEqual([{ ms: MS, text: expect.stringContaining(RULES) }])
+  expect(opened).toEqual([{ ms: MS, isWaiting: true, text: expect.stringContaining(RULES) }])
   expect(closed).toEqual([
-    { ms: MS, text: expect.stringContaining(RULES), lastText: expect.stringContaining(RULES) },
+    {
+      ms: MS,
+      isWaiting: true,
+      text: expect.stringContaining(RULES),
+      lastText: expect.stringContaining(RULES),
+    },
   ])
 })
 
@@ -244,6 +255,40 @@ test("the sign-in window closes the same way over the home page, and only once",
   expect(closed[0].lastText).toBe(closed[0].text)
   expect(new URL(page.url()).pathname).toBe("/")
   await expect(playfulButton(page, "Create game")).toBeFocused()
+  await page.context().close()
+})
+
+test("My account is a window over the home page, and moves like the others", async ({
+  browser,
+}) => {
+  test.skip(!isNewLook, "it is a page of its own in today's look")
+  const user: TestUser = await createEmailUser("walt", { hasPhone: true })
+  const page: Page = await (await browser.newContext()).newPage()
+  await signIn(page, user)
+  await page.goto("/")
+  await page.locator("#nickname").waitFor()
+  const title: Locator = screen(page, "My account")
+  for (const leave of [
+    () => page.keyboard.press("Escape"),
+    () => playfulButton(page, "Close").click(),
+  ]) {
+    const { opened, closed, frames } = await record(page, async () => {
+      await openAccount(page)
+      await title.waitFor()
+      await leave()
+      await expect(title).toHaveCount(0)
+    })
+    expect(opened.at(-1)).toMatchObject({ ms: MS, isWaiting: true })
+    expect(closed.at(-1)?.text).toContain("My account")
+    expect(closed.at(-1)).toMatchObject({ ms: MS, isWaiting: true })
+    // The home page is behind it all along
+    expect(frames.every(({ isHome }) => isHome)).toBe(true)
+    expect(new URL(page.url()).pathname).toBe("/")
+  }
+  // Its address opens it too, over the home page
+  await page.goto("/account")
+  await title.waitFor()
+  await expect(page.locator("#nickname")).toHaveCount(1)
   await page.context().close()
 })
 

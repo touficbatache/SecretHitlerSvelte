@@ -5,7 +5,6 @@
    */
   import Overlay from "$lib/components/Overlay.svelte"
   import Icon from "$lib/design/Icon.svelte"
-  import { overlayMs } from "$lib/overlay_transitions"
 
   export let team: "liberal" | "fascist"
   export let policies: number = 0
@@ -26,8 +25,11 @@
 
   function shrink() {
     isLarge = false
-    // It holds the window until it has closed. A tap may have opened it again by then.
-    setTimeout(() => !isLarge && dialog?.close(), overlayMs())
+  }
+
+  /** The dialog holds the window until it has closed. A tap may have opened it again by then. */
+  function closeDialog() {
+    if (!isLarge) dialog?.close()
   }
 
   $: spaces = team === "liberal" ? 5 : 6
@@ -61,6 +63,7 @@
   {#if isLarge}
     <Overlay
       classes="absolute inset-0"
+      onClosed={closeDialog}
       veilClasses="absolute inset-0 bg-black/[0.85]"
       windowClasses="absolute inset-0"
     >

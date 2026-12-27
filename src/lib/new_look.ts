@@ -38,7 +38,7 @@ export function hasNewLook(routeId: string | null | undefined): boolean {
     "/waitingRoom",
     "/(home)/login",
     "/logout",
-    "/account",
+    "/(home)/account",
     "/history",
     "/intro",
     "/gameplay",

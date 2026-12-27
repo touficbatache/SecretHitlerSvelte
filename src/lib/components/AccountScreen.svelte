@@ -3,14 +3,15 @@
 
   import Logo from "$lib/components/Logo.svelte"
   import PlayfulIconButton from "$lib/components/PlayfulIconButton.svelte"
-  import { closeAccountWindow, startAccountLook } from "$lib/design/account_look"
+  import { type AccountWindow, accountWindow, startAccountLook } from "$lib/design/account_look"
   import logo from "$lib/design/art/logo.svg"
   import { isDesktop } from "$lib/design/desktop"
   import Icon from "$lib/design/Icon.svelte"
 
   // The frame of every screen about the player's account: the logo, a title, the fields, what
   // went wrong, then the buttons. It scrolls when it doesn't fit. Its slot "footer" is the last
-  // thing on the sign-in screen. In the new look, that one is a window over the home page.
+  // thing on the sign-in screen. In the new look, the sign-in and My account are windows over the
+  // home page.
 
   export let error: string = ""
   /** Today's look on phones, which have little room: a screen has to ask for the logo. */
@@ -23,7 +24,8 @@
   const dispatch: EventDispatcher<{ back: null }> = createEventDispatcher<{ back: null }>()
 
   const isNewLook: boolean = startAccountLook()
-  const closeWindow: (() => void) | undefined = closeAccountWindow()
+  const ownWindow: AccountWindow | undefined = accountWindow()
+  $: ownWindow?.canClose.set(isBackEnabled)
 
   // Loaded only then: nobody else downloads it. The screen is there at once, because its fields and
   // its buttons are used as soon as it opens, but it can't be seen before its styles are.
@@ -41,7 +43,7 @@
   }
 </script>
 
-{#if closeWindow !== undefined}
+{#if ownWindow !== undefined}
   <form class="panel window step" novalidate on:submit|preventDefault>
     {#if hasBack}
       <button
@@ -70,7 +72,13 @@
     {#if $$slots.footer && !$isDesktop}
       <footer class="inside"><slot name="footer" /></footer>
     {/if}
-    <button aria-label="Close" class="stamp close" on:click={closeWindow} type="button">
+    <button
+      aria-label="Close"
+      class="stamp close"
+      disabled={!isBackEnabled}
+      on:click={ownWindow.close}
+      type="button"
+    >
       <Icon name="close" size={22} />
     </button>
   </form>

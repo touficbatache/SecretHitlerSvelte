@@ -30,7 +30,7 @@ const EMAIL_ROUTE_IDS: string[] = [
   "/joinGame",
   "/join/[code]",
   "/playAgain",
-  "/account",
+  "/(home)/account",
 ]
 
 /**

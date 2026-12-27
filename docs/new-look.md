@@ -38,13 +38,21 @@ look, during a game) or `FloatingWindow` (today's look). It gives them all the m
 - What closes is a copy of the window, which takes its place and only plays the movement (`playClosing` in
   [`overlay_transitions.ts`](../src/lib/overlay_transitions.ts)). The window itself goes at once, so what it
   shows can't change while it closes, and a click can't reach it.
+- The time of a movement only starts once the window's first frame is on the screen (`move`, same file). Safari
+  draws the whole page behind again in that frame. The new look's pages are heavy to draw, so an iPhone took
+  longer than the 200 ms and only showed the end: no movement at all. Chrome doesn't do that, so neither a
+  computer nor the tests show it. Don't use Svelte's `in:`, whose time starts at once. The Web Animations standard
+  asks browsers to wait for that frame, but Safari doesn't: waiting for `ready`, or for one frame, isn't enough.
+  The phone's home page also has a layer of its own (`will-change`), which about halves the wait, except when
+  a window opens from the menu. Only add others after measuring: each one takes memory.
 - Don't use Svelte's `out:` or `transition:` for a window. By default they are only played when the block right
   around the element goes, and ours often go with something larger: an `{#await import(…)}` or a phase of the
   game. With `|global` they are always played, but Svelte then keeps the whole page until they end. When something
   else changes meanwhile, Svelte 4 can lose track of that page, and it stays on the screen for good, over the
   next one: "Play again" and the sign-in window did that when this was tried.
-- Nothing moves when the page changes, except between the home page and the sign-in window, which share a layout
-  (see [`page_groups.ts`](../src/lib/page_groups.ts)), nor for people who asked their device to reduce motion.
+- Nothing moves when the page changes, except between the home page and the windows with an address of their own,
+  the sign-in and My account, which share its layout (see
+  [`page_groups.ts`](../src/lib/page_groups.ts)), nor for people who asked their device to reduce motion.
 
 ## Installing the app
 

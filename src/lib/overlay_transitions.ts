@@ -1,7 +1,6 @@
 import type { Navigation } from "@sveltejs/kit"
 import { backInOut } from "svelte/easing"
 import { get } from "svelte/store"
-import { fade, scale, type TransitionConfig } from "svelte/transition"
 
 import { navigating } from "$app/stores"
 import { leavesPage } from "$lib/page_groups"
@@ -19,34 +18,62 @@ function isLeaving(): boolean {
   return navigation !== null && leavesPage(navigation.from?.route.id, navigation.to?.route.id)
 }
 
-/** How long a window that opens or closes now takes: 0 when nothing moves. */
-export function overlayMs(): number {
-  return isLeaving() || matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : OVERLAY_MS
-}
-
-/** A window grows a little as it appears, like the menu of the home page. */
-export function pop(node: Element): TransitionConfig {
-  const duration: number = overlayMs()
-  return duration === 0 ? { duration } : scale(node, { duration, easing: backInOut, start: START })
-}
-
-/** What is behind it only goes dark. */
-export function dim(node: Element): TransitionConfig {
-  const duration: number = overlayMs()
-  return duration === 0 ? { duration } : fade(node, { duration })
+/** Whether a window that opens or closes now moves. */
+function moves(): boolean {
+  return !isLeaving() && !document.hidden && !matchMedia("(prefers-reduced-motion: reduce)").matches
 }
 
 /**
- * Plays the closing of a window that is about to be removed: `pop` and `dim`, the other way around.
+ * Moves the window, which is the last element of the overlay, and what darkens the page behind it,
+ * which only fades. `shownAt` says how open they are, from 0 to 1, along the movement.
+ *
+ * The time only starts once the first frame is on the screen. Safari draws the page behind again in
+ * that frame, and an iPhone can take longer to do it than the whole movement: with the time already
+ * running, it would only show the end.
+ */
+function move(
+  overlay: HTMLElement,
+  shownAt: (time: number, curve: (time: number) => number) => number,
+  fill: FillMode,
+): Animation[] {
+  const animations: Animation[] = [...overlay.children].map((element) => {
+    const isWindow: boolean = element === overlay.lastElementChild
+    const frames: Keyframe[] = Array.from({ length: STEPS + 1 }, (_: unknown, step: number) => {
+      const shown: number = shownAt(step / STEPS, isWindow ? backInOut : (time) => time)
+      return isWindow
+        ? { opacity: shown, transform: `scale(${START + (1 - START) * shown})` }
+        : { opacity: shown }
+    })
+    return element.animate(frames, { duration: OVERLAY_MS, fill })
+  })
+  for (const animation of animations) animation.pause()
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      for (const animation of animations) animation.play()
+    }),
+  )
+  return animations
+}
+
+/** A window grows a little as it appears, like the menu of the home page. */
+export function playOpening(overlay: HTMLElement): void {
+  if (moves()) move(overlay, (time, curve) => curve(time), "backwards")
+}
+
+/**
+ * Plays the closing of a window that is about to be removed: its opening, the other way around.
+ * `onClosed` is called once nothing of it is left.
  *
  * It plays on a copy, which takes the window's place and does nothing else. Svelte would keep the
  * window itself, and any page around it, until the end of the movement. When something else changes
  * meanwhile, Svelte 4 can lose track of them, and they stay on the screen for good.
  */
-export function playClosing(overlay: HTMLElement): void {
-  const duration: number = overlayMs()
-  // Already gone with what was around it
-  if (duration === 0 || !overlay.isConnected) return
+export function playClosing(overlay: HTMLElement, onClosed?: () => void): void {
+  // It can already be gone, with what was around it
+  if (!moves() || !overlay.isConnected) {
+    onClosed?.()
+    return
+  }
 
   const copy: HTMLElement = overlay.cloneNode(true) as HTMLElement
   copy.inert = true
@@ -74,16 +101,9 @@ export function playClosing(overlay: HTMLElement): void {
     if (animation.effect?.getComputedTiming().endTime !== Infinity) animation.finish()
   }
 
-  for (const element of copy.children) {
-    const isWindow: boolean = element === copy.lastElementChild
-    const frames: Keyframe[] = Array.from({ length: STEPS + 1 }, (_: unknown, step: number) => {
-      const left: number = 1 - step / STEPS
-      const shown: number = progress * (isWindow ? backInOut(left) : left)
-      return isWindow
-        ? { opacity: shown, transform: `scale(${START + (1 - START) * shown})` }
-        : { opacity: shown }
-    })
-    element.animate(frames, { duration, fill: "forwards" })
+  const animations: Animation[] = move(copy, (time, curve) => progress * curve(1 - time), "both")
+  animations[animations.length - 1].onfinish = () => {
+    copy.remove()
+    onClosed?.()
   }
-  setTimeout(() => copy.remove(), duration)
 }
