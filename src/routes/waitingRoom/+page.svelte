@@ -176,6 +176,7 @@
         on:share={shareLink}
         on:start={start}
         on:toggleVisibility={() => toggleGameVisibility()}
+        ownerName={$gameData.players?.owner?.name}
         players={$gameData.players?.all ?? []}
         startError={startingError}
       />

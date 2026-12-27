@@ -34,6 +34,7 @@
     ["Game history", "history"],
     ["Waiting room, owner", "waitingRoom"],
     ["Waiting room, player", "waitingRoom?guest"],
+    ["Waiting room, player, too few players", "waitingRoom?guest&players=3"],
     ["Intro", "intro"],
     ["You choose your Chancellor", `gameplay?${YOUR_MOVE}election_presidentChoosingChancellor`],
     [

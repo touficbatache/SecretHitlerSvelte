@@ -4,6 +4,7 @@
   import Rules from "$lib/components/Rules.svelte"
   import { openPreview } from "$lib/design/screens/previews/open"
   import WaitingRoom from "$lib/design/screens/WaitingRoom.svelte"
+  import { createTimers, type Timers } from "$lib/timers"
 
   const NAMES: string[] = [
     "phishman",
@@ -26,6 +27,18 @@
   let isCodeCopied: boolean = false
   let linkResult: "copied" | undefined = undefined
 
+  const timers: Timers = createTimers()
+
+  function copyCode() {
+    isCodeCopied = true
+    timers.setTimeout(() => (isCodeCopied = false), 2000)
+  }
+
+  function shareLink() {
+    linkResult = "copied"
+    timers.setTimeout(() => (linkResult = undefined), 2000)
+  }
+
   function toggleVisibility() {
     if (asked.has("streamer") && !isPublic) isPublicAsked = true
     else isPublic = !isPublic
@@ -44,15 +57,16 @@
   isStarting={asked.has("starting")}
   {linkResult}
   on:askLeave={() => (isLeaveAsked = true)}
-  on:copy={() => (isCodeCopied = true)}
+  on:copy={copyCode}
   on:leave={() => openPreview("home")}
   on:makePublic={() => {
     isPublicAsked = false
     isPublic = true
   }}
   on:rules={() => (isRulesOpen = true)}
-  on:share={() => (linkResult = "copied")}
+  on:share={shareLink}
   on:toggleVisibility={toggleVisibility}
+  ownerName={asked.has("guest") ? "sambankman" : "phishman"}
   players={NAMES.slice(0, Number(asked.get("players") ?? 7)).map((name) => ({
     id: name,
     name,

@@ -27,6 +27,8 @@
   export let linkResult: Result = undefined
   export let players: readonly WaitingPlayer[]
   export let isOwner: boolean
+  /** Who can start the game. */
+  export let ownerName: string | undefined = undefined
   export let isPublic: boolean
   export let isSavingVisibility: boolean = false
   export let hideAvatars: boolean = false
@@ -62,6 +64,9 @@
 
   const MOST_PLAYERS: number = 10
   const FEWEST_PLAYERS: number = 5
+
+  /** Enough players are here: the others can only wait for the one who starts the game. */
+  $: waitsForOwner = !isOwner && ownerName !== undefined && players.length >= FEWEST_PLAYERS
 
   let windowWidth: number
   let windowHeight: number
@@ -126,7 +131,8 @@
         <GameCode {code} isHidden={isCodeHidden} isLarge />
         <div class="send">
           <button class="btn small" on:click={() => dispatch("copy")} type="button">
-            <Icon name={isCodeCopied ? "check" : "copy"} size={20} /><span class="e">Copy code</span
+            <Icon name={isCodeCopied ? "check" : "copy"} size={20} /><span class="e"
+              >{isCodeCopied ? "Code copied" : "Copy code"}</span
             >
           </button>
           <button class="btn small" on:click={() => dispatch("share")} type="button">
@@ -163,8 +169,13 @@
 
     <div class="side" class:panel={isWide && isOwner} class:strip={!isWide}>
       <p class="waiting-text ts">
-        <span class="e">Waiting for others to join...</span>
-        <small>Min. required: {FEWEST_PLAYERS}/{MOST_PLAYERS} players</small>
+        {#if waitsForOwner}
+          <span class="e">Waiting for {ownerName}...</span>
+          <small>{ownerName} created this game and only they can start it.</small>
+        {:else}
+          <span class="e">Waiting for others to join...</span>
+          <small>Min. required: {FEWEST_PLAYERS}/{MOST_PLAYERS} players</small>
+        {/if}
       </p>
       {#if isOwner}
         <div class="rows">
@@ -355,6 +366,7 @@
   }
   .waiting-text small {
     display: block;
+    text-wrap: balance;
     margin-top: calc(1px + 3 * var(--g));
     font-size: calc(13px + 2 * var(--g));
     line-height: 18px;

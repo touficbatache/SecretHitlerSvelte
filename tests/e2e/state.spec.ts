@@ -512,6 +512,32 @@ test("wide nicknames don't cover each other on a phone", async ({ browser }) => 
   const names: string[] = [
     "wwwwwwwwww",
     "李小龙李小龙李小龙李",
+test("with enough players, the waiting room says who can start the game", async () => {
+  test.skip(!isNewLook, "The new look's own text")
+  const code: string = "700038"
+  const ids: string[] = [ALICE.uid, "p1", "p2", "p3", "p4"]
+  const names: string[] = ["alice", "rim", "saba", "dali", "vivi"]
+  const lobby: (count: number) => Record<string, unknown> = (count) =>
+    gameInProgress({
+      ownerId: "p1",
+      players: names.slice(0, count).map((name, index) => ({ id: ids[index], name })),
+      connected: Object.fromEntries(ids.slice(0, count).map((id) => [id, true])),
+      status: "waiting",
+      subStatus: null,
+      currentSession: null,
+      startedAt: null,
+    })
+  await db("PUT", `ongoingGames/${code}`, lobby(4))
+  await enterGame(alice, code, "/waitingRoom")
+  await expect(alice.getByText("Waiting for others to join...")).toBeVisible()
+  await expect(alice.getByText("Min. required: 5/10 players")).toBeVisible()
+
+  await db("PUT", `ongoingGames/${code}`, lobby(5))
+  await expect(alice.getByText("Waiting for rim...")).toBeVisible()
+  await expect(alice.getByText("rim created this game and only they can start it.")).toBeVisible()
+  await expect(alice.getByText("Waiting for others to join...")).toHaveCount(0)
+})
+
     "mmmmmmmmmm",
     "さくらさくらさくらさ",
     "владислава",

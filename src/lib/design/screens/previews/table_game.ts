@@ -104,6 +104,7 @@ export function previewGame(subStatus: GameSubStatus, query: URLSearchParams): G
       others: all.slice(1),
       fascists: all.filter((player) => player.membership === "fascist"),
       liberals: all.filter((player) => player.membership === "liberal"),
+      owner: all[0],
       alive: () => alive,
       eligibleForChancellor: () =>
         alive.filter((player) => !player.isPresident && player.isPreviousPresident !== true),

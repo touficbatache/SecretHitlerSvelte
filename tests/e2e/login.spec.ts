@@ -32,6 +32,7 @@ import {
   sleep,
   type TestUser,
   useNewGoogleAccount,
+  waitingRoomText,
 } from "./helpers"
 
 /*
@@ -124,7 +125,7 @@ test("a new Google player who opened a join link chooses a nickname, then joins"
   )
   const { localId } = await putLobby(code, email, "nora")
   await chooseNickname(page, "nora")
-  await page.getByText("Waiting for others to join...").waitFor()
+  await waitingRoomText(page).waitFor()
   expect(await joins()).toEqual([code])
   expect(await accountOf(localId)).toMatchObject({ displayName: "nora", emailVerified: true })
   await expect(page.locator("body")).not.toContainText("norareal")
@@ -206,7 +207,7 @@ test("an account is created with an email, which is verified before joining", as
 
   await putLobby(code, email, "pia")
   await chooseNickname(page, "pia")
-  await page.getByText("Waiting for others to join...").waitFor()
+  await waitingRoomText(page).waitFor()
   expect(await joins()).toEqual([code])
   await page.context().close()
 })

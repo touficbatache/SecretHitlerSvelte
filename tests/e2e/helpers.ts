@@ -414,6 +414,10 @@ export const executedPlayers: (page: Page) => Locator = (page) =>
     ? page.getByRole("listitem").filter({ has: page.getByText("executed") })
     : page.locator(".opacity-30:visible")
 
+/** What every waiting room says: "Waiting for others to join...", or the name of who can start the game. */
+export const waitingRoomText: (page: Page) => Locator = (page) =>
+  page.getByText(/^Waiting for .+\.\.\.$/)
+
 /** What Game history says to a player who has no games. */
 export const NO_GAMES: string = isNewLook ? "No games yet" : "You haven't played any games yet."
 

@@ -9,11 +9,13 @@ import {
   enterGame,
   failApi,
   gameInProgress,
+  isNewLook,
   playfulButton,
   resetApi,
   signIn,
   sleep,
   type TestUser,
+  waitingRoomText,
 } from "./helpers"
 
 /*
@@ -69,14 +71,12 @@ async function joins(): Promise<unknown[]> {
 
 const pathOf: (page: Page) => string = (page) => new URL(page.url()).pathname
 
-const lobbyOf: (page: Page) => Locator = (page) => page.getByText("Waiting for others to join...")
-
 test("a signed-in player joins, also with a code that starts with 0, and the code leaves the address bar", async () => {
   const code: string = "012345"
   await putLobby(code, ALICE)
   await alice.goto("/history")
   await alice.goto(`/join/${code}`)
-  await lobbyOf(alice).waitFor()
+  await waitingRoomText(alice).waitFor()
   expect(await joins()).toEqual([code])
   expect(pathOf(alice)).toBe("/waitingRoom")
   // Nor is it left in the browser's history
@@ -89,7 +89,7 @@ test("a signed-out player signs in first, then joins", async ({ browser }) => {
   await putLobby(code, BOB)
   const page: Page = await newPage(browser)
   await signIn(page, BOB, `/join/${code}`)
-  await lobbyOf(page).waitFor()
+  await waitingRoomText(page).waitFor()
   expect(await joins()).toEqual([code])
   expect(page.url()).not.toContain(code)
   await page.context().close()
@@ -111,7 +111,7 @@ test("a newcomer signs in and chooses a nickname, then joins once, without a rel
   await page.evaluate(() => ((window as unknown as { marker: boolean }).marker = true))
   await page.getByLabel("Your nickname").fill("dana")
   await playfulButton(page, "Save").click()
-  await lobbyOf(page).waitFor()
+  await waitingRoomText(page).waitFor()
   expect(await joins()).toEqual([code])
   expect(pathOf(page)).toBe("/waitingRoom")
   expect(await page.evaluate(() => (window as unknown as { marker?: boolean }).marker)).toBe(true)
@@ -134,7 +134,7 @@ test("a player in another game is asked first: they can stay in it, or join the 
   await alice.goto(`/join/${other}`)
   await question.waitFor()
   await playfulButton(alice, "Join").click()
-  await lobbyOf(alice).waitFor()
+  await waitingRoomText(alice).waitFor()
   expect(await joins()).toEqual([other])
   expect(pathOf(alice)).toBe("/waitingRoom")
 })
@@ -168,7 +168,7 @@ test("a full, started or missing game says why, with a way home and another try"
   await alice.goto(`/join/${code}`)
   await expect(failure).toBeVisible()
   await playfulButton(alice, "Try again").click()
-  await lobbyOf(alice).waitFor()
+  await waitingRoomText(alice).waitFor()
   expect(pathOf(alice)).toBe("/waitingRoom")
 })
 
@@ -209,7 +209,7 @@ test("the waiting room shares the join link, or copies it where the browser can'
   const code: string = "700077"
   await putLobby(code, ALICE)
   await enterGame(alice, code, "/waitingRoom")
-  await lobbyOf(alice).waitFor()
+  await waitingRoomText(alice).waitFor()
   const link: string = `${new URL(alice.url()).origin}/join/${code}`
 
   let recorded: () => Promise<unknown> = await recordSharing(alice, true)
@@ -222,12 +222,25 @@ test("the waiting room shares the join link, or copies it where the browser can'
   expect(await recorded()).toEqual({ shared: [], copied: [link] })
 })
 
+test('"Copy code" says that the code is copied, then goes back', async () => {
+  test.skip(!isNewLook, "Today's look has an icon without text")
+  const code: string = "700079"
+  await putLobby(code, ALICE)
+  await enterGame(alice, code, "/waitingRoom")
+  await waitingRoomText(alice).waitFor()
+  const recorded: () => Promise<unknown> = await recordSharing(alice, false)
+  await alice.getByRole("button", { name: "Copy code" }).click()
+  await expect(alice.getByRole("button", { name: "Code copied" })).toBeVisible()
+  expect(await recorded()).toEqual({ shared: [], copied: [code] })
+  await expect(alice.getByRole("button", { name: "Copy code" })).toBeVisible()
+})
+
 test("in streamer mode the link is copied, as the browser's share window would show the code", async () => {
   const code: string = "700078"
   await db("PUT", `users/${ALICE.uid}/settings`, { streamerMode: true })
   await putLobby(code, ALICE)
   await enterGame(alice, code, "/waitingRoom")
-  await lobbyOf(alice).waitFor()
+  await waitingRoomText(alice).waitFor()
   const recorded: () => Promise<unknown> = await recordSharing(alice, true)
   await playfulButton(alice, "Share link").click()
   await expect(playfulButton(alice, "Link copied")).toBeVisible()

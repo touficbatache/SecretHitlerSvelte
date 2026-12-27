@@ -138,6 +138,7 @@ export function gameDataFromView(
       self,
       all,
       others,
+      owner: all.find((player) => player.id === view.ownerId),
       fascists: all.filter((player) => player.membership === "fascist"),
       liberals: all.filter((player) => player.membership === "liberal"),
       alive: () => alive,

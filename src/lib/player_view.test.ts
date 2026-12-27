@@ -57,6 +57,7 @@ test("a spectator is nobody at the table, sees everyone in order, and nobody as 
   expect(names(data.players.others)).toBe("ben ann cat dan eve fay")
   expect(data.players.all.every((p) => p.isConnected)).toBe(true)
   expect(data.isOwner).toBe(false)
+  expect(data.players.owner?.name).toBe("ann")
   expect(data.players.visibleRolePlayerIds()).toEqual([])
   expect(votes(data)).toEqual([undefined, undefined, undefined, undefined, undefined, "secret"])
 })
