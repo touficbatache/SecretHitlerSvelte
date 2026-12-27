@@ -419,6 +419,9 @@ export const executedPlayers: (page: Page) => Locator = (page) =>
 /** On a computer, the new look has the lines of the menu at the top, and the account's under a button. */
 export const hasMenuBar: (page: Page) => boolean = (page) =>
   isNewLook && (page.viewportSize()?.width ?? 0) >= 900
+/** What Game history says to a player who has no games. */
+export const NO_GAMES: string = isNewLook ? "No games yet" : "You haven't played any games yet."
+
 
 /** Shows every line of the home page's menu, for a signed-in player. */
 export async function openMenu(page: Page): Promise<void> {

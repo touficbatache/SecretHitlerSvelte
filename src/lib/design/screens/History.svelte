@@ -82,7 +82,10 @@
       {:else if games.length === 0}
         <div class="none">
           <Card kind="policy-back" width="82px" />
-          <p class="e ts first">You haven't played any games yet.</p>
+          <div>
+            <h2 class="e ts">No games yet</h2>
+            <p class="ts">Your games will show up here.</p>
+          </div>
           <div class="start">
             <button class="btn big" on:click={() => dispatch("create")} type="button">
               <span class="lines e">Create game</span>
@@ -210,10 +213,15 @@
   .none p {
     margin: 0;
   }
-  .none .first {
-    margin-top: 8px;
+  .none h2 {
+    margin: 0 0 8px;
     color: var(--amber);
-    font-size: 27px;
+    font-size: 29px;
+    font-weight: inherit;
+    line-height: 1.1;
+  }
+  .none h2 + p {
+    font-size: 16.5px;
   }
   .start {
     display: grid;

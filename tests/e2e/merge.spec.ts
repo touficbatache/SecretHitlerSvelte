@@ -16,6 +16,7 @@ import {
   expectNoEmail,
   failApi,
   latestEmailLink,
+  NO_GAMES,
   openGoogle,
   openVerificationLink,
   PASSWORD,
@@ -196,7 +197,7 @@ test("the other password is asked for, can be replaced, and becomes the account'
   // Meanwhile, the player is still signed in to their own account
   const tab: Page = await page.context().newPage()
   await tab.goto("/history")
-  await tab.getByText("You haven't played any games yet.").waitFor()
+  await tab.getByText(NO_GAMES).waitFor()
   await expect.poll(async () => (await apiCalls()).at(-1)?.uid).toBe(user.uid)
   await tab.close()
 

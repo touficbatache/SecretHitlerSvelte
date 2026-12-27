@@ -22,6 +22,7 @@ import {
   failApi,
   gameInProgress,
   latestEmailLink,
+  NO_GAMES,
   openGoogle,
   openMenu,
   openVerificationLink,
@@ -176,7 +177,7 @@ test("nothing is asked in a game, to watch one or to read the history", async ({
 
   await page.goto("/")
   await page.getByRole("button", { name: "Game history" }).click()
-  await page.getByText("You haven't played any games yet.").waitFor()
+  await page.getByText(NO_GAMES).waitFor()
   await page.goBack()
   await screen(page, "Add your email").waitFor()
 
@@ -288,7 +289,7 @@ test("the link can be opened in another browser, while the player looks at their
   await typeEmail(page, emailOf(user))
   await page.getByText(`We sent a link to ${emailOf(user)}.`).waitFor()
   await page.getByRole("button", { name: "Game history" }).click()
-  await page.getByText("You haven't played any games yet.").waitFor()
+  await page.getByText(NO_GAMES).waitFor()
 
   const other: Page = await newPage(browser)
   await other.goto((await latestEmailLink(emailOf(user), "VERIFY_EMAIL")) as string)
