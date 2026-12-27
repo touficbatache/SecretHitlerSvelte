@@ -415,3 +415,38 @@ for (const zoom of [1.5, 1.6, 2.2]) {
     await context.close()
   })
 }
+
+test("no line crosses the paper of a window when the page is zoomed out", async ({ browser }) => {
+  const zoom: number = 1.6
+  const context: BrowserContext = await browser.newContext({
+    deviceScaleFactor: zoom,
+    viewport: { width: 390, height: 844 },
+  })
+  const page: Page = await context.newPage()
+  await page.goto("/design/account")
+  const panel: Locator = page.locator(".panel").first()
+  await expect(panel).toBeVisible()
+  await page.waitForLoadState("networkidle")
+  const shot: string = (await panel.screenshot({ animations: "disabled" })).toString("base64")
+  // How bright each row is, between the line of the frame and the title
+  const rows: number[] = await page.evaluate(
+    async ({ shot, zoom }) => {
+      const image: HTMLImageElement = new Image()
+      image.src = `data:image/png;base64,${shot}`
+      await image.decode()
+      const canvas: HTMLCanvasElement = document.createElement("canvas")
+      canvas.width = image.width
+      canvas.height = image.height
+      const context: CanvasRenderingContext2D = canvas.getContext("2d") as CanvasRenderingContext2D
+      context.drawImage(image, 0, 0)
+      const first: number = Math.ceil(15 * zoom)
+      return Array.from({ length: Math.floor(8 * zoom) }, (_, row) => {
+        const { data }: ImageData = context.getImageData(40 * zoom, first + row, 60 * zoom, 1)
+        return data.reduce((sum, value) => sum + value, 0) / data.length
+      })
+    },
+    { shot, zoom },
+  )
+  expect(Math.max(...rows) - Math.min(...rows)).toBeLessThan(4)
+  await context.close()
+})

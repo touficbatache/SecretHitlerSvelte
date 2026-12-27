@@ -490,7 +490,8 @@ function frame({
     edges(teeth, 0, light, dark) +
     edges(teeth, 0.6, lightIn, darkIn) +
     edges(teeth, 1.3, face, face, true)
-  drawing += ring(face, body, hole - body)
+  // Not up to the hole when the centre has its own colour: its edge would show there, as a line
+  drawing += ring(face, body, (centre ? centre[1] + 1 : hole) - body)
   if (centre) drawing += ring(centre[0], centre[1], hole - centre[1])
   drawing += glow ? glowOn(glow) : lightOn(centre?.[1] ?? lines[0][1], shine)
   if (dots) {
