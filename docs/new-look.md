@@ -103,6 +103,8 @@ coins, the strips and the words). To change one, change the script and run `node
 - The grain is `--grain`, drawn by [`scripts/grain.mjs`](../scripts/grain.mjs), for the boards and the cards too.
   It has as much light as dark, so the paper keeps its colour: one that only darkens makes everything dim.
 - A frame at another size (a small button, the home page on a computer) is the class `resized` and `--zoom`.
+- Don't cut a picture out with `<mask>`: Safari draws masks at a low resolution, so the "nein" of the ballots was
+  blurred on iPhones, and sharp in Chrome. Draw the holes over it instead, in the colour of the paper.
 - In Safari, an `<svg>` inside something drawn with `<use>` lands in the wrong place.
 - Browsers without `round()` or `atan2()` in CSS don't adjust the teeth: the last one is cut by the corner.
 

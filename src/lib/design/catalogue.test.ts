@@ -123,6 +123,16 @@ test("the files of the pieces exist, and no file in art/ is left out", () => {
   expect(listed.filter((file) => !files.includes(`art/${file}`))).toEqual([])
 })
 
+test("no picture is cut out with a mask, which Safari draws blurred", () => {
+  // Two icons need one: they have a single colour and go on any background, so nothing can cover a line
+  const pictures: string[] = art.filter((file) => /\.svg$/.test(file) && !file.startsWith("icons/"))
+  expect(pictures.length).toBeGreaterThan(0)
+  const masked: string[] = pictures.filter((file) =>
+    readFileSync(join(DESIGN, "art", file), "utf8").includes("<mask"),
+  )
+  expect(masked).toEqual([])
+})
+
 test("the colours shown are those of the pieces", () => {
   const styles: string = pieceFiles.map((file) => codeOf(join(DESIGN, file))).join("\n")
   const drawings: string = art
