@@ -1,7 +1,7 @@
 import type { PlayerMembership } from "$lib/player"
 
 /**
- * What the new look says while a government enacts a policy (see CardBar.svelte), and at the end of a
+ * What the new look says while a government holds cards (see CardBar.svelte), and at the end of a
  * game.
  */
 export interface MoveWords {
@@ -86,6 +86,39 @@ export function vetoWords(chancellor: string, { isPresident }: Viewer): MoveWord
         text: "The Chancellor asks for a veto.",
         note: "If the President accepts, both policies will be discarded.",
       }
+}
+
+/** The next three policies. The President looks at them, the others see their backs. */
+export function peekWords(president: string, { isPresident }: Viewer): MoveWords {
+  return isPresident
+    ? { title: "You are the President", text: "These are the top three policies" }
+    : { title: president, text: "The President is peeking at the next 3 policies" }
+}
+
+/** Under the policies the President looks at, from the top of the pile. */
+export const PEEK_CAPTIONS: readonly string[] = ["Next", "Second", "Third"]
+
+/** The President has investigated this player. */
+export function membershipWords(name: string, membership: PlayerMembership): MoveWords {
+  return membership === "liberal"
+    ? { title: `${name} is a Liberal`, text: "You can tell the others,\nor keep it to yourself." }
+    : {
+        title: `${name} is a Fascist`,
+        text: "They could also be Hitler.\nYou can tell the others, or lie.",
+      }
+}
+
+/** The others, meanwhile. `investigated` is left out for that player. */
+export function membershipWaitingWords(
+  president: string,
+  investigated: string | undefined,
+): MoveWords {
+  return {
+    title: president,
+    text: `The President is seeing ${
+      investigated === undefined ? "your" : `${investigated}'s`
+    } membership card`,
+  }
 }
 
 export function teamName(team: PlayerMembership): string {

@@ -41,6 +41,12 @@
     white-space: normal;
     text-wrap: balance;
   }
+  /* The stamps are elsewhere in the panel of a computer */
+  @media (min-width: 900px) and (orientation: landscape) {
+    .text > .question.question {
+      margin-inline: 0;
+    }
+  }
   .away > .question {
     visibility: hidden;
   }

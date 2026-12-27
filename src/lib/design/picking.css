@@ -267,6 +267,18 @@
   font-size: calc(27px + 6 * var(--g));
 }
 
+/* how long until the next move, in place of the button or under the one to leave */
+.new-look .picking .pause {
+  position: relative;
+}
+.new-look .picking .pause > .number {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 27px;
+}
+
 /* ---------- the players: at most five in a row, the last row in the middle ---------- */
 .new-look .choices {
   display: flex;

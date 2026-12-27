@@ -1,19 +1,20 @@
 <script lang="ts">
   /**
-   * The bar at the bottom of the screen while a government holds policies: the cards, and what the
-   * player who looks has to do with them. For everybody else, who is playing and the backs of their
+   * The bar at the bottom of the screen while a government holds policies, or while the President uses
+   * a power that shows them cards: the cards, and what the player who looks has to do with them. For everybody else, who is playing and the backs of their
    * cards. The boards stay in sight above it, with the two piles. On a computer, it is the panel on
    * the right.
    */
   import { createEventDispatcher, type EventDispatcher, onMount } from "svelte"
 
+  import CountDown from "$lib/components/CountDown.svelte"
   import BarActor from "$lib/design/BarActor.svelte"
   import BarText from "$lib/design/BarText.svelte"
   import type { CardKind } from "$lib/design/Card.svelte"
   import type { Character } from "$lib/design/characters"
   import Icon from "$lib/design/Icon.svelte"
   import type { MoveWords, OwnMoveWords } from "$lib/design/move_words"
-  import { deal, flyToPile } from "$lib/design/moves"
+  import { deal, flyToPile, turnOver } from "$lib/design/moves"
   import TurningCard from "$lib/design/TurningCard.svelte"
   import { cardCaptions } from "$lib/discard"
   import { fitWidth } from "$lib/fit_width"
@@ -27,12 +28,23 @@
   export let actorPlate: "President" | "Chancellor" = "President"
   /** Left out when the player who looks may not know who it is. */
   export let actorCharacter: Character | undefined = undefined
-  /** From the top of the pile. An empty text is a card this player may not see. */
+  /** What the cards are. */
+  export let label: string = "Policies"
+  /**
+   * From the top of the pile: "liberal", "fascist", or an empty text for a policy this player may not
+   * see. A membership card is said in full: "member-liberal".
+   */
   export let cards: readonly string[]
+  /** Under the cards. */
+  export let captions: readonly string[] = []
   /** The card that would be discarded. */
   export let discarded: number | undefined = undefined
   /** Both cards would go. */
   export let isVeto: boolean = false
+  /** What went wrong. */
+  export let error: string | undefined = undefined
+  /** When the pause after this move ends (server time), if the game is in it. */
+  export let pauseEndsAt: number | undefined = undefined
   /** The move is on its way. */
   export let isSending: boolean = false
 
@@ -47,7 +59,7 @@
   let flown: number | undefined
 
   $: ownMove = "picks" in says ? says : undefined
-  $: captions = cardCaptions(cards.length)
+  $: places = cardCaptions(cards.length)
   $: gone = cards.map((_, index) => isVeto || index === discarded)
   // The card that the player tapped says what happens to it
   $: tagged = gone.map(
@@ -73,9 +85,11 @@
       (card): card is HTMLElement => card !== undefined,
     )
     if (from !== null && cards.length === 3) deal(dealt, from)
+    else if (ownMove === undefined && !isVeto && !kindOf(cards[0]).endsWith("back")) turnOver(dealt)
   }
 
   function kindOf(card: string): CardKind {
+    if (card.startsWith("member-")) return card as CardKind
     return card === "liberal" || card === "fascist" ? `policy-${card}` : "policy-back"
   }
 
@@ -101,12 +115,12 @@
 </script>
 
 <section
-  aria-label="Policies"
+  aria-label={label}
   bind:this={bar}
   class="picking strip {colour}"
   class:dotted={team === undefined}
   class:own-move={actor === undefined}
-  class:waits={ownMove === undefined && !isVeto}
+  class:waits={actor !== undefined && !isVeto}
   style="--rows: 1"
 >
   <header>
@@ -137,7 +151,9 @@
   </header>
 
   {#if cards.length === 0}
-    <div class="empty"><Icon name="spinner" size={44} /></div>
+    <div class="empty">
+      {#if error === undefined}<Icon name="spinner" size={44} />{/if}
+    </div>
   {:else}
     <!-- Safari doesn't call a list without bullets a list -->
     <ol class="hand" class:chosen={discarded !== undefined} role="list">
@@ -146,7 +162,7 @@
           <div class="place">
             {#if ownMove !== undefined}
               <button
-                aria-label="{ownMove.picks === 'enact' ? 'Enact' : 'Discard'} the {captions[
+                aria-label="{ownMove.picks === 'enact' ? 'Enact' : 'Discard'} the {places[
                   index
                 ].toLowerCase()}, a {card} policy"
                 aria-pressed={discarded !== undefined && tagged[index]}
@@ -175,16 +191,23 @@
               >
             {/if}
           </div>
+          {#if captions[index] !== undefined}<span class="caption ts">{captions[index]}</span>{/if}
         </li>
       {/each}
     </ol>
   {/if}
 
   {#if says.note !== undefined}<p class="note ts">{says.note}</p>{/if}
+  {#if error !== undefined}<p class="note error ts" role="alert">{error}</p>{/if}
 
   {#if ownMove !== undefined || $$slots.actions}
     <div class="acts">
-      <slot name="actions" />
+      <!-- The move is done: how long until the next one takes the place of the button -->
+      {#if pauseEndsAt === undefined || actor !== undefined}
+        <slot name="actions" />
+      {:else}
+        <CountDown classContainer="pause" classNumber="number" until={pauseEndsAt} />
+      {/if}
       {#if ownMove !== undefined}
         <button
           class="btn mint"
@@ -197,6 +220,9 @@
         </button>
       {/if}
     </div>
+  {/if}
+  {#if pauseEndsAt !== undefined && actor !== undefined}
+    <CountDown classContainer="pause aside" classNumber="number" until={pauseEndsAt} />
   {/if}
 </section>
 
@@ -292,6 +318,28 @@
     transform: translateX(-50%);
     transition: translate 0.2s ease-out;
     pointer-events: none;
+  }
+  .caption {
+    display: block;
+    margin-top: calc(4px + 6 * var(--g));
+    font-size: calc(13px + 2 * var(--g));
+    line-height: 1.2;
+    text-align: center;
+  }
+  .error {
+    margin-bottom: 6px;
+  }
+  .acts > :global(.pause) {
+    flex: 1;
+    height: calc(49.6px + 12 * var(--g));
+  }
+  /* The others have no button: under the one to leave */
+  .picking > :global(.aside) {
+    position: absolute;
+    right: 15px;
+    top: calc(66px + 12 * var(--g));
+    width: 46px;
+    height: 34px;
   }
   .empty {
     display: grid;

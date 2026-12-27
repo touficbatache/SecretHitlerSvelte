@@ -49,6 +49,19 @@ export async function deal(cards: readonly HTMLElement[], pile: HTMLElement): Pr
   await Promise.all(moves.map((move) => move.finished))
 }
 
+/** The same without a pile in sight: cards already in their place turn over, the first one first. */
+export function turnOver(cards: readonly HTMLElement[]): void {
+  if (isStill()) return
+  cards.forEach((card, index) => {
+    card.animate([{ transform: place(0, 0, 1, 180) }, { transform: place(0, 0, 1, 0) }], {
+      delay: index * CARD_MS,
+      duration: CARD_MS,
+      easing: EASING,
+      fill: "backwards",
+    })
+  })
+}
+
 /** Sends a card to the pile, face down. Resolves once it lies there: then take it off the page. */
 export async function discard(card: HTMLElement, pile: HTMLElement): Promise<void> {
   if (isStill()) return

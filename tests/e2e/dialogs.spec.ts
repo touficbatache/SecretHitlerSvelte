@@ -231,18 +231,19 @@ test("a window that goes with its phase closes too, with what it showed", async 
   let title: string = "Choose 1 policy to discard"
   if (isNewLook) {
     // The new look has the cards to discard under the boards, not in a window
-    title = "The President is peeking at the next 3 policies"
+    title = "carol's party membership card"
     await db(
       "PUT",
       `ongoingGames/${code}`,
       gameInProgress({
         status: "presidentialPower",
-        subStatus: "presidentialPower_policyPeek",
-        currentSession: { presidentId: BOB.uid },
+        subStatus: "presidentialPower_investigateLoyalty",
+        presidentialPower: "consumed",
+        currentSession: { presidentId: ALICE.uid, beingInvestigatedPlayerId: "carol" },
       }),
     )
     await enterGame(alice, code, "/gameplay")
-    await windowWith(alice, title).waitFor()
+    await windowWith(alice, title).getByText("carol is a Liberal").waitFor()
   } else await openHand(code)
   const { closed } = await record(alice, async () => {
     await db("PATCH", `ongoingGames/${code}`, {

@@ -6,9 +6,9 @@
   export { default as Message } from "$lib/design/Message.svelte"
   export { default as PickBar } from "$lib/design/PickBar.svelte"
   export { default as Ending } from "$lib/design/screens/Ending.svelte"
+  export { default as Executed } from "$lib/design/screens/Executed.svelte"
   export { default as GameInfo } from "$lib/design/screens/GameInfo.svelte"
   export { default as Membership } from "$lib/design/screens/Membership.svelte"
-  export { default as PolicyMove } from "$lib/design/screens/PolicyMove.svelte"
   export { default as Reading } from "$lib/design/screens/Reading.svelte"
 </script>
 
@@ -737,11 +737,14 @@
     --W: calc(var(--side) - 24px);
     --name-line: 22px;
     --gap: 12px;
-    /* the seals take what the title, the button and the role card leave: 373px */
+    /* the seals take what the title, the button and the role card leave */
+    --taken: 373px;
     --s: clamp(
       36px,
-      (100vh - 373px - var(--rows) * (10px + var(--name-line)) - (var(--rows) - 1) * var(--gap)) /
-        (var(--rows) * 1.12),
+      (
+          100vh - var(--taken) - var(--rows) * (10px + var(--name-line)) - (var(--rows) - 1) *
+            var(--gap)
+        ) / (var(--rows) * 1.12),
       min(100px, (var(--W) - 60px) / 3)
     );
     --row: calc(var(--s) * 1.12 + 10px + var(--name-line));
@@ -751,6 +754,10 @@
     flex-direction: column;
     padding: 8px 4px 128px;
     background: none;
+  }
+  /* The others: the President's seal, and a text on two lines */
+  .wide .bar :global(.picking.waits) {
+    --taken: 415px;
   }
   .wide .bar :global(.picking::after),
   .wide .bar :global(.picking > header > .stamp) {

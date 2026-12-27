@@ -7,6 +7,7 @@ import {
   db,
   enterGame,
   gameInProgress,
+  INVESTIGATE,
   isNewLook,
   pickingPlace,
   playerToPick,
@@ -63,7 +64,7 @@ const WINDOWS: PickingWindow[] = [
     title: "an investigation",
     code: "700122",
     subStatus: "presidentialPower_investigateLoyalty",
-    asks: "Investigate a player's loyalty",
+    asks: INVESTIGATE,
     tellsOthers: "The President is investigating",
     confirm: "Investigate",
     names: ["bob", "carol", "dave", "eve"],
@@ -211,7 +212,6 @@ for (const { title, code, subStatus, asks, tellsOthers, confirm, ...picking } of
   })
 }
 
-test("the new look shows who can't be picked, says why, and doesn't pick them", async () => {
 test("on a phone, the size of each team stays in sight while somebody plays", async () => {
   test.skip(!isNewLook, "Today's look has it in Game info")
   const code: string = "700139"
@@ -235,6 +235,7 @@ test("on a phone, the size of each team stays in sight while somebody plays", as
   await alice.setViewportSize({ width: 1280, height: 720 })
 })
 
+test("the new look shows who can't be picked, says why, and doesn't pick them", async () => {
   test.skip(!isNewLook, "today's window leaves them out")
   const code: string = "700126"
   await db(

@@ -37,8 +37,8 @@ where something overlaps or scrolls.
 ## Windows
 
 Every window over a page, in both looks, is made with
-[`Overlay.svelte`](../src/lib/components/Overlay.svelte): mostly through `Over` (new look), `MoveWindow` (new
-look, during a game) or `FloatingWindow` (today's look). It gives them all the movement of the home page's menu:
+[`Overlay.svelte`](../src/lib/components/Overlay.svelte): mostly through `Over` (new look) or
+`FloatingWindow` (today's look). It gives them all the movement of the home page's menu:
 200 ms to open, and the same to close. A unit test fails when a window is made without it. The home
 page's own menus are made with it too: "Menu" on a phone, "My account" on a computer.
 
@@ -65,9 +65,10 @@ page's own menus are made with it too: "Menu" on a phone, "My account" on a comp
 
 During a game, what somebody has to do is in a bar at the bottom of a phone, and in the panel on the right of a
 computer, so the boards stay in sight: a player to pick
-([`PickBar.svelte`](../src/lib/design/PickBar.svelte)) and the policies in somebody's hand
-([`CardBar.svelte`](../src/lib/design/CardBar.svelte)). Only what a power shows (the next three policies, a
-membership card) still opens a window over the game.
+([`PickBar.svelte`](../src/lib/design/PickBar.svelte)), and the policies in somebody's hand or the next three that
+the President looks at ([`CardBar.svelte`](../src/lib/design/CardBar.svelte)). Two things still cover the game: the membership card that the President sees
+([`Membership.svelte`](../src/lib/design/screens/Membership.svelte)), and what an executed player is told, once
+([`Executed.svelte`](../src/lib/design/screens/Executed.svelte)). Nothing can be minimized: today's look still can.
 
 - The bar keeps its height when a card is tapped. The boards take the height that is left, so a text that gets one
   line longer would move them under the player's finger.
@@ -75,11 +76,10 @@ membership card) still opens a window over the game.
 - What the bar says is in [`move_words.ts`](../src/lib/design/move_words.ts). Its texts are the new look's own:
   today's look keeps its question and its "Are you sure?".
 - The Chancellor taps the policy to **enact**. The server is still told which one is **discarded**, the other one.
-
 - For the other players, the bar shows who has to play. When that player is away for more than 5 seconds,
   "Reconnecting…" takes the place of the text. The hidden text keeps its room, so the boards don't move. Without a
-  bar, it is in place of the title over the boards, and with a window open, a message over it. To see it with
-  made-up players: `/design/gameplay?phase=election_presidentChoosingChancellor&offline=phishman`.
+  bar, it is in place of the title over the boards. To see it with made-up players:
+  `/design/gameplay?phase=election_presidentChoosingChancellor&offline=phishman`.
 
 ## Installing the app
 

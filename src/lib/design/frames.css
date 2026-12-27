@@ -904,7 +904,7 @@
     top: -14px;
   }
 }
-/* how MoveWindow.svelte holds one over the game: on a computer it is the panel of Table.svelte, and
+/* how Membership.svelte covers the game: on a computer it is the panel of Table.svelte, and
    the boards can still be used */
 @media (min-width: 900px) and (orientation: landscape) {
   .new-look.over-table {

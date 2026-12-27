@@ -140,7 +140,7 @@ test("a game that can't be downloaded says so, and opens with another try", asyn
   await expect(ballotToPick(alice, "ja")).toBeVisible({ timeout: 20_000 })
 })
 
-test("who the game waits for shows in the bar or over a window, on a phone and on a computer", async () => {
+test("who the game waits for shows in the bar, on a phone and on a computer", async () => {
   const code: string = "700204"
   const peeking: Record<string, unknown> = {
     status: "presidentialPower",
@@ -155,15 +155,10 @@ test("who the game waits for shows in the bar or over a window, on a phone and o
       await db("PUT", `ongoingGames/${code}/connected/carol`, false)
       await enterGame(alice, code, "/gameplay")
       await expectReconnecting(alice, "carol")
-      // What a player sees at its middle is the text itself, not a window over it
+      // What a player sees at its middle is the text itself, nothing over it
       const isOnTop: boolean = await reconnectBanner(alice).evaluate((element) => {
-        const style: HTMLStyleElement = document.createElement("style")
-        // The message lets clicks through, so it would never be found
-        style.textContent = ".messages * { pointer-events: auto !important }"
-        document.head.append(style)
         const { x, y, width, height }: DOMRect = element.getBoundingClientRect()
         const top: Element | null = document.elementFromPoint(x + width / 2, y + height / 2)
-        style.remove()
         return element.contains(top)
       })
       expect(isOnTop).toBe(true)

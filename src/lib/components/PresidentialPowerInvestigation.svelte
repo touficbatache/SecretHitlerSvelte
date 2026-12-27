@@ -9,6 +9,8 @@
   import PlayerView from "$lib/components/PlayerView.svelte"
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
   import { candidates, knownCharacter } from "$lib/design/candidates"
+  import type CardBar from "$lib/design/CardBar.svelte"
+  import { membershipWaitingWords } from "$lib/design/move_words"
   import { type ActionResult, describeFailure, powerActionId } from "$lib/game_action"
   import type { GameDataPlayers, PresidentialPower } from "$lib/game_data"
   import { nameInText } from "$lib/nickname"
@@ -30,6 +32,8 @@
   export let open: boolean
   /** The new look's bar to pick a player: with it, this shows that bar instead of a window. */
   export let pickBar: ComponentType | undefined = undefined
+  /** The same to show the card to the others. */
+  export let cardBar: typeof CardBar | undefined = undefined
   export let players: GameDataPlayers | undefined = undefined
   export let president: Player | undefined = undefined
   export let presidentialPower: PresidentialPower | undefined = undefined
@@ -138,7 +142,7 @@
       const result: ActionResult = await ApiClient.sendAction(gameCode, { type: "endPower" })
       isRequestSent = false
       if (!result.ok) {
-        // The result stays, and so does the Done button. Unless the game moved on anyway.
+        // The result stays, and so does the button. Unless the game moved on anyway.
         if (presidentialPower === "consumed") {
           error = describeFailure(result.error).message
         }
@@ -171,33 +175,41 @@
       team={players?.self?.membership}
     />
   {/if}
-{:else if pickBar !== undefined}
-  {#if open}
+{:else if cardBar !== undefined && isPresident}
+  {#if open && president !== undefined}
     {#await import("$lib/design/screens/Table.svelte") then { Membership }}
       <Membership
-        error={isPresident ? error : undefined}
-        heading={isPresident ? "You are the President" : undefined}
-        isDone={isPresident}
-        isSending={presidentialPower === "done" || isRequestSent}
-        {membership}
+        {error}
+        isSending={isRequestSent}
+        membership={membership === "liberal" || membership === "fascist" ? membership : undefined}
+        name={selectedPlayer?.name ?? ""}
         on:done={nextElection}
-        on:minimize
+        on:info
+        on:leave
+        {pauseEndsAt}
         {president}
-        team={players?.self?.membership}
-        title={isPresident
-          ? `You're seeing ${nameInText(selectedPlayer?.name)}'s membership card`
-          : players?.self?.id === selectedPlayer?.id
-          ? "The President is seeing your membership card"
-          : `The President is seeing ${nameInText(selectedPlayer?.name)}'s membership card`}
-        {visibleRolePlayerIds}
-      >
-        <CountDown
-          classContainer="relative h-8"
-          classNumber="absolute inset-0 text-2xl"
-          until={pauseEndsAt}
-        />
-      </Membership>
+      />
     {/await}
+  {/if}
+{:else if cardBar !== undefined}
+  {#if open}
+    <svelte:component
+      this={cardBar}
+      actor={president}
+      actorCharacter={knownCharacter(president, players)}
+      cards={[`member-${membership ?? "back"}`]}
+      label="Membership card"
+      on:info
+      on:leave
+      {pauseEndsAt}
+      says={membershipWaitingWords(
+        president?.name ?? "",
+        players?.self !== undefined && players.self.id === selectedPlayer?.id
+          ? undefined
+          : nameInText(selectedPlayer?.name),
+      )}
+      team={players?.self?.membership}
+    />
   {/if}
 {:else}
   <FloatingWindow

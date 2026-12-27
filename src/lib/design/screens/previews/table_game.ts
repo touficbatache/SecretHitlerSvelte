@@ -50,6 +50,8 @@ export function previewGame(subStatus: GameSubStatus, query: URLSearchParams): G
     return index % 2 === 0 ? "secret" : undefined
   }
 
+  /** ?used: the President has used their power. ?done: the pause that follows. */
+  const isPowerUsed: boolean = query.has("used") || query.has("done")
   const isSession: boolean = subStatus.startsWith("legislativeSession")
   const chancellor: number = me === "chancellor" ? 0 : 2
 
@@ -87,7 +89,7 @@ export function previewGame(subStatus: GameSubStatus, query: URLSearchParams): G
       chancellorId: all.find((player) => player.isChancellor)?.id,
       hand,
       votes: undefined,
-      beingInvestigatedPlayerId: query.has("done") ? "seif" : undefined,
+      beingInvestigatedPlayerId: isPowerUsed ? "seif" : undefined,
       enactedPolicy: undefined,
       executedPlayerId: query.has("done") ? "seif" : undefined,
       isVetoRefused: query.has("refused") ? true : undefined,
@@ -102,9 +104,9 @@ export function previewGame(subStatus: GameSubStatus, query: URLSearchParams): G
       self: all[0],
       all,
       others: all.slice(1),
+      owner: all[0],
       fascists: all.filter((player) => player.membership === "fascist"),
       liberals: all.filter((player) => player.membership === "liberal"),
-      owner: all[0],
       alive: () => alive,
       eligibleForChancellor: () =>
         alive.filter((player) => !player.isPresident && player.isPreviousPresident !== true),
@@ -116,7 +118,7 @@ export function previewGame(subStatus: GameSubStatus, query: URLSearchParams): G
       drawPileCount: 8,
       discardPileCount: 6,
     },
-    presidentialPower: query.has("done") ? "done" : undefined,
+    presidentialPower: query.has("done") ? "done" : query.has("used") ? "consumed" : undefined,
     rev: 1,
     settings: undefined,
     specialElectionPlayer: query.has("done") ? "seif" : undefined,
