@@ -15,6 +15,7 @@
   import Message from "$lib/design/Message.svelte"
   import PickBar from "$lib/design/PickBar.svelte"
   import type { Candidate } from "$lib/design/picking"
+  import { somebody } from "$lib/design/screens/previews/players"
   import Seat from "$lib/design/Seat.svelte"
   import TeamRow from "$lib/design/TeamRow.svelte"
   import Window from "$lib/design/Window.svelte"
@@ -229,12 +230,21 @@
     </Variant>
     <Variant name="somebody else picks">
       <div class="phone-width">
-        <PickBar players={WAITING} president="georges" reason="nomination" team="liberal" />
+        <PickBar
+          players={WAITING}
+          president={somebody("georges", "liberal_5")}
+          reason="nomination"
+          team="liberal"
+        />
       </div>
     </Variant>
     <Variant name="watching a game: no team colour">
       <div class="phone-width">
-        <PickBar players={FREE} president="georges" reason="specialElection" />
+        <PickBar
+          players={FREE}
+          president={somebody("georges", "liberal_5")}
+          reason="specialElection"
+        />
       </div>
     </Variant>
     <Variant name="move being sent">
@@ -317,7 +327,7 @@
     </Variant>
     <Variant isWide name="someone is reconnecting">
       <p class="status e ts">
-        <Icon name="spinner" size={22} /> Waiting for <b>phishman</b> to reconnect…
+        <Icon name="spinner" size={22} /> <b>phishman</b> is reconnecting
       </p>
     </Variant>
     <Variant isWide name="result of a vote, with a tick or a cross">

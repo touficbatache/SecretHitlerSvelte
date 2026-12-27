@@ -217,7 +217,8 @@
   padding: calc(16px + 9 * var(--g)) 8px 0;
 }
 .new-look .picking.waits > header {
-  height: calc(80px + 30 * var(--g));
+  height: auto;
+  margin-bottom: calc(8px + 10 * var(--g));
 }
 .new-look .picking > header > .stamp {
   width: calc(44px + 2 * var(--g));

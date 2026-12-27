@@ -38,7 +38,9 @@
   <svelte:fragment slot="bar">
     {#if isPicking}<PickBar
         players={candidates(gameData.players, reason)}
-        president={query.get("me") === "president" ? undefined : "phishman"}
+        president={query.get("me") === "president"
+          ? undefined
+          : gameData.currentSession?.president()}
         {reason}
         team={gameData.players.self?.membership}
       />{/if}

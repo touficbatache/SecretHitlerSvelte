@@ -6,7 +6,7 @@
   import Players from "$lib/components/Players.svelte"
   import PlayerView from "$lib/components/PlayerView.svelte"
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
-  import { candidates } from "$lib/design/candidates"
+  import { candidates, knownCharacter } from "$lib/design/candidates"
   import type { GameDataPlayers, PresidentialPower } from "$lib/game_data"
   import type { Player } from "$lib/player"
 
@@ -69,7 +69,8 @@
       on:info
       on:leave
       players={candidates(players, "specialElection")}
-      president={isPresident ? undefined : president?.name}
+      president={isPresident ? undefined : president}
+      presidentCharacter={knownCharacter(president, players)}
       reason="specialElection"
       team={players?.self?.membership}
     />

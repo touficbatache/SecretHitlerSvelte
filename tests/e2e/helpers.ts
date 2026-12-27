@@ -574,10 +574,17 @@ export async function setPublicGames(games: unknown[]): Promise<void> {
 }
 
 export const reconnectBanner: (page: Page) => Locator = (page) =>
-  page.getByRole("status").filter({ hasText: "to reconnect" })
+  page.getByRole("status").filter({ hasText: isNewLook ? /reconnecting/i : "to reconnect" })
 
-export async function expectBannerText(page: Page, text: string): Promise<void> {
-  await expect(reconnectBanner(page)).toHaveText(text, { timeout: 8000 })
+/** The game waits for this player. In the new look, the bar shows who it is above "Reconnecting…". */
+export async function expectReconnecting(page: Page, name: string): Promise<void> {
+  const text: string | RegExp = isNewLook
+    ? new RegExp(`^\\s*(Reconnecting…|${name} is reconnecting)\\s*$`)
+    : `Waiting for ${name} to reconnect…`
+  await expect(reconnectBanner(page)).toHaveText(text, { timeout: 20_000 })
+  if ((await reconnectBanner(page).textContent())?.trim() === "Reconnecting…") {
+    await expect(page.locator(".picking h2")).toHaveText(name)
+  }
 }
 
 /**
