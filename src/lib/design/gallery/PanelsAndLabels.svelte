@@ -20,6 +20,7 @@
   import RulesDrawing from "$lib/design/screens/RulesDrawing.svelte"
   import Seat from "$lib/design/Seat.svelte"
   import TeamRow from "$lib/design/TeamRow.svelte"
+  import TornTicket from "$lib/design/TornTicket.svelte"
   import Window from "$lib/design/Window.svelte"
   import WinsBanners from "$lib/design/WinsBanners.svelte"
   import WinsBox from "$lib/design/WinsBox.svelte"
@@ -525,6 +526,11 @@
         </div>
       </div>
     </Variant>
+  </Tile>
+
+  <Tile id="torn-ticket" isWide on="quilt">
+    <Variant name="phone, 236 px"><TornTicket width={236} /></Variant>
+    <Variant name="computer, 264 px"><TornTicket width={264} /></Variant>
   </Tile>
 
   <Tile id="game-ticket" isWide on="quilt">

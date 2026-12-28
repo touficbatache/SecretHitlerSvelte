@@ -86,6 +86,12 @@ page's own menus are made with it too: "Menu" on a phone, "My account" on a comp
 - The logo also exists without its slant, for a later change: `isStraight` in
   [`Logo.svelte`](../src/lib/design/Logo.svelte). Nothing uses it yet.
 
+## A page that couldn't load
+
+[`LoadFailed.svelte`](../src/lib/components/LoadFailed.svelte) takes the place of any page of the new look whose files
+couldn't be downloaded (`/design/loadFailed`). It must not need any of them: flat colours, one drawing in its own
+code, and the two fonts, with others to fall back on.
+
 ## The bar under the boards
 
 During a game, what somebody has to do is in a bar at the bottom of a phone, and in the panel on the right of a
