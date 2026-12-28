@@ -45,6 +45,17 @@ export function cleanNickname(text: string): string {
   return nickname
 }
 
+/** Why a clean nickname can't be saved, if it can't. */
+export function nicknameProblem(
+  nickname: string,
+  googleName: string | undefined,
+): string | undefined {
+  if (nickname.length === 0) return "Enter a nickname"
+  if (nicknameLength(nickname) < 2) return "At least 2 characters"
+  if (nickname === googleName) return "Choose something other than your Google name."
+  return undefined
+}
+
 /**
  * Whether a character is still being put together: an accent waiting for its letter, or Chinese,
  * Japanese or Korean typed with a Latin keyboard. Changing the field then would undo it, so it is

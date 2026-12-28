@@ -448,42 +448,6 @@
 .new-look .menu > .dots {
   margin: 4px 8px 1px;
 }
-/* My account: what the app knows of the player, then what they can change */
-.new-look .account {
-  display: grid;
-  gap: 8px;
-  margin: 16px 0 0;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-.new-look .account :is(dt, dd) {
-  display: inline;
-  margin: 0;
-}
-.new-look .account dt {
-  color: var(--mute);
-}
-.new-look .window > .account-news {
-  margin: 10px 0 0;
-  text-align: center;
-}
-.new-look .window > .account-news:not(.error) {
-  color: var(--amber);
-}
-.new-look .window > .account-news:empty {
-  margin: 0;
-}
-.new-look .account-buttons {
-  display: grid;
-  gap: 14px;
-  margin-top: 18px;
-}
-.new-look .account-buttons > .btn {
-  min-height: 54px;
-  padding-block: 8px;
-  font-size: 25px;
-}
-
 /* ---------- players ---------- */
 /* you, among the others */
 .new-look .name.me {

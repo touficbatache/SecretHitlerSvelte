@@ -3,25 +3,31 @@ import { type Browser, expect, type Locator, type Page, type Route, test } from 
 import type { MergeGames } from "./fake-api"
 import {
   type Account,
+  accountLine,
   accountOf,
   accountWithEmail,
   apiCalls,
   authError,
   chooseGoogleAccount,
   comeBack,
+  confirmEmail,
   createEmailUser,
   createPhoneUser,
   db,
   emailOf,
   enterGame,
   expectFitsSmallPhones,
+  expectNickname,
   expectNoEmail,
   failApi,
-  latestEmailLink,
-  openGoogle,
+  hasMenuBar,
+  homeNickname,
   isNewLook,
+  latestEmailLink,
   openAccount,
+  openGoogle,
   openMenu,
+  openNickname,
   openVerificationLink,
   PASSWORD,
   pinBoxes,
@@ -39,7 +45,6 @@ import {
   typeEmail,
   updateUser,
   useNewGoogleAccount,
-  confirmEmail,
 } from "./helpers"
 
 /*
@@ -51,12 +56,11 @@ import {
 const TITLE: string = "My account"
 const PATH: string = "/account"
 
-const nickname: (page: Page) => Locator = (page) => page.locator("#nickname")
 const link: (page: Page, name: string) => Locator = (page, name) =>
   page.getByRole("button", { name, exact: true })
-/** Back to the home page. In the new look, My account is a window over it. */
+/** Back to the home page. In the new look, My account is a window over it, or a page on a phone. */
 async function leaveAccount(page: Page): Promise<void> {
-  await playfulButton(page, isNewLook ? "Close" : "Back").click()
+  await playfulButton(page, hasMenuBar(page) ? "Close" : "Back").click()
   // Until then, nothing can be typed in the page behind
   await expect(screen(page, TITLE)).toHaveCount(0)
 }
@@ -68,7 +72,7 @@ async function signInWithEmail(page: Page, user: TestUser): Promise<void> {
   await page.getByLabel("Email", { exact: true }).fill(emailOf(user))
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD)
   await playfulButton(page, "Sign in").click()
-  await nickname(page).waitFor()
+  await homeNickname(page).waitFor()
 }
 
 /** A player with a phone number and a verified email, unless `hasPhone` is false. */
@@ -121,13 +125,13 @@ test("the menu opens the page, and adding Google keeps the account as it is", as
   await openAccount(page)
   await page.waitForURL("**/account")
   await expect(screen(page, TITLE)).toBeFocused()
-  await expect(page.getByText(`Phone: ${user.phoneNumber}`)).toBeVisible()
-  await expect(page.getByText(`Email: ${emailOf(user)}`)).toBeVisible()
-  await expect(page.getByText("Google:")).toHaveCount(0)
+  await expect(accountLine(page, "Phone", user.phoneNumber)).toBeVisible()
+  await expect(accountLine(page, "Email", emailOf(user))).toBeVisible()
+  await expect(accountLine(page, "Google")).toHaveCount(0)
 
   await useNewGoogleAccount(await openGoogle(page, "Add Google"), googleOf(user), "Gina Real")
   await expect(page.getByRole("status")).toHaveText("Google added.")
-  await expect(page.getByText(`Google: ${googleOf(user)}`)).toBeVisible()
+  await expect(accountLine(page, "Google", googleOf(user))).toBeVisible()
   await expect(playfulButton(page, "Add Google")).toHaveCount(0)
   expect(await providersOf(user)).toEqual(["google.com", "password", "phone"])
   expect(await accountOf(user.uid)).toMatchObject({
@@ -138,7 +142,7 @@ test("the menu opens the page, and adding Google keeps the account as it is", as
   })
 
   await leaveAccount(page)
-  await expect(nickname(page)).toHaveValue("gina")
+  await expectNickname(page, "gina")
   await openMenu(page)
   await expect(streamerMode(page, "on")).toBeVisible()
   await page.context().close()
@@ -149,12 +153,62 @@ test("the name of the added Google account is refused as a nickname", async ({ b
   await useNewGoogleAccount(await openGoogle(page, "Add Google"), googleOf(user), "hugoreal")
   await page.getByText("Google added.").waitFor()
   await leaveAccount(page)
-  await nickname(page).fill("hugoreal")
+  await (await openNickname(page)).fill("hugoreal")
   await saveNickname(page).click()
   await expect(page.getByRole("alert")).toHaveText(
     "Error: Choose something other than your Google name.",
   )
   expect((await accountOf(user.uid))?.displayName).toBe("hugo")
+  await page.context().close()
+})
+
+test("the nickname is changed in a window over My account, which gets the focus back", async ({
+  browser,
+}) => {
+  test.skip(!isNewLook, "it is changed on the home page in today's look")
+  for (const [name, newName, size] of [
+    ["ines", "inesita", { width: 390, height: 797 }],
+    ["ivan", "ivanka", { width: 1280, height: 800 }],
+  ] as const) {
+    const { page, user } = await start(browser, name, { hasPhone: false })
+    await page.setViewportSize(size)
+    const field: Locator = await openNickname(page)
+    await expect(field).toBeFocused()
+    await expect(field).toHaveValue(name)
+    await field.fill("x")
+    await saveNickname(page).click()
+    await expect(page.getByRole("alert")).toHaveText("Error: At least 2 characters")
+
+    // Only the window on top closes
+    await page.keyboard.press("Escape")
+    await expect(field).toHaveCount(0)
+    await expect(screen(page, TITLE)).toBeVisible()
+    await expect(playfulButton(page, "Edit your nickname")).toBeFocused()
+
+    await (await openNickname(page)).fill(newName)
+    await saveNickname(page).click()
+    await expect(field).toHaveCount(0)
+    await expect(page.locator(".nick-box")).toHaveText(newName)
+    expect((await accountOf(user.uid))?.displayName).toBe(newName)
+    await leaveAccount(page)
+    await expectNickname(page, newName)
+    await page.context().close()
+  }
+})
+
+test("a step of My account goes on when a tablet is turned", async ({ browser }) => {
+  const { page } = await start(browser, "tess")
+  await playfulButton(page, "Change email").click()
+  const newEmail: Locator = page.getByLabel("New email", { exact: true })
+  await newEmail.fill("tess@example.org")
+  for (const size of [
+    { width: 820, height: 1180 },
+    { width: 1180, height: 820 },
+  ]) {
+    await page.setViewportSize(size)
+    await expect(newEmail).toBeInViewport()
+    await expect(newEmail).toHaveValue("tess@example.org")
+  }
   await page.context().close()
 })
 
@@ -247,7 +301,7 @@ test("a Google account with its own account is merged, then added without anothe
   await playfulButton(page, "Merge").click()
 
   await page.getByText("Your accounts are merged, and Google is added.").waitFor()
-  await expect(page.getByText(`Google: ${emailOf(other)}`)).toBeVisible()
+  await expect(accountLine(page, "Google", emailOf(other))).toBeVisible()
   expect(await accountOf(other.uid)).toBeUndefined()
   expect(await providersOf(user)).toEqual(["google.com", "password", "phone"])
   expect(await accountOf(user.uid)).toMatchObject({ email: emailOf(user), displayName: "kira" })
@@ -317,21 +371,21 @@ for (const keep of ["phone", "other"]) {
     await playfulButton(page, "Delete and continue").click()
 
     await screen(page, TITLE).waitFor()
-    await expect(page.getByText(`Google: ${emailOf(other)}`)).toBeVisible()
+    await expect(accountLine(page, "Google", emailOf(other))).toBeVisible()
     if (keep === "phone") {
       await expect(page.getByRole("status")).toHaveText("Google added.")
       expect(await accountOf(other.uid)).toBeUndefined()
       expect(await providersOf(user)).toEqual(["google.com", "password", "phone"])
     } else {
-      await expect(page.getByText("Phone:")).toHaveCount(0)
+      await expect(accountLine(page, "Phone")).toHaveCount(0)
       // It has no password, which another email would need
-      await expect(page.getByText(`Email: ${emailOf(other)}`)).toBeVisible()
+      await expect(accountLine(page, "Email", emailOf(other))).toBeVisible()
       await expect(playfulButton(page, "Change email")).toHaveCount(0)
       await expect(playfulButton(page, "Reset password")).toHaveCount(0)
       expect(await accountOf(user.uid)).toBeUndefined()
       expect(await page.evaluate(() => localStorage.getItem("gameCode"))).toBeNull()
       await leaveAccount(page)
-      await expect(nickname(page)).toHaveValue("ottokar")
+      await expectNickname(page, "ottokar")
     }
     await page.context().close()
   })
@@ -342,7 +396,7 @@ test("without a phone number, a used Google account comes with an explanation", 
 }) => {
   const { page, user } = await start(browser, "olga", { hasPhone: false })
   const other: TestUser = await createEmailUser("otto", { usesGoogle: true })
-  await expect(page.getByText("Phone:")).toHaveCount(0)
+  await expect(accountLine(page, "Phone")).toHaveCount(0)
   await chooseGoogleAccount(await openGoogle(page, "Add Google"), emailOf(other))
   await expect(page.getByRole("alert")).toHaveText(
     "Error: That Google account already has its own Secret Hitler account. If you used your phone number before, sign in with it, then add Google here.",
@@ -364,7 +418,7 @@ test("Google added in another tab isn't taken for someone else's", async ({ brow
   await googleWindow.reload()
   await chooseGoogleAccount(googleWindow, googleOf(user))
   await page.getByText("Google added.").waitFor()
-  await expect(page.getByText(`Google: ${googleOf(user)}`)).toBeVisible()
+  await expect(accountLine(page, "Google", googleOf(user))).toBeVisible()
   await page.context().close()
 })
 
@@ -498,7 +552,7 @@ test("the email changes once the link sent to the new one is opened", async ({ b
   await comeBack(page)
   await expect(screen(page, TITLE)).toBeFocused()
   await expect(page.getByRole("status")).toHaveText("Email changed.")
-  await expect(page.getByText(`Email: ${newEmail}`)).toBeVisible()
+  await expect(accountLine(page, "Email", newEmail)).toBeVisible()
   expect(await accountOf(user.uid)).toMatchObject({
     email: newEmail,
     emailVerified: true,
@@ -527,7 +581,7 @@ test("a session that ends with the change says which email to sign in with", asy
   await page.getByLabel("Email", { exact: true }).fill(newEmail)
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD)
   await playfulButton(page, "Sign in").click()
-  await expect(nickname(page)).toHaveValue("vito")
+  await expectNickname(page, "vito")
   await page.context().close()
 })
 
@@ -594,7 +648,7 @@ test("a link to the account's own email changes the password", async ({ browser 
   await page.getByLabel("Password", { exact: true }).fill(NEW_PASSWORD)
   await playfulButton(page, "Sign in").click()
   // Straight home: they asked from inside the account, so its phone number is theirs
-  await expect(nickname(page)).toHaveValue("wren")
+  await expectNickname(page, "wren")
   expect(await providersOf(user)).toEqual(["password", "phone"])
   await page.context().close()
 })
@@ -605,6 +659,8 @@ test("a player in a game is warned before a link for a new password is sent", as
   const { page, user } = await start(browser, "wade")
   const sentLink: () => Promise<string | undefined> = () =>
     latestEmailLink(emailOf(user), "PASSWORD_RESET")
+  // The wins come from the same list of games: they mustn't be what fails
+  await expect(page.locator(".shimmer")).toHaveCount(0)
   await failApi("getGamesForSelf", 500, undefined, { times: 1 })
   await playfulButton(page, "Reset password").click()
   await expect(page.getByRole("alert")).toHaveText(

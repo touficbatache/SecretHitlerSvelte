@@ -447,9 +447,39 @@ export const streamerMode: (page: Page, state: "on" | "off") => Locator = (page,
     ? page.getByRole("switch", { name: /^Streamer mode/, checked: state === "on" })
     : page.getByRole("button", { name: `Streamer mode: ${state}` })
 
-/** The button beside the home page's nickname field. */
+/** The player's nickname on the home page: today's look has it in the field that changes it. */
+export const homeNickname: (page: Page) => Locator = (page) =>
+  page.locator(isNewLook ? ".wins .nick" : "#nickname")
+
+export async function expectNickname(page: Page, name: string): Promise<void> {
+  if (isNewLook) await expect(homeNickname(page)).toHaveText(name)
+  else await expect(homeNickname(page)).toHaveValue(name)
+}
+
+/** The field that changes the nickname. In the new look, a window over My account has it. */
+export async function openNickname(page: Page): Promise<Locator> {
+  if (!isNewLook) return homeNickname(page)
+  if (new URL(page.url()).pathname !== "/account") await openAccount(page)
+  await playfulButton(page, "Edit your nickname").click()
+  return page.locator("#edit-nickname")
+}
+
+/** The button beside the field that changes the nickname. */
 export const saveNickname: (page: Page) => Locator = (page) =>
   page.getByRole("button", { name: isNewLook ? "Save" : "Save nickname" })
+
+/** What My account says of the player's email, phone or Google account. */
+export const accountLine: (
+  page: Page,
+  label: "Email" | "Phone" | "Google",
+  value?: string,
+) => Locator = (page, label, value = "") =>
+  isNewLook
+    ? page
+        .locator("dl > div")
+        .filter({ hasText: new RegExp(`^${label}`) })
+        .filter({ hasText: value })
+    : page.getByText(`${label}: ${value}`.trimEnd())
 
 /** What went wrong. Not the new look's warning about Hitler, which stays over the board. */
 export const problem: (page: Page) => Locator = (page) =>
@@ -507,11 +537,14 @@ const SMALL_SCREENS: { width: number; height: number }[] = [
  */
 export async function expectFitsSmallPhones(page: Page, last?: Locator): Promise<void> {
   const initialSize: { width: number; height: number } | null = page.viewportSize()
-  const title: Locator = page.getByRole("heading", { level: 1 })
-  const back: Locator = playfulButton(page, "Back").or(playfulButton(page, "Close")).first()
+  // In the new look, My account stays behind its other steps on a phone: the last ones are on top
+  const title: Locator = page.getByRole("heading", { level: 1 }).last()
+  const back: Locator = playfulButton(page, "Back").or(playfulButton(page, "Close")).last()
   const shownLast: Locator =
     last ??
-    page.locator('form :is(button:not([aria-label="Close"], [aria-label="Back"]), p)').last()
+    page
+      .locator(':is(form, .changes) :is(button:not([aria-label="Close"], [aria-label="Back"]), p)')
+      .last()
   for (const size of SMALL_SCREENS) {
     await page.setViewportSize(size)
     await page.mouse.move(size.width / 2, size.height / 2)

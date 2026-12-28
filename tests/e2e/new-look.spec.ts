@@ -432,7 +432,7 @@ test("no line crosses the paper of a window when the page is zoomed out", async 
     viewport: { width: 390, height: 844 },
   })
   const page: Page = await context.newPage()
-  await page.goto("/design/account")
+  await page.goto("/design/account?step=merge")
   const panel: Locator = page.locator(".panel").first()
   await expect(panel).toBeVisible()
   await page.waitForLoadState("networkidle")

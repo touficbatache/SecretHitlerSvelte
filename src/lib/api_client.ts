@@ -46,6 +46,11 @@ export interface GameInfo {
    * offer to rejoin it. Missing from an API that doesn't archive games.
    */
   archived?: boolean
+  /**
+   * The team this player was in, once the game is over. "unknown" if the game doesn't say. Missing
+   * when the server couldn't look it up.
+   */
+  team?: "liberal" | "fascist" | "unknown"
 }
 
 /** The games of one of two accounts to merge. */

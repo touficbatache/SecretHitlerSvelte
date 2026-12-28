@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 
-import { cleanNickname, nameInText, nicknameLength } from "./nickname"
+import { cleanNickname, nameInText, nicknameLength, nicknameProblem } from "./nickname"
 
 test("a nickname is written in lowercase", () => {
   expect(cleanNickname("Alice")).toBe("alice")
@@ -121,4 +121,11 @@ test("only a right to left name gets marks around it in a sentence", () => {
     expect(nameInText(name)).toBe(name)
   }
   expect(nameInText(undefined)).toBe("")
+})
+
+test("a nickname needs 2 characters, and can't be the player's Google name", () => {
+  expect(nicknameProblem("", undefined)).toBe("Enter a nickname")
+  expect(nicknameProblem("a", undefined)).toBe("At least 2 characters")
+  expect(nicknameProblem("alice", "alice")).toBe("Choose something other than your Google name.")
+  expect(nicknameProblem("al", "alice")).toBeUndefined()
 })

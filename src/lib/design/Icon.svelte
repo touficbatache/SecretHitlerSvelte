@@ -6,6 +6,7 @@
     | "close"
     | "copy"
     | "design"
+    | "edit"
     | "help"
     | "hidden"
     | "hide-avatars"

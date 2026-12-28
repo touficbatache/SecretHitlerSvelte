@@ -20,6 +20,7 @@
   import { install, isInstallable } from "$lib/install"
   import { setNewLook, usesNewLook } from "$lib/new_look"
   import { cleanNickname, isComposing } from "$lib/nickname"
+  import { loadWins, playerWins } from "$lib/player_wins"
   import { saveUserSetting } from "$lib/user_settings"
 
   // The home page, for everybody: signed out, it says what the game is, and its two buttons ask to
@@ -29,6 +30,11 @@
 
   $: isSignedIn = $page.data.user !== undefined
 
+  // Each time the page opens, a game may have ended. Only the new look shows them.
+  $: uid = $page.data.user?.uid
+  $: if (isNewLook && uid !== undefined) loadWins()
+
+  // The new look changes the nickname in My account: what follows about it is for today's
   let btnMenu: HTMLButtonElement
   let inputName: string | undefined
   let nameError: string = ""
@@ -97,18 +103,16 @@
   <!-- Loaded only then: nobody else downloads its pictures -->
   {#await import("$lib/design/screens/Home.svelte") then { default: Home }}
     <Home
-      bind:name={inputName}
-      isSavingName={isUpdatingUserName}
+      areWinsLoading={$playerWins.isLoading}
       isSavingStreamer={isModifyingStreamerMode}
       {isSignedIn}
       isStreamer={$page.data.streamerModeEnabled}
-      {nameError}
+      name={savedName}
       on:choose={chooseInMenu}
       on:create={() => goto("/createGame")}
       on:join={() => goto("/joinGame")}
-      on:save={saveName}
       on:toggleStreamer={toggleStreamerMode}
-      {savedName}
+      wins={$playerWins.wins}
     />
   {:catch}
     <LoadFailed />

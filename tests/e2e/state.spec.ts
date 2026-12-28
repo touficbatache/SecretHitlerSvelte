@@ -18,14 +18,17 @@ import {
   createUsers,
   db,
   enterGame,
+  expectNickname,
   failApi,
   gameInfo,
   gameInProgress,
-  isConnected,
+  homeNickname,
   INVESTIGATE,
+  isConnected,
   isNewLook,
   NEWCOMER,
   openMenu,
+  openNickname,
   phoneLink,
   pickingPlace,
   pinBoxes,
@@ -333,7 +336,7 @@ test("/logout signs the player out and ends on the login page", async ({ browser
   // Signed out for good
   await page.goto("/")
   await expect(page.getByText("From 5 to 10 players")).toBeVisible()
-  await expect(page.locator("#nickname")).toHaveCount(0)
+  await expect(homeNickname(page)).toHaveCount(0)
 
   // With nobody signed in, /logout doesn't stay blank either
   await page.goto("/logout")
@@ -416,9 +419,10 @@ test("the home page shows the nickname chosen in the newcomers' window, and unlo
   await newcomersWindow.getByLabel("Your nickname").fill("erin")
   await playfulButton(newcomersWindow, "Save").click()
   await expect(newcomersWindow).toHaveCount(0)
-  const nickname: Locator = page.getByLabel("Your nickname")
-  await expect(nickname).toHaveValue("erin")
+  await expectNickname(page, "erin")
 
+  const nickname: Locator = await openNickname(page)
+  await expect(nickname).toHaveValue("erin")
   const save: Locator = saveNickname(page)
   await nickname.fill("frank")
   await page.route(SAVE_PROFILE, (route) => route.abort())
@@ -430,9 +434,10 @@ test("the home page shows the nickname chosen in the newcomers' window, and unlo
   await page.unroute(SAVE_PROFILE)
   await save.click()
   await expect(page.getByRole("alert")).toHaveCount(0)
-  await expect(nickname).toBeEnabled()
+  if (isNewLook) await expect(nickname).toHaveCount(0)
+  else await expect(nickname).toBeEnabled()
   await page.reload()
-  await expect(nickname).toHaveValue("frank")
+  await expectNickname(page, "frank")
   await page.context().close()
 })
 
@@ -470,17 +475,17 @@ test("a nickname can be typed in any language, also with a keyboard that puts ch
   await playfulButton(newcomersWindow, "Save").click()
   await expect(newcomersWindow).toHaveCount(0)
 
-  const nickname: Locator = page.getByLabel("Your nickname")
-  await expect(nickname).toHaveValue("李小龙a1")
+  await expectNickname(page, "李小龙a1")
+  const nickname: Locator = await openNickname(page)
   await nickname.fill("")
   await compose("علي 5")
   await expect(nickname).toHaveValue("علي 5")
   // Saved while it is still being typed, as on a phone
   await saveNickname(page).click()
-  await expect(nickname).toBeEnabled()
-  await expect(nickname).toHaveValue("علي5")
+  if (isNewLook) await expect(nickname).toHaveCount(0)
+  await expectNickname(page, "علي5")
   await page.reload()
-  await expect(nickname).toHaveValue("علي5")
+  await expectNickname(page, "علي5")
   await page.context().close()
 })
 

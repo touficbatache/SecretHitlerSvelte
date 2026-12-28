@@ -5,6 +5,8 @@ import {
   apiCalls,
   createUsers,
   emailOf,
+  expectNickname,
+  failApi,
   isNewLook,
   openMenu,
   PASSWORD,
@@ -12,6 +14,7 @@ import {
   playfulButton,
   resetApi,
   screen,
+  setGamesForSelf,
   signIn,
   streamerMode,
   type TestUser,
@@ -118,7 +121,7 @@ test("the sign-in can be left for the home page, and Sign in comes back to it", 
   // The window before it has closed
   await expect(page.getByLabel("Email", { exact: true })).toHaveCount(1)
   await typePassword(page, ALICE)
-  await expect(page.locator("#nickname")).toHaveValue("alice")
+  await expectNickname(page, "alice")
   expect(pathOf(page)).toBe("/")
 
   // Signing out stays on the home page
@@ -165,7 +168,7 @@ test("both buttons and the menu fit on every phone, signed in or not", async ({ 
   }
   if (isNewLook) await check()
   await signIn(page, ALICE)
-  await expect(page.locator("#nickname")).toHaveValue("alice")
+  await expectNickname(page, "alice")
   if (isNewLook) await check()
   await page.context().close()
 })
@@ -183,4 +186,90 @@ test("the banners slide in, but not for people who reduce motion", async ({ brow
     expect(name.includes("slide")).toBe(reducedMotion === "no-preference")
     await page.context().close()
   }
+})
+
+test("the wins at the top of the home page come from the finished games, and open My account", async ({
+  browser,
+}) => {
+  test.skip(!isNewLook, "only the new look has them")
+  const ended: (team: string, winner: string) => Record<string, unknown> = (team, winner) => ({
+    code: "700400",
+    createdAt: Date.now(),
+    playerCount: 5,
+    visibility: "private",
+    status: "gameEnded",
+    subStatus: `gameEnded_${winner}`,
+    team,
+  })
+  await setGamesForSelf([
+    ended("liberal", "liberal"),
+    ended("liberal", "liberal"),
+    ended("fascist", "fascist"),
+    ended("fascist", "liberal"),
+    ended("unknown", "liberal"),
+  ])
+  for (const viewport of [
+    { width: 390, height: 797 },
+    { width: 1280, height: 800 },
+  ]) {
+    const page: Page = await (await browser.newContext({ viewport })).newPage()
+    await signIn(page, ALICE)
+    const wins: Locator = page.getByRole("button", { name: /Open your account$/ })
+    await expect(wins).toHaveAccessibleName(
+      "alice, 3 wins: 2 as liberal, 1 as fascist. Open your account",
+    )
+    await wins.click()
+    await expect(screen(page, "My account")).toBeFocused()
+    expect(pathOf(page)).toBe("/account")
+    await expect(page.getByText(/^2\s*wins\s*as liberal$/)).toBeVisible()
+    await expect(page.getByText(/^1\s*win\s*as fascist$/)).toBeVisible()
+    await page.context().close()
+  }
+})
+
+test("the wins shimmer while they load, and stay empty when they can't be loaded", async ({
+  browser,
+}) => {
+  test.skip(!isNewLook, "only the new look has them")
+  await failApi("getGamesForSelf", 500, undefined, { delayMs: 2500 })
+  const page: Page = await (await browser.newContext()).newPage()
+  await signIn(page, ALICE)
+  const wins: Locator = page.locator(".wins")
+  await expect(wins.locator(".shimmer")).toHaveCount(3)
+  await expect(wins.locator(".shimmer")).toHaveCount(0, { timeout: 15_000 })
+  await expect(wins).toHaveAccessibleName("alice. Open your account")
+  await expect(wins.locator(".count")).toHaveText(["", ""])
+  await page.context().close()
+})
+
+test("the wins stay clear of the buttons and the logo on every phone", async ({ browser }) => {
+  test.skip(!isNewLook, "only the new look has them")
+  const page: Page = await (
+    await browser.newContext({ viewport: { width: 390, height: 797 } })
+  ).newPage()
+  await signIn(page, ALICE)
+  await expectNickname(page, "alice")
+  for (const [width, height] of [
+    [320, 454],
+    [320, 568],
+    [375, 553],
+    [390, 645],
+    [390, 797],
+    [430, 885],
+  ]) {
+    await page.setViewportSize({ width, height })
+    await expect(async () => {
+      const [wins, menu, medal, logo] = await Promise.all(
+        [".wins", ".open-menu", ".wins .medal", "h1 img"].map((selector) =>
+          page.locator(selector).evaluate((element) => {
+            const { x, y, right, bottom }: DOMRect = element.getBoundingClientRect()
+            return { x, y, right, bottom }
+          }),
+        ),
+      )
+      expect(wins.right).toBeLessThan(menu.x)
+      expect(medal.bottom).toBeLessThan(logo.y)
+    }).toPass()
+  }
+  await page.context().close()
 })

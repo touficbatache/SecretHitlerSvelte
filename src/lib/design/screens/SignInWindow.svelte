@@ -10,10 +10,14 @@
 
   /** What it is for. */
   export let label: string
+  /** Another window is over it: that one is closed first. */
+  export let isCovered: boolean = false
 
   const dispatch: EventDispatcher<{ close: null }> = createEventDispatcher<{ close: null }>()
 
   const { canClose }: AccountWindow = startAccountWindow(() => dispatch("close"))
 </script>
 
-<Over canDismiss={$canClose} {label} on:close width={440}><slot /></Over>
+<Over canDismiss={$canClose && !isCovered} {label} on:close width={440}>
+  <div class="contents" inert={isCovered}><slot /></div>
+</Over>

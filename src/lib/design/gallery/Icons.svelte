@@ -13,6 +13,7 @@
   <Tile id="icon-list"><IconLooks of="icon-list" /></Tile>
   <Tile id="icon-streamer"><IconLooks of="icon-streamer" /></Tile>
   <Tile id="icon-design"><IconLooks of="icon-design" /></Tile>
+  <Tile id="icon-edit"><IconLooks of="icon-edit" /></Tile>
   <Tile id="icon-leave"><IconLooks of="icon-leave" /></Tile>
   <Tile id="icon-info"><IconLooks of="icon-info" /></Tile>
   <Tile id="icon-copy"><IconLooks of="icon-copy" /></Tile>
