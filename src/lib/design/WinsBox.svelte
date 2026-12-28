@@ -133,7 +133,7 @@
         <span
           class="medal"
           style="left: {units(drawing.medal.x)}; top: {units(
-            drawing.medal.y - 1.9,
+            drawing.medal.y - 0.6,
           )}; font-size: {units(totalSize)}"
         >
           {#if total !== undefined}{total}{:else if isLoading}<Shimmer />{/if}<small
@@ -373,6 +373,8 @@
     transform: translate(-50%, -50%);
     color: #2a1a06;
     font-family: "New Look Title", serif;
+    /* all as tall as each other: the usual ones of this font go up or down, like letters */
+    font-variant-numeric: lining-nums;
     line-height: 0.86;
   }
   .medal > small {
