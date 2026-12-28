@@ -128,7 +128,7 @@
         >
           <Icon name="leave" size={iconSize} />{#if hasCorner}<span class="e">Leave</span>{/if}
         </button>
-        <GameCode {code} isHidden={isCodeHidden} isLarge />
+        <GameCode {code} isHidden={isCodeHidden} />
         <div class="send">
           <button class="btn small" on:click={() => dispatch("copy")} type="button">
             <Icon name={isCodeCopied ? "check" : "copy"} size={20} /><span class="e"

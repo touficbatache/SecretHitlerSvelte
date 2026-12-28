@@ -26,6 +26,8 @@
     ["Sign in", "signIn"],
     ["Sign in: code", "signIn?step=code"],
     ["Join game", "join"],
+    ["Join game, no public games", "join?games=none"],
+    ["Join game, public games not loaded", "join?games=failed"],
     ["Page that couldn't load", "loadFailed"],
     ["Create game", "create"],
     ["Nickname", "nickname"],

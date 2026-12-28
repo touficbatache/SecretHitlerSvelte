@@ -25,7 +25,7 @@
   <Tile id="icon-back"><IconLooks of="icon-back" /></Tile>
   <Tile id="icon-open"><IconLooks of="icon-open" /></Tile>
   <Tile id="icon-refresh"><IconLooks of="icon-refresh" /></Tile>
-  <Tile id="icon-play"><IconLooks of="icon-play" /></Tile>
+  <Tile id="icon-players"><IconLooks of="icon-players" /></Tile>
   <Tile id="icon-watch"><IconLooks of="icon-watch" /></Tile>
   <Tile id="icon-hidden"><IconLooks of="icon-hidden" /></Tile>
   <Tile id="icon-public"><IconLooks of="icon-public" /></Tile>

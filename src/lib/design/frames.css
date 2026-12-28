@@ -69,12 +69,10 @@
 }
 /* A frame at another size: it's drawn for a larger or smaller piece, then shrunk or enlarged */
 .new-look .btn.small,
-.new-look .digit.small,
 .new-look .resized {
   border-image: none;
 }
 .new-look .btn.small::after,
-.new-look .digit.small::after,
 .new-look .resized::after {
   content: "";
   position: absolute;
@@ -929,14 +927,4 @@
 }
 .new-look .heads .coin {
   --s: 35px;
-}
-/* a small code, in a list: the same tile at half its size */
-.new-look .digit.small {
-  flex: none;
-  width: 21px;
-  height: 27px;
-  font-size: 15px;
-  --d: 2px;
-  --at: 4px;
-  --zoom: 0.5;
 }
