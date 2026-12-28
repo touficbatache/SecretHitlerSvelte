@@ -2,6 +2,7 @@
   import { type ComponentProps, createEventDispatcher, type EventDispatcher } from "svelte"
 
   import { goto } from "$app/navigation"
+  import { page } from "$app/stores"
   import type { GameInfo } from "$lib/api_client"
   import { authErrorCode, signInErrorText } from "$lib/auth_errors"
   import { DARK_BUTTON } from "$lib/buttons"
@@ -13,6 +14,7 @@
   import MergeAccounts, { type EmailToAdd } from "$lib/components/MergeAccounts.svelte"
   import PhoneSignIn from "$lib/components/PhoneSignIn.svelte"
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
+  import PrivateText from "$lib/components/PrivateText.svelte"
   import type AccountSteps from "$lib/design/screens/AccountSteps.svelte"
   import {
     addFreedGoogle,
@@ -90,6 +92,7 @@
     email: user.email ?? "",
     phone: user.phoneNumber,
     google: hasGoogle ? user.googleEmail ?? "added" : "",
+    isStreaming: $page.data.streamerModeEnabled === true,
     hasPassword,
     canAddGoogle: !isInsideAnotherApp(currentDevice()),
     notice,
@@ -302,7 +305,8 @@
 
   function explainSignOut() {
     const changes: string[] = []
-    if (newEmail !== undefined) changes.push(newEmail)
+    // Said on the sign-in page, which doesn't know about streamer mode
+    if (newEmail !== undefined) changes.push(account.isStreaming ? "your new email" : newEmail)
     if (resetSentTo !== undefined) changes.push("your new password")
     if (changes.length === 0) return
     setSignOutReason(
@@ -333,7 +337,8 @@
     <AccountScreen {error} hasBack on:back={() => goTo("account")} title="Reset password">
       <div class="flex flex-col gap-3 text-center">
         <p class="[overflow-wrap:anywhere]">
-          We sent a link to <b>{resetSentTo}</b>. Open it to choose a new password.
+          We sent a link to <b><PrivateText text={resetSentTo ?? ""} /></b>. Open it to choose a new
+          password.
         </p>
         <p>Check your spam folder too.</p>
         <p>Don't open it during a game: you may have to sign in again, with the new password.</p>
@@ -381,12 +386,19 @@
   {:else if look === undefined}
     <AccountScreen {error} {hasBack} on:back={() => dispatch("back")} title="My account">
       <div class="flex flex-col gap-3 text-center [overflow-wrap:anywhere]">
-        <p>Email: <b>{user.email}</b></p>
+        <p>Email: <b><PrivateText text={user.email ?? ""} /></b></p>
         {#if hasPhone}
-          <p>Phone: <b>{user.phoneNumber}</b></p>
+          <p>Phone: <b><PrivateText text={user.phoneNumber} /></b></p>
         {/if}
         {#if hasGoogle}
-          <p>Google: <b>{user.googleEmail ?? "added"}</b></p>
+          <p>
+            Google:
+            <b
+              >{#if user.googleEmail !== undefined}<PrivateText
+                  text={user.googleEmail}
+                />{:else}added{/if}</b
+            >
+          </p>
         {/if}
         <p role="status">{notice}</p>
       </div>

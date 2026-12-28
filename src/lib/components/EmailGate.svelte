@@ -24,6 +24,7 @@
   import { createEventDispatcher, type EventDispatcher, onMount } from "svelte"
 
   import { goto, invalidateAll } from "$app/navigation"
+  import { page } from "$app/stores"
   import { hasPhoneToConfirm, hasVerifiedEmail, isSameEmail } from "$lib/account"
   import * as ApiClient from "$lib/api_client"
   import type { GameInfo } from "$lib/api_client"
@@ -40,6 +41,7 @@
   import PhoneSignIn from "$lib/components/PhoneSignIn.svelte"
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
   import PlayfulTextField from "$lib/components/PlayfulTextField.svelte"
+  import PrivateText from "$lib/components/PrivateText.svelte"
   import TextButton from "$lib/components/TextButton.svelte"
   import {
     addEmail,
@@ -63,6 +65,7 @@
     rememberVerifyingEmail,
   } from "$lib/local_session"
   import { openOtherAccount } from "$lib/other_account"
+  import { HIDDEN_TEXT } from "$lib/private_text"
   import { setSignOutReason } from "$lib/sign_out_reason"
   import { createTimers, type Timers } from "$lib/timers"
   import type { User } from "$lib/user"
@@ -526,7 +529,9 @@
     }
   }
 
-  $: otherGoogleText = `That Google account uses another email. Choose ${accountEmail}, or open the link we sent.`
+  $: otherGoogleText = `That Google account uses another email. Choose ${
+    $page.data.streamerModeEnabled === true ? HIDDEN_TEXT : accountEmail
+  }, or open the link we sent.`
 
   async function sendLink() {
     error = ""
@@ -644,7 +649,8 @@
       <div class="flex flex-col gap-4">
         <p class="text-center [overflow-wrap:anywhere]">
           {#if earlierEmail !== undefined}
-            Opened the link we sent to <b>{earlierEmail}</b>? Type your password again to finish.
+            Opened the link we sent to <b><PrivateText text={earlierEmail} /></b>? Type your
+            password again to finish.
           {:else if isUnverifiedTakenOff}
             This email isn't verified yet. Type your password again to get a new link.
           {:else}
@@ -681,11 +687,13 @@
       <div class="flex flex-col gap-2 text-center">
         <p class="[overflow-wrap:anywhere]">
           {#if isLinkSent}
-            We sent a link to <b>{accountEmail}</b>. Open it, then come back here to finish.
+            We sent a link to <b><PrivateText text={accountEmail} /></b>. Open it, then come back
+            here to finish.
           {:else if !canSendLink}
-            Sending a link to <b>{accountEmail}</b>...
+            Sending a link to <b><PrivateText text={accountEmail} /></b>...
           {:else}
-            Open the link sent to <b>{accountEmail}</b>. If you didn't get one, tap "Send again".
+            Open the link sent to <b><PrivateText text={accountEmail} /></b>. If you didn't get one,
+            tap "Send again".
           {/if}
         </p>
         {#if merged === "both"}
@@ -809,7 +817,7 @@
         : merged === "this"
         ? "The other account is deleted."
         : "Your email is verified."}
-      Now add <b>{typedEmail.trim()}</b> to this account.
+      Now add <b><PrivateText text={typedEmail.trim()} /></b> to this account.
     </p>
 
     <svelte:fragment slot="buttons">
@@ -838,12 +846,13 @@
   <AccountScreen title={step === "merged" ? "Your accounts are merged" : "Email verified"}>
     <p class="text-center [overflow-wrap:anywhere]">
       {#if step === "merged"}
-        You can now sign in with <b>{accountEmail}</b> and
+        You can now sign in with <b><PrivateText text={accountEmail} /></b> and
         {password === otherPassword ? "the other account's password" : "the password you chose"}.
       {:else if password === otherPassword}
-        From now on, sign in with <b>{accountEmail}</b> and the other account's password.
+        From now on, sign in with <b><PrivateText text={accountEmail} /></b> and the other account's
+        password.
       {:else}
-        From now on, sign in with <b>{accountEmail}</b>.
+        From now on, sign in with <b><PrivateText text={accountEmail} /></b>.
       {/if}
     </p>
 

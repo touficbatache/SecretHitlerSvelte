@@ -5,6 +5,7 @@
    */
   import { createEventDispatcher, type EventDispatcher } from "svelte"
 
+  import PrivateText from "$lib/components/PrivateText.svelte"
   import Icon from "$lib/design/Icon.svelte"
   import NicknameBox from "$lib/design/NicknameBox.svelte"
   import WinsBanners from "$lib/design/WinsBanners.svelte"
@@ -19,6 +20,8 @@
   export let phone: string = ""
   /** The email of their Google account, or "added" without one. */
   export let google: string = ""
+  /** Streamer mode: the emails and the phone number only show while they are held. */
+  export let isStreaming: boolean = false
   export let hasPassword: boolean = false
   /** Google refuses to sign anyone in inside a chat app. */
   export let canAddGoogle: boolean = true
@@ -71,15 +74,15 @@
     <dl>
       <div>
         <dt>Email</dt>
-        <dd>{email}</dd>
+        <dd><PrivateText isHidden={isStreaming} text={email} /></dd>
       </div>
       {#if phone !== ""}<div>
           <dt>Phone</dt>
-          <dd>{phone}</dd>
+          <dd><PrivateText isHidden={isStreaming} text={phone} /></dd>
         </div>{/if}
       {#if google !== ""}<div>
           <dt>Google</dt>
-          <dd>{google}</dd>
+          <dd><PrivateText isHidden={isStreaming && google !== "added"} text={google} /></dd>
         </div>{/if}
     </dl>
     <div class="news">

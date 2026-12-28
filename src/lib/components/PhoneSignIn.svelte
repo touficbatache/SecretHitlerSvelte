@@ -10,12 +10,15 @@
   } from "firebase/auth"
   import { createEventDispatcher, type EventDispatcher, onMount } from "svelte"
 
+  import { page } from "$app/stores"
   import { signInErrorText } from "$lib/auth_errors"
   import AccountScreen from "$lib/components/AccountScreen.svelte"
   import PinInput from "$lib/components/PinInput.svelte"
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
   import PlayfulTextField from "$lib/components/PlayfulTextField.svelte"
+  import PrivateText from "$lib/components/PrivateText.svelte"
   import { app } from "$lib/firebase"
+  import { HIDDEN_TEXT } from "$lib/private_text"
   import { createTimers, type Timers } from "$lib/timers"
 
   /**
@@ -51,6 +54,9 @@
     !isSendingOTP &&
     !isSigningIn &&
     (!isOTPSent ? phoneNumber.trim().length > 0 : otp.trim().length === 6)
+
+  // Never while signing in: the setting is in the account
+  $: isStreaming = $page.data.streamerModeEnabled === true
 
   $: firstTitle = confirming ? "Confirm it's you" : "Sign in"
 
@@ -107,7 +113,7 @@
   {error}
   hasBack
   on:back
-  title={!isOTPSent ? firstTitle : `Enter OTP for ${phoneNumber}`}
+  title={!isOTPSent ? firstTitle : `Enter OTP for ${isStreaming ? HIDDEN_TEXT : phoneNumber}`}
 >
   {#if isOTPSent}
     <PinInput
@@ -116,7 +122,7 @@
       bind:pin={otp}
     />
   {:else if confirming}
-    <p class="text-center">We'll text a code to {phoneNumber}.</p>
+    <p class="text-center">We'll text a code to <PrivateText text={phoneNumber} />.</p>
   {:else}
     <PlayfulTextField
       bind:value={phoneNumber}

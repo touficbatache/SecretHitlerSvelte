@@ -16,6 +16,7 @@ import {
   createPhoneUser,
   createUsers,
   db,
+  DOTS,
   emailOf,
   enterGame,
   expectFitsSmallPhones,
@@ -206,7 +207,8 @@ test("adding an email keeps the account, its nickname, settings and game, and si
 
   await typeEmail(page, emailOf(user))
   await expect(screen(page, "Verify your email")).toBeFocused()
-  await expect(page.getByText(`We sent a link to ${emailOf(user)}.`)).toBeVisible()
+  // The player is in streamer mode
+  await expect(page.getByText(`We sent a link to ${DOTS}.`)).toBeVisible()
   // The email opens another account until then, which would look like theirs without its games
   await expect(page.getByText("keep signing in with your phone number.")).toBeVisible()
   await playfulButton(page, "I've verified my email").click()
@@ -220,9 +222,9 @@ test("adding an email keeps the account, its nickname, settings and game, and si
   await comeBack(page)
   await expect(screen(page, "Is this your email?")).toBeFocused()
   await expectNoEmail(user)
-  await confirmEmail(page, emailOf(user))
+  await confirmEmail(page, DOTS)
   await expect(screen(page, "Email verified")).toBeFocused()
-  await expect(page.getByText(`From now on, sign in with ${emailOf(user)}.`)).toBeVisible()
+  await expect(page.getByText(`From now on, sign in with ${DOTS}.`)).toBeVisible()
   // The app's data has reloaded by then, which must not close this screen
   await sleep(1000)
   await playfulButton(page, "Continue").click()

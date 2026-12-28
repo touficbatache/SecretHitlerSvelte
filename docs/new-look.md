@@ -77,7 +77,12 @@ page's own menus are made with it too: "Menu" on a phone, "My account" on a comp
 - My account is a page on a phone, and a window on a computer. Its other steps are windows on both.
   [`MyAccount.svelte`](../src/lib/components/MyAccount.svelte) has what it does, for both looks, and
   [`AccountSteps.svelte`](../src/lib/design/screens/AccountSteps.svelte) how the new look shows it.
-- `/design/home` and `/design/account` take `?name=` and `?wins=7,5`, `loading` or `none`.
+- `/design/home` and `/design/account` take `?name=` and `?wins=7,5`, `loading` or `none`. The second one also takes
+  `?streamer`.
+- In streamer mode, dots take the place of the player's emails and phone number, in both looks, and holding them shows
+  what they hide ([`PrivateText.svelte`](../src/lib/components/PrivateText.svelte)). Any new sentence with one of them
+  has to use it, or `HIDDEN_TEXT` where only a text fits. Not hidden: what the player types, and the sign-in page, which
+  can't know, since the setting is in the account.
 - The logo also exists without its slant, for a later change: `isStraight` in
   [`Logo.svelte`](../src/lib/design/Logo.svelte). Nothing uses it yet.
 
