@@ -169,6 +169,7 @@
   {#if isSignedIn}
     <div class="wins-place">
       <WinsBox
+        falls
         isLoading={areWinsLoading}
         {name}
         on:click={() => choose("account")}

@@ -70,6 +70,10 @@ page's own menus are made with it too: "Menu" on a phone, "My account" on a comp
   empty: a wrong total would be worse than none.
 - [`wins_art.ts`](../src/lib/design/wins_art.ts) draws the box, the banners and the paper of the nickname for the
   width that they have, so that the teeth and dots always come out whole.
+- The box falls from above the screen each time the home page appears (`falls` in
+  [`WinsBox.svelte`](../src/lib/design/WinsBox.svelte)), faster and faster. From the very edge of the screen, it was so
+  slow at first that it seemed to glide; and stopping dead was too brutal, so it sinks 5 px when it lands. The gold
+  ribbon and the medal are drawings of their own, so that both can swing.
 - My account is a page on a phone, and a window on a computer. Its other steps are windows on both.
   [`MyAccount.svelte`](../src/lib/components/MyAccount.svelte) has what it does, for both looks, and
   [`AccountSteps.svelte`](../src/lib/design/screens/AccountSteps.svelte) how the new look shows it.

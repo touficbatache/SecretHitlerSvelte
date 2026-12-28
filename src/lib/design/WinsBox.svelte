@@ -10,10 +10,18 @@
    *
    * It is drawn for the width it has (see wins_art.ts): give the element around it a width, or `width`.
    * --unit is the size of 1 px of the drawing: var(--u) in the layout for computers.
+   *
+   * With `falls`, it falls from above the top of the screen, like something heavy: faster and faster,
+   * and its weight takes it a little too low
+   * when it lands. The gold ribbon swings a little from the top of the screen, and the medal more
+   * from its ring, until they are still again.
    */
+  import { onMount } from "svelte"
+
   import grain from "$lib/design/art/grain.webp"
   import dove from "$lib/design/art/wins-dove.webp"
   import skull from "$lib/design/art/wins-skull.webp"
+  import { picturesLoaded } from "$lib/design/pictures"
   import { room } from "$lib/design/room"
   import Shimmer from "$lib/design/Shimmer.svelte"
   import { drawWinsBox, type Place, type WinsBoxDrawing } from "$lib/design/wins_art"
@@ -27,8 +35,20 @@
   export let size: "phone" | "desktop" = "phone"
   /** In units. Without it, the box takes all the width around it. */
   export let width: number | undefined = undefined
+  /** Whether it falls when it appears. It has to be at the top of the screen. */
+  export let falls: boolean = false
 
   const SMALLEST: Record<typeof size, number> = { phone: 130, desktop: 200 }
+
+  // It waits above the screen for its pictures, and for the first frame: Safari counts the time that it
+  // takes to draw the page, which can be as long as the whole fall
+  let button: HTMLButtonElement
+  let isWaiting: boolean = falls
+  onMount(async () => {
+    if (!falls) return
+    await picturesLoaded(button)
+    requestAnimationFrame(() => requestAnimationFrame(() => (isWaiting = false)))
+  })
 
   const id: string = `wins-${count++}`
   let available: number = 0
@@ -68,8 +88,11 @@
   use:room={(wide) => (available = wide)}
 >
   <button
+    bind:this={button}
     aria-label="{label}. Open your account"
     class="wins"
+    class:falls
+    class:waiting={isWaiting}
     class:wins-desktop={size === "desktop"}
     class:is-tight={digits > 2 && !isWide}
     class:is-wide={isWide}
@@ -98,15 +121,26 @@
         width="78"
       />{#if wins !== undefined}{wins.fascist}{:else if isLoading}<Shimmer />{/if}
     </span>
-    <span
-      class="medal"
-      style="left: {units(drawing.medal.x)}; top: {units(drawing.medal.y - 1.9)}; font-size: {units(
-        totalSize,
-      )}"
-    >
-      {#if total !== undefined}{total}{:else if isLoading}<Shimmer />{/if}<small
-        >{total === 1 ? "win" : "wins"}</small
+    <span class="ribbon" style="transform-origin: {units(drawing.ring.x)} 0">
+      <!-- eslint-disable-next-line svelte/no-at-html-tags -->
+      <span aria-hidden="true" class="art">{@html drawing.ribbonSvg}</span>
+      <span
+        class="hanging"
+        style="transform-origin: {units(drawing.ring.x)} {units(drawing.ring.y)}"
       >
+        <!-- eslint-disable-next-line svelte/no-at-html-tags -->
+        <span aria-hidden="true" class="art">{@html drawing.medalSvg}</span>
+        <span
+          class="medal"
+          style="left: {units(drawing.medal.x)}; top: {units(
+            drawing.medal.y - 1.9,
+          )}; font-size: {units(totalSize)}"
+        >
+          {#if total !== undefined}{total}{:else if isLoading}<Shimmer />{/if}<small
+            >{total === 1 ? "win" : "wins"}</small
+          >
+        </span>
+      </span>
     </span>
   </button>
 </div>
@@ -132,6 +166,148 @@
   .wins:focus-visible {
     outline: 3px solid var(--focus);
     outline-offset: 2px;
+  }
+  /* It lands after 0.34s: that is 55.7% of `fall`, 16.8% of `sway` and 13.4% of `swing` */
+  .falls {
+    animation: fall 0.61s;
+  }
+  .falls .ribbon {
+    animation: sway 2.02s;
+  }
+  .falls .hanging {
+    animation: swing 2.54s, jolt 0.16s 0.34s;
+  }
+  .falls.waiting {
+    visibility: hidden;
+  }
+  .falls.waiting,
+  .falls.waiting .ribbon,
+  .falls.waiting .hanging {
+    animation: none;
+  }
+  /* Faster and faster: the way covered is the square of the time. It starts above the edge of the screen,
+     to be fast already when it comes into sight. Its weight then takes it a little too low, which is
+     softer than stopping dead. The papers go on far enough above the screen for that */
+  @keyframes fall {
+    0% {
+      translate: 0 calc(-100% - 32 * var(--unit, 1px));
+      animation-timing-function: cubic-bezier(0.3333, 0, 0.6667, 0.3333);
+    }
+    55.7% {
+      translate: 0 0;
+      animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+    }
+    68% {
+      translate: 0 calc(5 * var(--unit, 1px));
+      animation-timing-function: cubic-bezier(0.445, 0.05, 0.55, 0.95);
+    }
+    100% {
+      translate: 0 0;
+    }
+  }
+  /* The medal is left behind on the way down, and the stop throws it to the other side: at 13.4%.
+     Each swing is then smaller */
+  @keyframes swing {
+    0% {
+      rotate: 0deg;
+      animation-timing-function: cubic-bezier(0.3333, 0, 0.6667, 0.3333);
+    }
+    13.4% {
+      rotate: 12deg;
+      animation-timing-function: cubic-bezier(0.39, 0.575, 0.565, 1);
+    }
+    18.1% {
+      rotate: -26deg;
+      animation-timing-function: cubic-bezier(0.445, 0.05, 0.55, 0.95);
+    }
+    28.3% {
+      rotate: 17deg;
+      animation-timing-function: cubic-bezier(0.445, 0.05, 0.55, 0.95);
+    }
+    38.6% {
+      rotate: -11deg;
+      animation-timing-function: cubic-bezier(0.445, 0.05, 0.55, 0.95);
+    }
+    48.8% {
+      rotate: 7deg;
+      animation-timing-function: cubic-bezier(0.445, 0.05, 0.55, 0.95);
+    }
+    59.1% {
+      rotate: -4.5deg;
+      animation-timing-function: cubic-bezier(0.445, 0.05, 0.55, 0.95);
+    }
+    69.2% {
+      rotate: 3deg;
+      animation-timing-function: cubic-bezier(0.445, 0.05, 0.55, 0.95);
+    }
+    79.5% {
+      rotate: -1.8deg;
+      animation-timing-function: cubic-bezier(0.445, 0.05, 0.55, 0.95);
+    }
+    89.7% {
+      rotate: 1deg;
+      animation-timing-function: cubic-bezier(0.445, 0.05, 0.55, 0.95);
+    }
+    100% {
+      rotate: 0deg;
+    }
+  }
+  /* The ribbon is held at the top: it moves less than its medal, at the same pace. Any further, and the
+     end of the papers would show beside it */
+  @keyframes sway {
+    0% {
+      rotate: 0deg;
+      animation-timing-function: cubic-bezier(0.3333, 0, 0.6667, 0.3333);
+    }
+    16.8% {
+      rotate: 1deg;
+      animation-timing-function: cubic-bezier(0.39, 0.575, 0.565, 1);
+    }
+    22.8% {
+      rotate: -3deg;
+      animation-timing-function: cubic-bezier(0.445, 0.05, 0.55, 0.95);
+    }
+    35.7% {
+      rotate: 2.1deg;
+      animation-timing-function: cubic-bezier(0.445, 0.05, 0.55, 0.95);
+    }
+    48.5% {
+      rotate: -1.4deg;
+      animation-timing-function: cubic-bezier(0.445, 0.05, 0.55, 0.95);
+    }
+    61.4% {
+      rotate: 0.9deg;
+      animation-timing-function: cubic-bezier(0.445, 0.05, 0.55, 0.95);
+    }
+    74.3% {
+      rotate: -0.5deg;
+      animation-timing-function: cubic-bezier(0.445, 0.05, 0.55, 0.95);
+    }
+    87.1% {
+      rotate: 0.2deg;
+      animation-timing-function: cubic-bezier(0.445, 0.05, 0.55, 0.95);
+    }
+    100% {
+      rotate: 0deg;
+    }
+  }
+  /* The weight of the medal also pulls on the ring */
+  @keyframes jolt {
+    35% {
+      translate: 0 calc(3 * var(--unit, 1px));
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .falls,
+    .falls .ribbon,
+    .falls .hanging {
+      animation: none;
+    }
+  }
+  .ribbon,
+  .hanging {
+    position: absolute;
+    inset: 0;
   }
   .art {
     position: absolute;
