@@ -319,6 +319,30 @@ test("the join page shows a few public games, and the others on a page that Back
   await expect(bob.getByRole("button", { name: /^See/ })).toHaveCount(0)
 })
 
+test("on a phone, the game code of the Waiting room is as wide as the buttons under it", async ({
+  browser,
+}) => {
+  const visitor: Page = await (await browser.newContext()).newPage()
+  for (const width of [375, 390, 430, 600]) {
+    await visitor.setViewportSize({ width, height: 800 })
+    await visitor.goto("/design/waitingRoom")
+    const [first, last, copy, share]: { x: number; width: number }[] = await Promise.all(
+      [
+        visitor.locator(".digit").first(),
+        visitor.locator(".digit").last(),
+        visitor.getByRole("button", { name: "Copy code" }),
+        visitor.getByRole("button", { name: "Share link" }),
+      ].map(async (piece) => (await piece.boundingBox()) ?? { x: NaN, width: NaN }),
+    )
+    expect(Math.abs(first.x - copy.x), `left side at ${width}px`).toBeLessThan(1)
+    expect(
+      Math.abs(last.x + last.width - share.x - share.width),
+      `right side at ${width}px`,
+    ).toBeLessThan(1)
+  }
+  await visitor.context().close()
+})
+
 test("the join page takes a code while the public games load, and in a low window lets you go back", async ({
   browser,
 }) => {
