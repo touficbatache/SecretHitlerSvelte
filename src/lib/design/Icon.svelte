@@ -18,7 +18,7 @@
     | "list"
     | "menu"
     | "open"
-    | "play"
+    | "players"
     | "public"
     | "refresh"
     | "reopen"

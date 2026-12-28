@@ -86,6 +86,18 @@ page's own menus are made with it too: "Menu" on a phone, "My account" on a comp
 - The logo also exists without its slant, for a later change: `isStraight` in
   [`Logo.svelte`](../src/lib/design/Logo.svelte). Nothing uses it yet.
 
+## Join game
+
+- The codes of the public games always show, in streamer mode too: only the code that the player types is hidden.
+  Today's look hides those of the games to join, since December 2024: somebody could make their game public by
+  mistake, make it private again, and find in it a player who had kept the code. That is unlikely, and the owner can
+  always create another game.
+- The page shows the first games of each list: 2, or 3 where the code and the two lists are side by side (1260 px wide
+  or more). "See more" opens the whole list, which is a step in the browser's history without an address of its own
+  (`pushState`, `publicGames` in [`app.d.ts`](../src/app.d.ts)), so the phone's back gesture closes it. Refresh with
+  `refreshAll`: `invalidateAll` would close it too.
+- `/design/join` takes `?games=none`, `no-join`, `no-watch`, `loading` or `failed`, and `?streamer`.
+
 ## A page that couldn't load
 
 [`LoadFailed.svelte`](../src/lib/components/LoadFailed.svelte) takes the place of any page of the new look whose files

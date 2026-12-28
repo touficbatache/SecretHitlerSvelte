@@ -60,7 +60,7 @@
   <Over label="Game info" on:close={() => (isInfoOpen = false)}>
     <Window on:close={() => (isInfoOpen = false)} title="Game info">
       <div class="info">
-        <GameCode {code} isHidden={isStreaming && !isCodeShown} isLarge />
+        <GameCode {code} isHidden={isStreaming && !isCodeShown} />
         <div class="answers">
           <button
             class="btn"

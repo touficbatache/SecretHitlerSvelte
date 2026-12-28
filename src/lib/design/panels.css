@@ -102,42 +102,12 @@
   padding: 0;
   list-style: none;
 }
-.new-look .game {
-  justify-content: space-between;
-  padding: 14px 17px 16px;
-}
-.new-look .game > .about {
-  display: grid;
-  /* as wide as the code at least: the buttons go underneath when nothing is left for them */
-  flex: 1 1 146px;
-  gap: 9px;
-}
-.new-look .game .facts {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 10px;
-  font-size: 14px;
-  line-height: 1.3;
-}
-.new-look .game > .about .i {
-  color: var(--amber);
-}
-.new-look .game > .actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
-}
 .new-look .digits {
   display: flex;
-  gap: 4px;
-}
-.new-look .digits.large {
   justify-content: center;
   gap: 8px;
 }
-/* a game of your history: an emblem on the colour of the frame, then what is known of it, on black.
+/* a game of your history, or a public one: an emblem on the colour of the frame, then what is known of it, on black.
    The black part covers the ring of the frame's colour that red.svg and blue.svg have inside */
 .new-look .ticket {
   display: flex;
@@ -349,31 +319,6 @@
     font-size: 22px;
   }
 }
-/* over a list: its icon, its name, how many games, and a button to refresh it */
-.new-look .list-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0;
-  font: var(--weight) 18px/1.2 var(--text-font);
-}
-.new-look .list-head > .i {
-  color: var(--amber);
-}
-.new-look .list-head > .stamp {
-  margin-left: auto;
-}
-/* in the place of a list: nothing in it, or it could not load */
-.new-look .no-games {
-  display: grid;
-  justify-items: center;
-  gap: 14px;
-  margin: 0;
-  padding: 14px 0;
-  text-align: center;
-  text-wrap: balance;
-}
-
 /* ---------- long texts: tables and boxes ---------- */
 .new-look .numbers {
   width: 100%;

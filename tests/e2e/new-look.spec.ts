@@ -266,6 +266,59 @@ test("the code stays on screen while a finger holds Reveal, although the phone o
   await db("DELETE", `users/${ALICE.uid}`)
 })
 
+test("the join page shows a few public games, and the others on a page that Back closes", async ({
+  browser,
+}) => {
+  const bob: Page = await playerPage(browser, BOB)
+  await setPublicGames([])
+  await bob.setViewportSize(PHONE)
+  await bob.goto("/joinGame")
+  await expect(bob.getByRole("heading", { name: "No one's playing right now" })).toBeVisible()
+  await expect(playfulButton(bob, "Create game")).toBeVisible()
+
+  const game: (code: string, status: string) => Record<string, unknown> = (code, status) => ({
+    code,
+    createdAt: Date.now() - 3 * 60_000,
+    playerCount: 6,
+    visibility: "public",
+    status,
+  })
+  await setPublicGames([
+    ...["700211", "700212", "700213"].map((code) => game(code, "waiting")),
+    game("700214", "election"),
+  ])
+  await bob.getByRole("button", { name: "Refresh" }).click()
+  const tickets: Locator = bob.locator("li.ticket")
+  await expect(tickets).toHaveCount(3)
+  await expect(tickets.first()).toContainText("6 of 10 players")
+  await expect(tickets.first()).toContainText("3m ago")
+  await expect(tickets.last()).toContainText("In progress")
+  await expect(tickets.last()).toContainText("6 players · 3m ago")
+  await pinBoxes(bob).fill("12")
+
+  // The arrow of the page, then the browser's own
+  for (const goBack of [
+    () => bob.getByRole("button", { name: "Back" }).click(),
+    () => bob.goBack(),
+  ]) {
+    await bob.getByRole("button", { name: "See 1 more" }).click()
+    await expect(bob.getByRole("heading", { name: "Join & play" })).toBeVisible()
+    await expect(tickets).toHaveCount(3)
+    await expect(tickets.last()).toContainText("6 of 10 players")
+    // A new list doesn't close it
+    await bob.getByRole("button", { name: "Refresh" }).click()
+    await expect(tickets).toHaveCount(3)
+    await expect(pinBoxes(bob)).toHaveCount(0)
+    await goBack()
+    await expect(pinBoxes(bob)).toHaveValue("12")
+  }
+
+  // A computer has room for the three
+  await bob.setViewportSize(COMPUTER)
+  await expect(tickets).toHaveCount(4)
+  await expect(bob.getByRole("button", { name: /^See/ })).toHaveCount(0)
+})
+
 test("the join page takes a code while the public games load, and in a low window lets you go back", async ({
   browser,
 }) => {
@@ -275,9 +328,11 @@ test("the join page takes a code while the public games load, and in a low windo
   await expect(pinBoxes(bob)).toBeEditable({ timeout: 5000 })
   await expect(bob.getByRole("status", { name: "Loading the public games" })).toHaveCount(2)
   await pinBoxes(bob).fill("7002")
-  await expect(bob.getByText("Couldn't load the public games")).toHaveCount(2, { timeout: 10_000 })
+  await expect(bob.getByRole("heading", { name: "Couldn't load the public games" })).toBeVisible({
+    timeout: 10_000,
+  })
 
-  // Refreshing only empties the lists
+  // Trying again only empties the lists
   await setPublicGames([
     {
       code: "700207",
@@ -287,8 +342,10 @@ test("the join page takes a code while the public games load, and in a low windo
       status: "waiting",
     },
   ])
-  await bob.getByRole("button", { name: "Refresh" }).first().click()
-  await expect(bob.getByText("Join & play (1)")).toBeVisible()
+  await playfulButton(bob, "Try again").click()
+  await expect(bob.getByRole("img", { name: "700207" })).toBeVisible()
+  await expect(bob.getByText("5 of 10 players")).toBeVisible()
+  await expect(bob.getByText("No game to watch right now")).toBeVisible()
   await expect(pinBoxes(bob)).toHaveValue("7002")
 
   await bob.setViewportSize({ width: 1024, height: 560 })

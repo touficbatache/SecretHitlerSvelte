@@ -11,6 +11,10 @@ declare global {
     // interface Error {}
     // interface Locals {}
     // interface PageData {}
+    interface PageState {
+      /** Join game, in the new look: the list of public games that is shown whole. */
+      publicGames?: "join" | "watch"
+    }
     // interface Platform {}
   }
 

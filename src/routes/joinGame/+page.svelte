@@ -6,7 +6,7 @@
 
   import type { PageData } from "./$types"
 
-  import { goto, invalidateAll } from "$app/navigation"
+  import { goto, invalidateAll, pushState, refreshAll } from "$app/navigation"
   import { page } from "$app/stores"
   import * as ApiClient from "$lib/api_client"
   import type { GameInfo, GameplayApiResponse } from "$lib/api_client"
@@ -16,6 +16,8 @@
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
   import PlayfulIconButton from "$lib/components/PlayfulIconButton.svelte"
   import PlayfulSpinner from "$lib/components/PlayfulSpinner.svelte"
+  import type { PublicGame } from "$lib/design/PublicGameTicket.svelte"
+  import type { ListName } from "$lib/design/screens/Join.svelte"
   import { usesNewLook } from "$lib/new_look"
 
   // We use "en-US" because it's the default used by Date.now() in the server
@@ -39,12 +41,24 @@
     return `${timeAgo.format(createdAt, "mini").replace(/ /g, "\u00a0")} ago`
   }
 
-  /** What the new look says of a listed game. */
-  function listed({ code, playerCount, createdAt }: GameInfo): { code: string; facts: string[] } {
+  /** What the new look says of a game to join. */
+  function toJoin({ code, playerCount, createdAt }: GameInfo): PublicGame {
+    return { code, state: `${playerCount} of 10 players`, facts: [createdAgo(createdAt)] }
+  }
+
+  /** What the new look says of a game to watch. */
+  function toWatch({ code, playerCount, createdAt }: GameInfo): PublicGame {
     return {
       code,
+      state: "In progress",
       facts: [`${playerCount} player${playerCount === 1 ? "" : "s"}`, createdAgo(createdAt)],
     }
+  }
+
+  // The whole list is a page of its own for the browser, so that going back closes it
+  function openList(publicGames: ListName) {
+    error = ""
+    pushState("", { publicGames })
   }
 
   // The new look shows the page at once, and waits for the public games in their list only
@@ -88,13 +102,15 @@
       isCodeHidden={$page.data.streamerModeEnabled === true}
       isLoadFailed={publicGames?.loadFailed}
       {isJoining}
-      joinable={publicGames?.joinableGames.map(listed)}
+      joinable={publicGames?.joinableGames.map(toJoin)}
       on:back={() => window.history.back()}
       on:create={() => goto("/createGame")}
       on:join={({ detail }) => join(detail)}
-      on:refresh={() => invalidateAll()}
+      on:open={({ detail }) => openList(detail)}
+      on:refresh={() => refreshAll()}
       on:watch={({ detail }) => goto(`/watch/${detail}`)}
-      watchable={publicGames?.watchableGames.map(listed)}
+      openList={$page.state.publicGames}
+      watchable={publicGames?.watchableGames.map(toWatch)}
     />
   {:catch}
     <LoadFailed />

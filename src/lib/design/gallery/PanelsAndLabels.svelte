@@ -7,7 +7,6 @@
   import Tile from "$lib/design/gallery/Tile.svelte"
   import Variant from "$lib/design/gallery/Variant.svelte"
   import GameCode from "$lib/design/GameCode.svelte"
-  import GameRow from "$lib/design/GameRow.svelte"
   import GameTicket from "$lib/design/GameTicket.svelte"
   import HomeMenu from "$lib/design/HomeMenu.svelte"
   import Icon from "$lib/design/Icon.svelte"
@@ -16,6 +15,7 @@
   import NicknameBox from "$lib/design/NicknameBox.svelte"
   import PickBar from "$lib/design/PickBar.svelte"
   import type { Candidate } from "$lib/design/picking"
+  import PublicGameTicket from "$lib/design/PublicGameTicket.svelte"
   import { somebody } from "$lib/design/screens/previews/players"
   import RulesDrawing from "$lib/design/screens/RulesDrawing.svelte"
   import Seat from "$lib/design/Seat.svelte"
@@ -126,10 +126,10 @@
     </Variant>
     <Variant name="full page, with a back button where there is one">
       <div class="quilt phone-screen">
-        <Window isPage title="Public games">
+        <Window isPage title="Game history">
           <ul class="games">
-            <GameRow action="Join" code="443135" facts={["6 players", "3m ago"]} isCodeHidden />
-            <GameRow action="Watch" code="902417" facts={["8 players", "26m ago"]} />
+            <GameTicket code="902417" facts={["8 players", "Nov 2026"]} result="fascist win" />
+            <GameTicket code="118350" facts={["5 players", "Nov 2026"]} result="liberal win" />
           </ul>
         </Window>
       </div>
@@ -478,53 +478,28 @@
   </Tile>
 
   <Tile id="code-tiles">
-    <Variant isWide name="large cream tiles">
-      <GameCode code="443135" isLarge />
-    </Variant>
-    <Variant name="small, in a list"><GameCode code="443135" /></Variant>
-    <Variant isWide name="hidden digits (streamer mode, games to join)">
-      <GameCode code="443135" isHidden isLarge />
-      <span class="pair"><GameCode code="443135" isHidden /></span>
+    <Variant isWide name="cream tiles"><GameCode code="443135" /></Variant>
+    <Variant isWide name="hidden digits (streamer mode)">
+      <GameCode code="443135" isHidden />
     </Variant>
   </Tile>
 
-  <Tile id="game-row" isWide>
-    <Variant name={["list heading with number and refresh", "to join"]}>
-      <div class="w330 stack">
-        <h4 class="list-head">
-          <Icon name="play" />Join & play (2)
-          <button aria-label="Refresh" class="stamp small"><Icon name="refresh" size={19} /></button
-          >
-        </h4>
-        <ul class="games">
-          <GameRow action="Join" code="443135" facts={["5 players", "3m ago"]} isCodeHidden />
-          <GameRow action="Join" code="281906" facts={["1 player", "12m ago"]} isCodeHidden />
-        </ul>
-      </div>
+  <Tile id="public-game-ticket" isWide on="quilt">
+    <Variant name="to join">
+      <ul class="games w330">
+        <PublicGameTicket
+          action="Join"
+          game={{ code: "806214", state: "4 of 10 players", facts: ["3m ago"] }}
+        />
+      </ul>
     </Variant>
     <Variant name="to watch">
-      <div class="w330 stack">
-        <h4 class="list-head">
-          <Icon name="watch" />Watch (1)
-          <button aria-label="Refresh" class="stamp small"><Icon name="refresh" size={19} /></button
-          >
-        </h4>
-        <ul class="games">
-          <GameRow action="Watch" code="751062" facts={["8 players", "26m ago"]} />
-        </ul>
-      </div>
-    </Variant>
-    <Variant name="empty or could not load">
-      <div class="w330">
-        <div class="no-games">
-          No one's playing right now, but you can:
-          <button class="btn small"><span class="e">Create a game</span></button>
-        </div>
-        <div class="no-games">
-          Couldn't load the public games, but you can:
-          <button class="btn small"><span class="e">Create a game</span></button>
-        </div>
-      </div>
+      <ul class="games w330">
+        <PublicGameTicket
+          action="Watch"
+          game={{ code: "640852", state: "In progress", facts: ["8 players", "26m ago"] }}
+        />
+      </ul>
     </Variant>
   </Tile>
 

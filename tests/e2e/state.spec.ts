@@ -692,14 +692,19 @@ test("a wrong sign-in code says so, and the right one then signs in", async ({ b
 test("refreshing the public games shows a new one and keeps the typed code", async () => {
   await alice.evaluate(() => localStorage.removeItem("gameCode"))
   await alice.goto("/joinGame")
-  await expect(alice.getByText("Join & play (0)")).toBeVisible()
+  // Today's look says how many games there are, the new one shows them on tickets
+  await expect(
+    alice.getByText(isNewLook ? "No one's playing right now" : "Join & play (0)"),
+  ).toBeVisible()
   await pinBoxes(alice).first().click()
   await alice.keyboard.type("123")
   await setMarker(alice)
 
   await setPublicGames([{ ...aGame("700037"), visibility: "public", status: "waiting" }])
   await alice.getByRole("button", { name: "Refresh" }).first().click()
-  await expect(alice.getByText("Join & play (1)")).toBeVisible()
+  await expect(
+    isNewLook ? alice.getByRole("img", { name: "700037" }) : alice.getByText("Join & play (1)"),
+  ).toBeVisible()
   const typed: string[] = await pinBoxes(alice).evaluateAll((boxes) =>
     boxes.map((box) => (box as HTMLInputElement).value),
   )
