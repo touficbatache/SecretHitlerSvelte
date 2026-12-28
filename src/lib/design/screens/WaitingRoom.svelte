@@ -319,14 +319,15 @@
   .code > :global(.digits) {
     gap: calc(8px + 5 * var(--g));
   }
+  /* as wide together as the two buttons under them */
   .code :global(.digit) {
     height: calc(46px + 6 * var(--g));
+    max-width: none;
   }
   .send {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
-    margin: 0 8px;
   }
   .send .btn {
     min-height: calc(42px + 8 * var(--g));
@@ -508,7 +509,6 @@
     }
     .send {
       gap: 14px;
-      margin: 0;
     }
     .send .btn {
       min-height: 54px;
