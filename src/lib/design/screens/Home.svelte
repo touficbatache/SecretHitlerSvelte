@@ -104,6 +104,7 @@
     {#if isSignedIn}
       <div class="wins-place" class:beside-install={canInstall}>
         <WinsBox
+          falls
           isLoading={areWinsLoading}
           {name}
           on:click={() => dispatch("choose", "account")}

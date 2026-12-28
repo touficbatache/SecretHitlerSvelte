@@ -29,8 +29,13 @@ export interface WinsBoxDrawing extends Drawing {
   name: Place
   liberal: Place
   fascist: Place
+  /** The gold ribbon and its medal, apart so that they can swing: over the box, at the same place and size. */
+  ribbonSvg: string
+  medalSvg: string
   /** The middle of the medal's text. */
   medal: { x: number; y: number }
+  /** The ring that the medal hangs from. */
+  ring: { x: number; y: number }
 }
 
 export interface BannersDrawing extends Drawing {
@@ -352,6 +357,9 @@ const RAYS: { liberal: string; fascist: string } = { liberal: "#0a6f97", fascist
 const HOLES: { liberal: string; fascist: string } = { liberal: "#004e6e", fascist: "#930606" }
 const CREAM_LINE: string = "#fbf3b0"
 
+/** From the middle of the medal up to its ring. */
+const ringAbove: (radius: number) => number = (radius: number): number => radius * 0.92
+
 /** The gold medal. Its text is HTML. */
 function medal(id: string, x: number, y: number, radius: number, hasRing: boolean): string {
   const at: (r: number, angle: number) => Point = (r: number, angle: number): Point => [
@@ -379,7 +387,7 @@ function medal(id: string, x: number, y: number, radius: number, hasRing: boolea
     [3, 2, 1].map((k) => `<use href="#${id}-star" y="${k}" fill="#7a5212"/>`).join("") +
     (hasRing
       ? `<circle cx="${n(x)}" cy="${n(
-          y - radius * 0.92,
+          y - ringAbove(radius),
         )}" r="5.5" fill="none" stroke="#a97527" stroke-width="3"/>`
       : "") +
     `<path fill="#ffe59c" d="${half(true)}"/><path fill="#bb8229" d="${half(false)}"/>` +
@@ -532,9 +540,11 @@ export function drawWinsBox({
   const { name, band, seam, bend: turn, ribbon, medal: coin, text }: Size = SIZES[size]
   const { top, bottom }: Size["band"] = band
   const ribbonWidth: number = size === "desktop" ? 46 : Math.min(40, Math.max(34, width * 0.172))
-  /** Where the gold ribbon starts. The papers go on a little under it. */
+  /** Where the gold ribbon starts. The papers go on under it, since it swings: the one of the nickname to
+   * its middle, where the medal hangs. */
   const end: number = width - ribbonWidth
   const under: number = end + 7
+  const hangsAt: number = width - ribbonWidth / 2
   const middle: number = end / 2
   const seamAt: (y: number) => number = (y: number): number =>
     middle + seam.top + ((seam.bottom - seam.top) * (y - top)) / (bottom - top)
@@ -670,10 +680,11 @@ export function drawWinsBox({
   )
 
   const height: number = Math.ceil(coin.y + coin.radius + 3)
+  const start: string = `<svg xmlns="http://www.w3.org/2000/svg" width="${n(
+    width,
+  )}" height="${height}" viewBox="0 0 ${n(width)} ${height}" style="overflow:visible">`
   const svg: string =
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${n(
-      width,
-    )}" height="${height}" viewBox="0 0 ${n(width)} ${height}" style="overflow:visible"><defs>` +
+    `${start}<defs>` +
     shared(id, grain) +
     halftone(`${id}-blue-dots`, RAYS.liberal, turn.tube) +
     halftone(`${id}-red-dots`, RAYS.fascist, 0) +
@@ -702,10 +713,8 @@ export function drawWinsBox({
     `<clipPath id="${id}-left"><path d="${path(half(true, 0.3))}"/></clipPath>` +
     `<clipPath id="${id}-right"><path d="${path(half(false, 0))}"/></clipPath></defs>` +
     backPaper +
-    creamSheet(id, rect(name.left, -24, under, name.bottom), 0) +
+    creamSheet(id, rect(name.left, -24, hangsAt, name.bottom), 0) +
     `<g clip-path="url(#${id}-left)">${bluePaper}</g><g clip-path="url(#${id}-right)">${redPaper}</g>` +
-    goldRibbon(id, end, width, ribbon.low, ribbon.tip) +
-    medal(id, width - ribbonWidth / 2, coin.y, coin.radius, true) +
     `</svg>`
 
   const place: (left: number, right: number) => Place = (left: number, right: number): Place => ({
@@ -726,7 +735,11 @@ export function drawWinsBox({
     },
     liberal: place(text.side, middle - 2),
     fascist: place(middle + 3, end - 1),
-    medal: { x: width - ribbonWidth / 2, y: coin.y },
+    // What they share with the box is in its SVG
+    ribbonSvg: `${start}${goldRibbon(id, end, width, ribbon.low, ribbon.tip)}</svg>`,
+    medalSvg: `${start}${medal(id, hangsAt, coin.y, coin.radius, true)}</svg>`,
+    medal: { x: hangsAt, y: coin.y },
+    ring: { x: hangsAt, y: coin.y - ringAbove(coin.radius) },
   }
 }
 

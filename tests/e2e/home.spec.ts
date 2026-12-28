@@ -188,6 +188,34 @@ test("the banners slide in, but not for people who reduce motion", async ({ brow
   }
 })
 
+test("the wins fall from the top and their ribbon and medal swing, but not for people who reduce motion", async ({
+  browser,
+}) => {
+  test.skip(!isNewLook, "only the new look has them")
+  for (const viewport of [
+    { width: 390, height: 797 },
+    { width: 1440, height: 900 },
+  ]) {
+    for (const reducedMotion of ["no-preference", "reduce"] as const) {
+      const page: Page = await visit(browser, { viewport, reducedMotion })
+      await signIn(page, ALICE)
+      await expect(page.locator(".wins:not(.waiting)")).toBeVisible()
+      const names: string[] = await page
+        .locator(".wins, .wins .ribbon, .wins .hanging")
+        .evaluateAll((elements) => elements.map((each) => getComputedStyle(each).animationName))
+      const moves: boolean = reducedMotion === "no-preference"
+      expect(names.map((name) => /fall|sway|swing/.exec(name)?.[0])).toEqual(
+        moves ? ["fall", "sway", "swing"] : [undefined, undefined, undefined],
+      )
+      // It ends against the top of the screen
+      await expect(async () => {
+        expect((await page.locator(".wins").boundingBox())?.y).toBe(0)
+      }).toPass()
+      await page.context().close()
+    }
+  }
+})
+
 test("the wins at the top of the home page come from the finished games, and open My account", async ({
   browser,
 }) => {
