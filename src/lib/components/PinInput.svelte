@@ -7,6 +7,11 @@
   /** What the browser may fill in. By default, the code of a text message that just arrived. */
   export let autocomplete: string = "one-time-code"
   export let hidden: boolean = false
+  /**
+   * Dots while it is typed. Not as a password, like `hidden`: phones show the last character of those
+   * for a moment, and browsers offer to save them.
+   */
+  export let isMasked: boolean = false
   export let inactiveClass: string
   export let isEnabled: boolean = true
   export let pin: string
@@ -115,6 +120,7 @@
       bind:this={inputs[index]}
       aria-label="Digit {index + 1} of {size}"
       autocomplete={isEnabled ? autocomplete : "off"}
+      class:masked={isMasked}
       class={isNewLook
         ? `field code digit-box ${activeIndex === index ? "now" : ""}`
         : `outline-none appearance-none inline w-10 h-12 rounded-lg text-2xl text-center transition-colors duration-300 ease-out ${
@@ -142,5 +148,8 @@
     padding: 0;
     border: 0;
     text-align: center;
+  }
+  .masked {
+    -webkit-text-security: disc;
   }
 </style>

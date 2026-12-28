@@ -296,6 +296,9 @@
     <Variant isWide name="disabled">
       <CodeField disabled label="Disabled example code" value="443135" />
     </Variant>
+    <Variant isWide name="hidden digits (streamer mode)">
+      <CodeField isHidden label="Hidden example code" value="4431" />
+    </Variant>
   </Tile>
 </Group>
 

@@ -1,9 +1,11 @@
 <script lang="ts">
+  /** Join game: /design/join, with ?streamer for a code that isn't shown. */
   import Join from "$lib/design/screens/Join.svelte"
   import { openPreview } from "$lib/design/screens/previews/open"
 </script>
 
 <Join
+  isCodeHidden={new URLSearchParams(window.location.search).has("streamer")}
   joinable={[
     { code: "443135", facts: ["5 players", "3m ago"] },
     { code: "281906", facts: ["1 player", "12m ago"] },

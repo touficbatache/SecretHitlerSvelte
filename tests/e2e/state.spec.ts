@@ -600,6 +600,34 @@ test("opening /createGame during a game goes back to that game", async () => {
   expect(await callsTo("newGame")).toBe(0)
 })
 
+test("in streamer mode, the code to join a game isn't shown while it is typed", async () => {
+  await alice.evaluate(() => localStorage.removeItem("gameCode"))
+  await alice.goto("/joinGame")
+  await pinBoxes(alice).first().click()
+  await alice.keyboard.type("1234")
+  // The new look draws the digits over one invisible field. Today's has a field for each
+  const boxes: Locator = alice.locator(isNewLook ? ".boxes" : ".masked")
+  if (isNewLook) await expect(boxes).toHaveText(/1\s*2\s*3\s*4/)
+  else await expect(boxes).toHaveCount(0)
+
+  await db("PUT", `users/${ALICE.uid}/settings`, { streamerMode: true })
+  await alice.reload()
+  await pinBoxes(alice).first().click()
+  await alice.keyboard.type("123456")
+  if (isNewLook) {
+    await expect(boxes).toHaveText(/^\s*(•\s*){6}$/)
+  } else {
+    await expect(boxes).toHaveCount(6)
+    for (const box of await boxes.all())
+      await expect(box).toHaveCSS("-webkit-text-security", "disc")
+  }
+  // What is sent is still the code
+  await failApi("joinGame", 404, "GAME_NOT_FOUND")
+  await playfulButton(alice, "Join").first().click()
+  await expect(alice.getByText(/^Error: /)).toBeVisible()
+  expect(await callsTo("joinGame")).toBe(1)
+})
+
 test("Enter in the join form joins once, and doesn't open the page again", async () => {
   await alice.evaluate(() => localStorage.removeItem("gameCode"))
   await failApi("joinGame", 404, "GAME_NOT_FOUND")

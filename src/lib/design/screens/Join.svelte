@@ -16,6 +16,8 @@
   export let code: string = ""
   export let error: string = ""
   export let isJoining: boolean = false
+  /** In streamer mode: the code isn't shown while it is typed. */
+  export let isCodeHidden: boolean = false
   /** Undefined while the public games are loading, which doesn't prevent joining with a code. */
   export let joinable: ListedGame[] | undefined
   export let watchable: ListedGame[] | undefined
@@ -59,7 +61,7 @@
       <h1 class="e ts">Join game</h1>
       <hr class="dots" />
       <p>Enter game code</p>
-      <CodeField bind:value={code} disabled={isJoining} label="Game code" />
+      <CodeField bind:value={code} disabled={isJoining} isHidden={isCodeHidden} label="Game code" />
       {#if error !== ""}<p class="error" role="alert">Error: {error}</p>{/if}
       <button
         class="btn"
