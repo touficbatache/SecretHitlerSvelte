@@ -20,6 +20,10 @@ export type Connections = { readonly [playerId: string]: boolean }
 export interface StoredView {
   /** Raised by 1 with every change the server makes to the game. */
   rev?: number
+  /** Where the game is once it's archived (see archive.ts). Missing from an older server's views. */
+  key?: string
+  /** When the game ended. Only in the archive, and only if it was finished. */
+  endedAt?: number
   ownerId: string
   visibility: GameVisibility
   status: GameStatus
@@ -71,16 +75,27 @@ interface StoredPlayer {
   membership?: PlayerMembership
 }
 
+/** What the archive has for the players of a lobby that was closed by itself. */
+export interface ClosedLobby {
+  status: "deleted"
+  reason: "inactive"
+}
+
+export function isClosedLobby(archived: StoredView | ClosedLobby): archived is ClosedLobby {
+  return archived.status === "deleted"
+}
+
 /**
  * The game as the screens use it, from what the server lets the player `userId` see.
  *
  * Spectators have no `userId`: nobody at the table is them. They can't read who is connected
- * either: without `connections`, nobody is shown as offline.
+ * either: without `connections`, nobody is shown as offline. Nor is anybody in an archived game.
  */
 export function gameDataFromView(
   view: StoredView,
   connections: Connections | undefined,
   userId: string | undefined,
+  place: GameData["place"] = "live",
 ): GameData {
   const session: NonNullable<StoredView["currentSession"]> = view.currentSession ?? {}
   const { lastSuccessfulPresidentId, lastSuccessfulChancellorId } = view
@@ -129,11 +144,14 @@ export function gameDataFromView(
       isVetoRefused: session.isVetoRefused,
     },
     electionTracker: view.electionTracker ?? 0,
+    endedAt: view.endedAt,
     gameType: view.gameType,
     isOwner: view.ownerId === userId,
+    key: view.key,
     nextGameCode: view.nextGameCode,
     pendingTransition: view.pendingTransition,
     pictures: view.pictures ?? [],
+    place,
     players: {
       self,
       all,

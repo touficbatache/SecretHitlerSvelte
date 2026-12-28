@@ -12,11 +12,13 @@ import { NEW_GAME_CODE } from "./fake-api"
 import {
   ALICE,
   apiCalls,
+  archiveGame,
   ballotToPick,
   board,
   BOB,
   createUsers,
   db,
+  endScreen,
   enterGame,
   expectNickname,
   failApi,
@@ -733,13 +735,32 @@ test("Game history says Rejoin for a game being played, and View for the others"
   }
 })
 
-test("an archived game can't be opened from Game history, nor its code copied", async () => {
-  await setGamesForSelf([{ ...aGame("700038"), archived: true }, aGame("700039")])
+test("an archived game opens from Game history, but its code can't be copied", async () => {
+  const code: string = "700038"
+  await db("PUT", `ongoingGames/${code}`, {
+    ...gameInProgress(),
+    createdAt: 1_700_000_000_000,
+    status: "gameEnded",
+    subStatus: "gameEnded_liberal",
+  })
+  await archiveGame(code)
+  await setGamesForSelf([
+    { ...aGame(code), createdAt: 1_700_000_000_000, archived: true },
+    aGame("700039"),
+  ])
   await alice.goto("/history")
   const rows: Locator = isNewLook ? alice.getByRole("listitem") : alice.locator("tbody tr")
   await expect(rows).toHaveCount(2)
   await expect(rows.nth(1).getByRole("button", { name: "Rejoin" })).toBeVisible()
   await expect(rows.nth(1).getByRole("button", { name: "Copy the code" })).toBeVisible()
-  // Neither the desktop layout nor the phone's, which are both in the page
-  await expect(rows.nth(0).locator("button")).toHaveCount(0)
+  // Neither in the desktop layout nor in the phone's, which are both in the page
+  await expect(rows.nth(0).getByRole("button", { name: "Copy the code" })).toHaveCount(0)
+  // Its result is unknown: it was put away before it ended
+  await expect(rows.nth(0)).toContainText("never finished")
+
+  await rows.nth(0).getByRole("button", { name: "View" }).click()
+  await alice.waitForURL("**/history/*")
+  await expect(endScreen(alice)).toBeVisible()
+  await alice.getByRole("button", { name: "Back" }).last().click()
+  await alice.waitForURL("**/history")
 })

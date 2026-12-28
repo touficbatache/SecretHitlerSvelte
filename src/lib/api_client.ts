@@ -1,6 +1,7 @@
 import { browser } from "$app/environment"
-import { invalidateAll } from "$app/navigation"
+import { goto, invalidateAll } from "$app/navigation"
 import { authorizedPost } from "$lib/api_request"
+import { codeOfKey } from "$lib/archive"
 import { idToken } from "$lib/firebase"
 import {
   type ActionResult,
@@ -11,7 +12,7 @@ import {
   type SendOptions,
 } from "$lib/game_action"
 import type { GameVisibility } from "$lib/game_data"
-import { writeGameCode } from "$lib/local_session"
+import { readGameKey, rememberGameKey, writeGameCode } from "$lib/local_session"
 import type { GameStatus, GameSubStatus } from "$lib/phase"
 
 export interface CodeResponse {
@@ -42,8 +43,8 @@ export interface GameInfo {
   /** Missing until the first election. */
   subStatus?: GameSubStatus
   /**
-   * The game was put away and its code freed, so the code may now be another group's game: don't
-   * offer to rejoin it. Missing from an API that doesn't archive games.
+   * The game was put away and its code freed, so the code may now be another group's game: it opens
+   * from the archive (see archive.ts). Missing from an API that doesn't archive games.
    */
   archived?: boolean
   /**
@@ -146,11 +147,29 @@ function logged<T extends ApiResponse>(response: T): T {
   return response
 }
 
-/** Remembers the player's current game ("" for none), and reloads the app's data. */
-async function setGameCode(code: string) {
+/**
+ * Remembers the player's current game ("" for none), and reloads the app's data.
+ *
+ * @param key where the game is archived, if it is.
+ */
+async function setGameCode(code: string, key?: string) {
   writeGameCode(code)
+  if (key !== undefined) rememberGameKey(key)
 
   await invalidateAll()
+}
+
+/** Forgets the player's current game, which is over, and opens another page. */
+export async function leaveGameFor(path: string): Promise<void> {
+  writeGameCode("")
+
+  // In one go: on a game's page, a player without a game is sent home
+  await goto(path, { invalidateAll: true, replaceState: true })
+}
+
+/** Makes an archived game the player's current one again, to go on to the next one from there. */
+export async function returnToGame(key: string): Promise<void> {
+  await setGameCode(codeOfKey(key) ?? "", key)
 }
 
 export async function newGame(): Promise<GameplayApiResponse> {
@@ -186,10 +205,15 @@ export async function joinGame(code: string): Promise<GameplayApiResponse> {
  * Joins the lobby that follows a finished game. The first player to ask creates it, and the others
  * get the same one. The game's nextGameCode isn't joined directly: that lobby may have been closed,
  * and only the server can tell and make another.
+ *
+ * @param key where the finished game is archived: its code may be another game's by now.
  */
-export async function playAgain(finishedCode: string): Promise<GameplayApiResponse> {
+export async function playAgain(
+  finishedCode: string,
+  key: string | undefined = readGameKey(finishedCode),
+): Promise<GameplayApiResponse> {
   const response: GameplayApiResponse = logged(
-    await request("playAgain", JSON.stringify({ code: finishedCode })),
+    await request("playAgain", JSON.stringify({ code: finishedCode, id: key })),
   )
   if (response.success === undefined) return response
   // The player who created the lobby is already in it: joinGame takes that as a success

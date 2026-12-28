@@ -350,7 +350,7 @@ const CATALOGUE = [
     format: "SVG",
     files: ["art/icons/hourglass.svg"],
     variants: ["light green", "sand"],
-    screens: ["Game history: games that aren't over"],
+    screens: ["Game history: games that aren't over", "Waiting room: lobby closed"],
   },
   {
     id: "icon-help",
@@ -946,7 +946,7 @@ const CATALOGUE = [
       "art/emblem-fascist.svg",
       "art/emblem-liberal.svg",
     ],
-    variants: ["fascist win", "liberal win", "ongoing", "not started"],
+    variants: ["fascist win", "liberal win", "ongoing", "never finished", "not started"],
     screens: ["Game history"],
   },
   {

@@ -9,6 +9,7 @@
 
 const PLAYER_ID_KEY: string = "playerId"
 const GAME_CODE_KEY: string = "gameCode"
+const GAME_KEY_KEY: string = "gameKey"
 const SETTINGS_KEY: string = "userSettings"
 const VERIFYING_EMAIL_KEY: string = "verifyingEmail"
 const LINK_SENT_TO_KEY: string = "linkSentTo"
@@ -42,7 +43,18 @@ export function readGameCode(): string | undefined {
 }
 
 export function writeGameCode(code: string | undefined): void {
+  if (code !== readGameCode()) write(GAME_KEY_KEY, undefined)
   write(GAME_CODE_KEY, code === "" ? undefined : code)
+}
+
+/** Where the game with this code will be once it's archived (see archive.ts), if that's known. */
+export function readGameKey(code: string): string | undefined {
+  const key: string | undefined = read(GAME_KEY_KEY)
+  return key?.endsWith(`-${code}`) ? key : undefined
+}
+
+export function rememberGameKey(key: string): void {
+  write(GAME_KEY_KEY, key)
 }
 
 /** The player's settings as last read from their account, as stored by user_settings.ts. */

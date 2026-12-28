@@ -522,7 +522,6 @@
     <Variant name="ongoing">
       <ul class="games w330">
         <GameTicket
-          canOpen
           code="443135"
           facts={["6 players", "Dec 2026"]}
           isPublic
@@ -531,9 +530,14 @@
         />
       </ul>
     </Variant>
+    <Variant name="never finished">
+      <ul class="games w330">
+        <GameTicket code="664208" facts={["5 players", "Nov 2026"]} result="never finished" />
+      </ul>
+    </Variant>
     <Variant name="not started">
       <ul class="games w330">
-        <GameTicket canOpen code="660218" facts={["1 player", "Dec 2026"]} result="not started">
+        <GameTicket code="660218" facts={["1 player", "Dec 2026"]} result="not started">
           <button aria-label="Copy the code" class="tap" type="button"
             ><Icon name="copy" size={20} /></button
           >

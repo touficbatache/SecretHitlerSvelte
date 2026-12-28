@@ -67,19 +67,62 @@ export async function writeViews(code: string): Promise<void> {
   const game: any = await rawDb("GET", `ongoingGames/${code}`)
   if (game !== null) {
     game.rev = (game.rev ?? 0) + 1
-    await rawDb("PUT", `ongoingGames/${code}/rev`, game.rev)
+    game.key = `${game.createdAt ?? 0}-${code}`
+    await rawDb("PATCH", `ongoingGames/${code}`, { rev: game.rev, key: game.key })
   }
   const views: Record<string, unknown> | null =
     game &&
     Object.fromEntries(game.players.map((player: any) => [player.id, viewOf(game, player.id)]))
   await rawDb("PUT", `playerViews/${code}`, views)
-  // Anyone can watch a public game that has started
-  const canWatch: boolean = game?.visibility === "public" && game.status !== "waiting"
-  await rawDb(
-    "PUT",
-    `spectatorViews/${code}`,
-    canWatch ? { ...viewOf(game, SPECTATOR_ID), nextGameCode: undefined } : null,
-  )
+  await rawDb("PUT", `spectatorViews/${code}`, game && spectatorViewOf(game))
+}
+
+/** Anyone can watch a public game that has started. */
+function spectatorViewOf(game: any): Record<string, unknown> | null {
+  const canWatch: boolean = game.visibility === "public" && game.status !== "waiting"
+  return canWatch ? { ...viewOf(game, SPECTATOR_ID), nextGameCode: undefined } : null
+}
+
+/**
+ * Archives a game in a single write, as the API does when it ends or is given up: the players and
+ * those who watch keep their last view of it, under the key that this returns, and nothing stays
+ * under its code. Without `endedAt`, a finished game ended just now.
+ */
+export async function archiveGame(code: string, { endedAt }: { endedAt?: number } = {}) {
+  const game: any = await rawDb("GET", `ongoingGames/${code}`)
+  const watchers: string[] = Object.keys((await rawDb("GET", `watchers/${code}`)) ?? {})
+  const forWatchers: Record<string, unknown> | null = spectatorViewOf(game)
+  const views: Record<string, any> = {
+    ...(forWatchers && Object.fromEntries(watchers.map((id) => [id, forWatchers]))),
+    ...Object.fromEntries(game.players.map(({ id }: any) => [id, viewOf(game, id)])),
+  }
+  for (const view of Object.values(views)) {
+    view.pendingTransition = undefined
+    if (game.status === "gameEnded") view.endedAt = endedAt ?? Date.now()
+  }
+  await removeGame(code, { [`archivedViews/${game.key}`]: views })
+  return game.key as string
+}
+
+/** Closes a lobby in a single write, as the API does when nobody joined or left for an hour. */
+export async function closeLobby(code: string): Promise<void> {
+  const { key, players }: any = await rawDb("GET", `ongoingGames/${code}`)
+  const note: Record<string, unknown> = {
+    status: "deleted",
+    reason: "inactive",
+    closedAt: Date.now(),
+  }
+  await removeGame(code, {
+    [`archivedViews/${key}`]: Object.fromEntries(players.map(({ id }: any) => [id, note])),
+  })
+}
+
+async function removeGame(code: string, archive: Record<string, unknown>): Promise<void> {
+  const nodes: string[] = ["ongoingGames", "playerViews", "spectatorViews", "watchers"]
+  await rawDb("PATCH", "", {
+    ...Object.fromEntries(nodes.map((node) => [`${node}/${code}`, null])),
+    ...archive,
+  })
 }
 
 /** The same as `db`, without writing the players' views. */
@@ -659,6 +702,7 @@ function viewOf(game: any, viewerId: string): Record<string, unknown> {
 
   return {
     schema: 1,
+    key: game.key,
     rev: game.rev,
     ownerId: game.ownerId,
     visibility: game.visibility,

@@ -5,7 +5,6 @@
   import type { Writable } from "svelte/store"
   import { fade } from "svelte/transition"
 
-  import { goto } from "$app/navigation"
   import * as ApiClient from "$lib/api_client"
   import { DARK_BUTTON, DIMMED_BUTTON, ORANGE_BUTTON } from "$lib/buttons"
   import { copyToClipboard } from "$lib/clipboard"
@@ -31,6 +30,9 @@
   export let gameCode: string
   export let gameData: GameData | undefined
   export let streamerModeEnabled: boolean
+  /** What leaving does, and its name, if this isn't the player's current game (see GameViewer). */
+  export let leave: (() => unknown) | undefined = undefined
+  export let leaveLabel: string | undefined = undefined
   /** For someone who only watches: there is no player on this device. */
   export let watching: boolean = false
   /** The page shows the new look's table, which has its own bars: only the windows stay. */
@@ -68,9 +70,11 @@
   }
 
   $: isOver = gameData?.status === "gameEnded"
+  /** Nothing changes any more in an archived game. */
+  $: canChangeVisibility = gameData?.isOwner === true && gameData.place === "live"
   // Somebody may be asked whether to leave when the last policy is enacted
   $: if (isOver) showLeaveWarning = false
-  $: leaveLabel = watching ? "Stop watching" : isOver ? "Leave" : "Leave for now"
+  $: leaveTitle = leaveLabel ?? (watching ? "Stop watching" : isOver ? "Leave" : "Leave for now")
 
   // The bar has the color of the player's team
   $: barColor = watching
@@ -110,19 +114,18 @@
   }
 
   function askToLeave() {
-    if (watching) {
-      // Nothing to come back to, and no ApiClient.leaveGame(): it would forget the spectator's own
-      // current game, if they have one
-      goto("/")
+    if (leave !== undefined) {
+      // No ApiClient.leaveGame(): it would forget the player's own current game, if they have one
+      leave()
     } else if (isOver) {
       // Nothing waits for them, and there is no game to rejoin
-      leave()
+      leaveCurrentGame()
     } else {
       showLeaveWarning = true
     }
   }
 
-  async function leave() {
+  async function leaveCurrentGame() {
     showLeavingLoading = true
     await ApiClient.leaveGame()
     showLeavingLoading = false
@@ -184,7 +187,7 @@
         <button
           class="w-fit h-fit justify-self-end flex p-3 rounded-full hover:scale-95 active:scale-90 hover:bg-white hover:bg-opacity-10 active:bg-white active:bg-opacity-20 transition-all duration-100 ease-material-standard"
           on:click={askToLeave}
-          title={leaveLabel}
+          title={leaveTitle}
         >
           <ElevatedText weight="black">
             <Icon
@@ -250,7 +253,7 @@
           <button
             class="w-fit h-fit flex p-3 rounded-full hover:scale-95 active:scale-90 hover:bg-white hover:bg-opacity-10 active:bg-white active:bg-opacity-20 transition-all duration-100 ease-material-standard"
             on:click={askToLeave}
-            title={leaveLabel}
+            title={leaveTitle}
           >
             <ElevatedText>
               <Icon class="text-2xl" icon="fa:sign-out" />
@@ -272,14 +275,14 @@
           isCodeCopied={copyGameCodeSuccess}
           isCodeShown={revealGameCode}
           isLeaving={showLeavingLoading}
-          isOwner={gameData.isOwner}
+          isOwner={canChangeVisibility}
           isPublic={gameData.visibility === "public"}
           isSavingVisibility={modifyingGameVisibility}
           isStreaming={streamerModeEnabled}
           liberalPictures={picturesInInfo(liberalsInInfo)}
           liberals={liberalsInInfo.length}
           on:copy={copyGameCode}
-          on:leave={leave}
+          on:leave={leaveCurrentGame}
           on:makePublic={() => {
             showPublicVisibilityStreamerModeWarning = false
             toggleGameVisibility(true)
@@ -373,7 +376,7 @@
             />
           </div>
 
-          {#if gameData.isOwner}
+          {#if canChangeVisibility}
             <PlayfulButton
               colors={gameData.visibility === "private" ? DIMMED_BUTTON : ORANGE_BUTTON}
               enabled={!modifyingGameVisibility}
@@ -472,7 +475,7 @@
           <PlayfulButton on:click={() => (showLeaveWarning = false)} size="extra-small">
             Cancel
           </PlayfulButton>
-          <PlayfulButton colors={DARK_BUTTON} on:click={leave} size="extra-small">
+          <PlayfulButton colors={DARK_BUTTON} on:click={leaveCurrentGame} size="extra-small">
             Leave for now
           </PlayfulButton>
         </div>

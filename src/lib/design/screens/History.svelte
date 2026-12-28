@@ -3,13 +3,15 @@
 
   export interface HistoryGame {
     code: string
+    /** With the code, which game it is: another one may have the same code. */
+    createdAt: number
     /** "5 players", "Dec 2026". */
     facts: string[]
     result: GameResult
     /** What an ongoing game is at. */
     phase?: string
     isPublic: boolean
-    /** Its code may now be another group's game: it can't be joined or copied. */
+    /** Its code may now be another group's game: it opens from the archive, and isn't copied. */
     isArchived: boolean
   }
 
@@ -47,14 +49,14 @@
   const dispatch: EventDispatcher<{
     back: null
     copy: string
-    open: string
+    open: HistoryGame
     retry: null
     create: null
     join: null
   }> = createEventDispatcher<{
     back: null
     copy: string
-    open: string
+    open: HistoryGame
     retry: null
     create: null
     join: null
@@ -98,15 +100,15 @@
       {:else}
         <ul>
           <!-- No key: an old game's code can be used again by a newer one -->
-          {#each games as { code, facts, result, phase, isPublic, isArchived }}
+          {#each games as game}
+            {@const { code, facts, result, phase, isPublic, isArchived } = game}
             <GameTicket
-              canOpen={!isArchived}
               {code}
               disabled={isJoining}
               {facts}
               isCodeHidden={hasHiddenCodes && !isRevealed}
               {isPublic}
-              on:click={() => dispatch("open", code)}
+              on:click={() => dispatch("open", game)}
               {phase}
               {result}
             >

@@ -40,6 +40,7 @@ export function hasNewLook(routeId: string | null | undefined): boolean {
     "/logout",
     "/(home)/account",
     "/history",
+    "/history/[id]",
     "/intro",
     "/gameplay",
     "/watch/[code]",

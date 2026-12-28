@@ -82,6 +82,9 @@ const SECRET_KEY: RegExp =
 const VIEW_FIELDS: Record<"view" | "currentSession" | "policies" | "player", string[]> = {
   view: [
     "schema",
+    // When the game was created, and its code
+    "key",
+    "endedAt",
     "rev",
     "ownerId",
     "visibility",
@@ -141,7 +144,8 @@ export function findLeaks(
       const [node, code, child] = path
       if (node === "ongoingGames" && child === "connected") continue
       if (node === "users" && code === viewer.id) continue
-      if (node !== "playerViews" || child !== viewer.id) {
+      // A player also reads their own view of the archived game
+      if (!["playerViews", "archivedViews"].includes(node) || child !== viewer.id) {
         const owner: string | undefined = players.find((player) => player.id === child)?.name
         leaks.add(`the database sent ${node}${owner === undefined ? "" : ` of ${owner}`}`)
         continue

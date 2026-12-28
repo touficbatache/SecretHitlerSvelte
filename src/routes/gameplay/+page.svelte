@@ -367,7 +367,9 @@
           {#if !isMinimized}
             <GameEnding
               board={$gameData?.policies.board}
+              endedAt={$gameData?.endedAt}
               {gameCode}
+              gameKey={$gameData?.key}
               on:minimize={minimize}
               open={hasGameEnded}
               players={$gameData?.players}
@@ -562,7 +564,9 @@
       <!-- Opens even for a player who minimized an earlier window: the end is a new phase -->
       <GameEnding
         board={$gameData?.policies.board}
+        endedAt={$gameData?.endedAt}
         {gameCode}
+        gameKey={$gameData?.key}
         on:minimize={minimize}
         open={hasGameEnded}
         players={$gameData?.players}

@@ -60,9 +60,12 @@ test("7 players: an investigation, a special election, then Hitler elected Chanc
   await game.expectEnding("Fascists", "Hitler was elected Chancellor")
 })
 
-test("5 players: 5 liberal policies", async ({ browser }, { parallelIndex }) => {
+test("5 players: 5 liberal policies, then everyone plays again", async ({ browser }, {
+  parallelIndex,
+}) => {
   game = await FullGame.start(browser, 5, parallelIndex)
 
   for (let i: number = 0; i < 5; i++) await game.enact("liberal")
   await game.expectEnding("Liberals", "Five liberal policies were enacted")
+  await game.playAgain("Liberals")
 })

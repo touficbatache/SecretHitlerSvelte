@@ -6,19 +6,28 @@
   import { isReadyToPlay } from "$lib/account"
   import * as ApiClient from "$lib/api_client"
   import type { GameplayApiResponse } from "$lib/api_client"
+  import { serverNow } from "$lib/clock"
   import FloatingWindow from "$lib/components/FloatingWindow.svelte"
   import Players from "$lib/components/Players.svelte"
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
   import type { GameDataPlayers, GameDataPolicies } from "$lib/game_data"
-  import { endingReason } from "$lib/game_ending"
+  import { endingReason, playAgainTimeLeft } from "$lib/game_ending"
   import { usesNewLook } from "$lib/new_look"
   import type { PlayerMembership } from "$lib/player"
+  import { createTimers, type Timers } from "$lib/timers"
 
   export let board: GameDataPolicies["board"]
+  /** When the game ended, once it's archived: "Play again" goes away an hour later. */
+  export let endedAt: number | undefined = undefined
   export let gameCode: string
+  /** Where the game is archived. */
+  export let gameKey: string | undefined = undefined
+  /** What leaving does, if this isn't the player's current game. */
+  export let leave: (() => unknown) | undefined = undefined
+  export let leaveLabel: string = "Leave"
   export let open: boolean
   export let players: GameDataPlayers | undefined
-  /** A spectator doesn't play in the next game, and leaving keeps their own current game. */
+  /** A spectator doesn't play in the next game. */
   export let watching: boolean = false
   export let winningTeam: PlayerMembership | undefined
 
@@ -27,6 +36,16 @@
   const dispatch: EventDispatcher<{ minimize: null }> = createEventDispatcher<{ minimize: null }>()
 
   $: reason = winningTeam === undefined ? undefined : endingReason(winningTeam, board)
+
+  const timers: Timers = createTimers()
+  let canPlayAgain: boolean = !watching
+  $: if (!watching) {
+    const timeLeft: number = playAgainTimeLeft(endedAt, serverNow())
+    canPlayAgain = timeLeft > 0
+    if (canPlayAgain && endedAt !== undefined) {
+      timers.setTimeout(() => (canPlayAgain = false), timeLeft)
+    }
+  }
 
   let isJoining: boolean = false
   /** Why the next game couldn't be joined, if it couldn't. */
@@ -40,7 +59,7 @@
       await completeAccount()
       return
     }
-    const response: GameplayApiResponse = await ApiClient.playAgain(gameCode)
+    const response: GameplayApiResponse = await ApiClient.playAgain(gameCode, gameKey)
     if (response.error?.code === "EMAIL_REQUIRED") {
       await completeAccount()
       return
@@ -56,12 +75,16 @@
   }
 
   /** The player is never asked for an email or a nickname over a game: that page does it. */
-  function completeAccount(): Promise<void> {
-    return goto("/playAgain", { replaceState: true })
+  async function completeAccount(): Promise<void> {
+    // That page goes on from the player's current game: an old one has to be it first
+    if (gameKey !== undefined && $page.data.gameCode !== gameCode) {
+      await ApiClient.returnToGame(gameKey)
+    }
+    await goto("/playAgain", { replaceState: true })
   }
 
-  function leave(): Promise<void> {
-    return watching ? goto("/") : ApiClient.leaveGame()
+  function leaveNow(): unknown {
+    return leave !== undefined ? leave() : ApiClient.leaveGame()
   }
 </script>
 
@@ -70,14 +93,15 @@
     {#await import("$lib/design/screens/Table.svelte") then { Ending }}
       <Ending
         {failure}
+        {canPlayAgain}
         {isJoining}
+        {leaveLabel}
         losers={(winningTeam === "liberal" ? players?.fascists : players?.liberals) ?? []}
         on:board={() => dispatch("minimize")}
-        on:leave={leave}
+        on:leave={leaveNow}
         on:playAgain={playAgain}
         reason={reason ?? ""}
         team={winningTeam}
-        {watching}
         winners={(winningTeam === "liberal" ? players?.liberals : players?.fascists) ?? []}
       />
     {/await}
@@ -184,7 +208,7 @@
       {#if failure !== undefined}
         <span class="w-full text-center" role="alert">Couldn't join the next game: {failure}</span>
       {/if}
-      {#if !watching}
+      {#if canPlayAgain}
         <PlayfulButton
           enabled={!isJoining}
           extraClasses="w-full md:w-auto"
@@ -201,7 +225,9 @@
       <PlayfulButton enabled={!isJoining} on:click={() => dispatch("minimize")} size="small">
         See the board
       </PlayfulButton>
-      <PlayfulButton enabled={!isJoining} on:click={leave} size="small">Leave</PlayfulButton>
+      <PlayfulButton enabled={!isJoining} on:click={leaveNow} size="small">
+        {leaveLabel}
+      </PlayfulButton>
     </div>
   </FloatingWindow>
 {/if}

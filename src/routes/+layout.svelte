@@ -10,6 +10,7 @@
   import { page } from "$app/stores"
   import { hasPhoneToConfirm, hasVerifiedEmail } from "$lib/account"
   import * as ApiClient from "$lib/api_client"
+  import { historyPath } from "$lib/archive"
   import { serverNow, trackServerClock } from "$lib/clock"
   import EmailGate from "$lib/components/EmailGate.svelte"
   import FloatingWindow from "$lib/components/FloatingWindow.svelte"
@@ -115,8 +116,18 @@
     gameCode.set(data.user?.uid !== undefined ? data.gameCode : undefined)
   }
 
-  // The only place that moves players between the game pages, following the game's status
-  $: if (browser && isGameRoute($page.route.id)) {
+  // A game that everyone left for days is archived without an end: there is nothing to come back to
+  // but its last state, which the Game history shows
+  $: abandonedKey =
+    $gameData?.place === "archived" && $gameData.status !== "gameEnded" ? $gameData.key : undefined
+  $: if (browser && isGameRoute($page.route.id) && abandonedKey !== undefined) {
+    ApiClient.leaveGameFor(historyPath(abandonedKey))
+  }
+
+  // The only place that moves players between the game pages, following the game's status. Not while
+  // the page is changing: the data comes first, and a player who just left would be sent home.
+  $: isPageUpToDate = $page.data.gameCode === data.gameCode
+  $: if (browser && isPageUpToDate && isGameRoute($page.route.id) && abandonedKey === undefined) {
     const target: string | undefined = routeForPhase(data.gameCode, $gameData?.status)
     if (target !== undefined && target !== $page.route.id) {
       goto(target, { replaceState: true })

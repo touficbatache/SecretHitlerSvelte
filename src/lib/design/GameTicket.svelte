@@ -4,6 +4,7 @@
     "liberal win": "blue",
     "fascist win": "red",
     ongoing: "green",
+    "never finished": "cream",
     "not started": "cream",
   } as const satisfies Record<string, string>
 
@@ -25,8 +26,6 @@
   export let facts: readonly string[] = []
   /** Everybody can see it. */
   export let isPublic: boolean = false
-  /** An old game can't be opened: it has no button. */
-  export let canOpen: boolean = false
   export let disabled: boolean = false
 
   $: digits = isCodeHidden ? "•".repeat(code.length) : code
@@ -58,15 +57,13 @@
       </span>
       <span class="facts">{facts.join(" · ")}</span>
     </span>
-    {#if canOpen}
-      <button
-        class="btn small {result === 'ongoing' ? 'mint' : 'dark'}"
-        {disabled}
-        on:click
-        type="button"
-      >
-        <span class="e">{result === "ongoing" ? "Rejoin" : "View"}</span>
-      </button>
-    {/if}
+    <button
+      class="btn small {result === 'ongoing' ? 'mint' : 'dark'}"
+      {disabled}
+      on:click
+      type="button"
+    >
+      <span class="e">{result === "ongoing" ? "Rejoin" : "View"}</span>
+    </button>
   </span>
 </li>

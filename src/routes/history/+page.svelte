@@ -6,6 +6,7 @@
   import { page } from "$app/stores"
   import * as ApiClient from "$lib/api_client"
   import type { GameInfo, GameInfoApiResponse, GameplayApiResponse } from "$lib/api_client"
+  import { archiveKey, historyPath } from "$lib/archive"
   import { DARK_BUTTON } from "$lib/buttons"
   import { copyToClipboard } from "$lib/clipboard"
   import FloatingWindow from "$lib/components/FloatingWindow.svelte"
@@ -55,8 +56,12 @@
     return subStatus?.split("gameEnded_")[1]
   }
 
-  function isOngoing({ status, subStatus }: Pick<GameInfo, "status" | "subStatus">): boolean {
-    return getWinningTeam(subStatus) === undefined && status !== "waiting"
+  function isOngoing({
+    archived,
+    status,
+    subStatus,
+  }: Pick<GameInfo, "archived" | "status" | "subStatus">): boolean {
+    return !archived && getWinningTeam(subStatus) === undefined && status !== "waiting"
   }
 
   /** What the new look says of a game. */
@@ -64,6 +69,7 @@
     const winner: string | undefined = getWinningTeam(game.subStatus)
     return {
       code: game.code,
+      createdAt: game.createdAt,
       facts: [
         `${game.playerCount} player${game.playerCount === 1 ? "" : "s"}`,
         dateFormatter.format(game.createdAt),
@@ -73,6 +79,8 @@
           ? (`${winner} win` as HistoryGame["result"])
           : isOngoing(game)
           ? "ongoing"
+          : game.archived
+          ? "never finished"
           : "not started",
       phase: isOngoing(game) ? camelCaseToWords(game.status) : undefined,
       isPublic: game.visibility === "public",
@@ -101,6 +109,11 @@
         copiedGameCode = undefined
       }, 2000)
     })
+  }
+
+  async function open(game: Pick<GameInfo, "archived" | "code" | "createdAt">) {
+    if (game.archived) await goto(historyPath(archiveKey(game)))
+    else await join(game.code)
   }
 
   async function join(code: string) {
@@ -132,7 +145,7 @@
       on:copy={({ detail }) => copyGameCode(detail)}
       on:create={() => goto("/createGame")}
       on:join={() => goto("/joinGame")}
-      on:open={({ detail }) => join(detail)}
+      on:open={({ detail }) => open({ ...detail, archived: detail.isArchived })}
       on:retry={() => invalidateAll()}
       press={revealHold.press}
       release={revealHold.release}
@@ -276,14 +289,16 @@
                     <div class="text-sm md:text-base">
                       <div
                         class="rounded px-2"
-                        class:bg-neutral-500={status === "waiting"}
-                        class:bg-green-600={status !== "waiting" &&
-                          getWinningTeam(subStatus) === undefined}
+                        class:bg-neutral-500={status === "waiting" ||
+                          (archived && getWinningTeam(subStatus) === undefined)}
+                        class:bg-green-600={isOngoing({ archived, status, subStatus })}
                         class:bg-blue-liberal={getWinningTeam(subStatus) === "liberal"}
                         class:bg-red-fascist={getWinningTeam(subStatus) === "fascist"}
                       >
                         {#if getWinningTeam(subStatus) !== undefined}
                           {getWinningTeam(subStatus)} win
+                        {:else if archived}
+                          never finished
                         {:else if status !== "waiting"}
                           <span class="hidden md:inline">
                             ongoing:
@@ -304,16 +319,14 @@
                   </td>
                   <td>
                     <div class="rounded-r-lg">
-                      {#if !archived}
-                        <PlayfulButton
-                          enabled={!isJoining}
-                          extraClasses="text-sm"
-                          on:click={() => join(code)}
-                          size="extra-small"
-                        >
-                          {isOngoing({ status, subStatus }) ? "Rejoin" : "View"}
-                        </PlayfulButton>
-                      {/if}
+                      <PlayfulButton
+                        enabled={!isJoining}
+                        extraClasses="text-sm"
+                        on:click={() => open({ archived, code, createdAt })}
+                        size="extra-small"
+                      >
+                        {isOngoing({ archived, status, subStatus }) ? "Rejoin" : "View"}
+                      </PlayfulButton>
                     </div>
                   </td>
                 </tr>

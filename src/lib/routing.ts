@@ -14,10 +14,10 @@ export function isStandalonePage(routeId: string | null | undefined): boolean {
 
 /**
  * Whether a player without a nickname can be asked for one on this page. Not over a game they play
- * or watch: the window can't be closed, and it would hide the game.
+ * or look at: the window can't be closed, and it would hide the game.
  */
 export function canAskForNickname(routeId: string | null | undefined): boolean {
-  return !isGameRoute(routeId) && routeId !== "/watch/[code]"
+  return !isGameRoute(routeId) && routeId !== "/watch/[code]" && routeId !== "/history/[id]"
 }
 
 /**

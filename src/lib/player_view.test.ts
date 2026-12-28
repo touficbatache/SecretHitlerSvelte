@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test"
 
 import type { GameData } from "$lib/game_data"
-import { gameDataFromView, type StoredView } from "$lib/player_view"
+import { gameDataFromView, isClosedLobby, type StoredView } from "$lib/player_view"
 
 /** Ann's view of a 6-player game: a liberal, she only knows her own role. */
 function view(overrides: Partial<StoredView> = {}): StoredView {
@@ -157,4 +157,27 @@ test("the next game's code comes through, and is undefined until someone plays a
   expect(gameDataFromView(view({ ...over, nextGameCode: "012345" }), {}, "ann").nextGameCode).toBe(
     "012345",
   )
+})
+
+test("in an archived game, nobody is offline, and it says when it ended", () => {
+  const archived: StoredView = view({
+    status: "gameEnded",
+    subStatus: "gameEnded_liberal",
+    key: "1700000000000-123456",
+    endedAt: 1_700_000_100_000,
+  })
+  expect(isClosedLobby(archived)).toBe(false)
+  const data: GameData = gameDataFromView(archived, undefined, "ann", "archived")
+  expect(data).toMatchObject({
+    place: "archived",
+    key: "1700000000000-123456",
+    endedAt: 1_700_000_100_000,
+  })
+  expect(data.players.self?.name).toBe("ann")
+  expect(data.players.all.every((p) => p.isConnected)).toBe(true)
+  expect(gameDataFromView(view(), {}, "ann").place).toBe("live")
+})
+
+test("a closed lobby isn't an archived game", () => {
+  expect(isClosedLobby({ status: "deleted", reason: "inactive" })).toBe(true)
 })

@@ -5,6 +5,7 @@
 
   const OLD_GAMES: HistoryGame[] = ["538833", "418467", "365879"].map((code) => ({
     code,
+    createdAt: 0,
     facts: ["5 players", "Oct 2026"],
     result: "liberal win",
     isPublic: false,
@@ -33,6 +34,7 @@
           games: [
             {
               code: "443135",
+              createdAt: 0,
               facts: ["6 players", "Dec 2026"],
               result: "ongoing",
               phase: "presidential power",
@@ -41,6 +43,7 @@
             },
             {
               code: "281906",
+              createdAt: 0,
               facts: ["1 player", "Dec 2026"],
               result: "not started",
               isPublic: false,
@@ -48,6 +51,7 @@
             },
             {
               code: "752915",
+              createdAt: 0,
               facts: ["7 players", "Dec 2026"],
               result: "fascist win",
               isPublic: true,
@@ -55,13 +59,23 @@
             },
             {
               code: "902417",
+              createdAt: 0,
               facts: ["8 players", "Nov 2026"],
               result: "fascist win",
               isPublic: false,
               isArchived: true,
             },
             {
+              code: "664208",
+              createdAt: 0,
+              facts: ["5 players", "Nov 2026"],
+              result: "never finished",
+              isPublic: false,
+              isArchived: true,
+            },
+            {
               code: "530017",
+              createdAt: 0,
               facts: ["10 players", "Oct 2026"],
               result: "liberal win",
               isPublic: true,
@@ -75,7 +89,10 @@
   on:copy={({ detail }) => (copiedCode = detail)}
   on:create={() => openPreview("create")}
   on:join={() => openPreview("join")}
-  on:open={() => (isErrorOpen = true)}
+  on:open={({ detail }) =>
+    detail.isArchived
+      ? openPreview(`ending?old&team=${detail.result === "fascist win" ? "fascist" : "liberal"}`)
+      : (isErrorOpen = true)}
   press={hold.press}
   release={hold.release}
 />

@@ -79,6 +79,8 @@
     }
   }
 
+  $: isClosed = $gameData?.place === "closed"
+
   function copyGameCode(gameCode: string) {
     copyToClipboard(gameCode, () => {
       copiedGameCode = gameCode
@@ -153,6 +155,7 @@
         bind:isPublicAsked={showPublicVisibilityStreamerModeWarning}
         bind:skipLongIntro
         code={gameCode}
+        {isClosed}
         isCodeCopied={copiedGameCode === gameCode}
         isCodeHidden={$page.data.streamerModeEnabled}
         isLeaving={showUnjoiningLoading}
@@ -167,6 +170,8 @@
           showUnjoinWarning = true
         }}
         on:copy={() => copyGameCode(gameCode)}
+        on:create={() => ApiClient.leaveGameFor("/createGame")}
+        on:home={() => ApiClient.leaveGameFor("/")}
         on:leave={unJoin}
         on:makePublic={() => {
           showPublicVisibilityStreamerModeWarning = false
@@ -186,6 +191,25 @@
 
     <Rules bind:open={isRulesOpen} />
   {:else}
+    <FloatingWindow allowDismiss={false} classes="w-full md:w-auto px-10 md:px-0" open={isClosed}>
+      <div class="px-6 py-6 flex flex-col gap-4 bg-[#141414] shadow-frame rounded-lg">
+        <h5 class="text-xl md:text-2xl">Lobby closed</h5>
+        <span>Nobody joined or left for an hour, so we closed it.</span>
+        <div class="self-center flex gap-2 mt-2">
+          <PlayfulButton on:click={() => ApiClient.leaveGameFor("/createGame")} size="extra-small">
+            Create game
+          </PlayfulButton>
+          <PlayfulButton
+            colors={DARK_BUTTON}
+            on:click={() => ApiClient.leaveGameFor("/")}
+            size="extra-small"
+          >
+            Home
+          </PlayfulButton>
+        </div>
+      </div>
+    </FloatingWindow>
+
     <FloatingWindow
       bind:open={showPublicVisibilityStreamerModeWarning}
       classes="w-full md:w-auto px-10 md:px-0"

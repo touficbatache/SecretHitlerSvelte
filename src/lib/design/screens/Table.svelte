@@ -58,6 +58,8 @@
   /** The vote is on its way. */
   export let isSending: boolean = false
   export let watching: boolean = false
+  /** The name of the button to leave, if it isn't the usual one. */
+  export let leaveLabel: string | undefined = undefined
 
   const dispatch: EventDispatcher<{ info: null; leave: null; result: null; vote: boolean }> =
     createEventDispatcher<{ info: null; leave: null; result: null; vote: boolean }>()
@@ -92,11 +94,9 @@
   $: fascistPolicies = gameData.policies.board?.fascist ?? 0
   /** The game is over, and the player came back to the boards: no role is secret any more. */
   $: winner = winningTeam(gameData)
-  $: leaveLabel = watching
-    ? "Stop watching"
-    : gameData.status === "gameEnded"
-    ? "Leave"
-    : "Leave for now"
+  $: leaveTitle =
+    leaveLabel ??
+    (watching ? "Stop watching" : gameData.status === "gameEnded" ? "Leave" : "Leave for now")
   $: isHitlerDangerous = fascistPolicies >= 3 && gameData.status !== "gameEnded"
   $: fails = Math.min(3, Math.max(0, gameData.electionTracker)) as 0 | 1 | 2 | 3
 
@@ -115,8 +115,10 @@
 
   $: hasPiles = hasBar && gameData.status === "legislativeSession"
 
+  // Nobody votes any more in an old game
   $: isElection =
-    gameData.subStatus === "election_voting" || gameData.subStatus === "election_votingEnded"
+    gameData.place === "live" &&
+    (gameData.subStatus === "election_voting" || gameData.subStatus === "election_votingEnded")
   /** The bar takes the place of the players and of the bottom strip. */
   $: showsBar = hasBar || isElection
 
@@ -259,10 +261,10 @@
             <Icon name="info" />
           </button>
           <button
-            aria-label={leaveLabel}
+            aria-label={leaveTitle}
             class="stamp {colour}"
             on:click={() => dispatch("leave")}
-            title={leaveLabel}
+            title={leaveTitle}
             type="button"
           >
             <Icon name="leave" />

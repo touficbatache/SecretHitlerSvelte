@@ -48,7 +48,13 @@ test("only the design page does without an account and the server", () => {
 
 test.describe("canAskForNickname", () => {
   test("never over a game, played or watched", () => {
-    for (const routeId of ["/waitingRoom", "/intro", "/gameplay", "/watch/[code]"]) {
+    for (const routeId of [
+      "/waitingRoom",
+      "/intro",
+      "/gameplay",
+      "/watch/[code]",
+      "/history/[id]",
+    ]) {
       expect(canAskForNickname(routeId)).toBe(false)
     }
   })
@@ -88,6 +94,7 @@ test.describe("needsVerifiedEmail", () => {
       "/gameplay",
       "/reconnect",
       "/history",
+      "/history/[id]",
       "/watch/[code]",
       "/(home)/login",
       "/logout",
