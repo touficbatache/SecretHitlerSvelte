@@ -9,6 +9,8 @@
   export let label: string
   export let size: number = 6
   export let disabled: boolean = false
+  /** Dots instead of the digits, also while they are typed: in streamer mode. */
+  export let isHidden: boolean = false
 
   let isFocused: boolean = false
 
@@ -21,7 +23,9 @@
 <div class="boxes" class:off={disabled}>
   {#each toBoxes(value, size) as digit, index}
     <span class="field code" class:now={isFocused && index === value.length}>
-      {#if isFocused && index === value.length}<i />{:else}{digit}{/if}
+      {#if isFocused && index === value.length}<i />{:else}{isHidden && digit !== ""
+          ? "•"
+          : digit}{/if}
     </span>
   {/each}
   <input

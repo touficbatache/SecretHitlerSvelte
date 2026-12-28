@@ -81,7 +81,7 @@ page's own menus are made with it too: "Menu" on a phone, "My account" on a comp
   `?streamer`.
 - In streamer mode, dots take the place of the player's emails and phone number, in both looks, and holding them shows
   what they hide ([`PrivateText.svelte`](../src/lib/components/PrivateText.svelte)). Any new sentence with one of them
-  has to use it, or `HIDDEN_TEXT` where only a text fits. Not hidden: what the player types, and the sign-in page, which
+  has to use it, or `HIDDEN_TEXT` where only a text fits. Not hidden: an email or a number that the player types (the code in Join game is), and the sign-in page, which
   can't know, since the setting is in the account.
 - The logo also exists without its slant, for a later change: `isStraight` in
   [`Logo.svelte`](../src/lib/design/Logo.svelte). Nothing uses it yet.

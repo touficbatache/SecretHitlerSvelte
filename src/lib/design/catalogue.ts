@@ -663,7 +663,13 @@ const CATALOGUE = [
     name: "Six boxes to type a code",
     format: "CSS",
     files: [],
-    variants: ["empty", "current box with cursor", "filled", "disabled"],
+    variants: [
+      "empty",
+      "current box with cursor",
+      "filled",
+      "disabled",
+      "hidden digits (streamer mode)",
+    ],
     screens: ["Join window: game code", "Sign-in: text message code"],
   },
   {

@@ -85,6 +85,7 @@
     <Join
       bind:code={gameCode}
       {error}
+      isCodeHidden={$page.data.streamerModeEnabled === true}
       isLoadFailed={publicGames?.loadFailed}
       {isJoining}
       joinable={publicGames?.joinableGames.map(listed)}
@@ -126,6 +127,7 @@
           <span class="text-xl">Enter game code</span>
           <PinInput
             isEnabled={!isJoining}
+            isMasked={$page.data.streamerModeEnabled === true}
             inactiveClass="bg-button-500 text-sh-yellow-500"
             activeClass="bg-sh-yellow-500 bg-opacity-70 text-sh-yellow-500 border-2 border-sh-yellow-500 border-opacity-70"
             bind:pin={gameCode}
