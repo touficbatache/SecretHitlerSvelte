@@ -20,6 +20,7 @@ import {
   db,
   emailOf,
   enterGame,
+  expectNickname,
   gameInProgress,
   openGoogle,
   openVerificationLink,
@@ -51,7 +52,6 @@ function newEmail(name: string): string {
   return `${name}-${test.info().workerIndex}-${++emailCount}@gmail.com`
 }
 
-const nickname: (page: Page) => Locator = (page) => page.locator("#nickname")
 const field: (page: Page, label: string) => Locator = (page, label) =>
   page.getByLabel(label, { exact: true })
 const link: (page: Page, name: string) => Locator = (page, name) =>
@@ -148,7 +148,7 @@ test("Google opens the account that has its email, and never hides a game", asyn
   await page.goto("/login")
   await useNewGoogleAccount(await openGoogle(page), emailOf(user), "Olga Real")
   // Google replaces the nickname, and the app puts it back without asking
-  await expect(nickname(page)).toHaveValue("olga")
+  await expectNickname(page, "olga")
   await expect(page.getByText("Choose a nickname")).toHaveCount(0)
   const account: Account | undefined = await accountOf(user.uid)
   expect(account).toMatchObject({ email: emailOf(user), phoneNumber: user.phoneNumber })
@@ -170,7 +170,7 @@ test("Google opens the account that has its email, and never hides a game", asyn
   // Not asked the next time either
   await page.goto("/logout")
   await chooseGoogleAccount(await openGoogle(page), emailOf(user))
-  await expect(nickname(page)).toHaveValue("olga")
+  await expectNickname(page, "olga")
   await expect(page.getByText("Choose a nickname")).toHaveCount(0)
   await page.context().close()
 })
@@ -245,7 +245,7 @@ test("a taken email leads to the sign-in, with what was already typed", async ({
   await expect(screen(page, "Sign in")).toBeFocused()
   await expect(page.getByRole("alert")).toHaveCount(0)
   await playfulButton(page, "Sign in").click()
-  await expect(nickname(page)).toHaveValue("rita")
+  await expectNickname(page, "rita")
   await page.context().close()
 })
 

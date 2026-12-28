@@ -7,12 +7,14 @@ import {
   accountWithEmail,
   apiCalls,
   chooseGoogleAccount,
+  confirmEmail,
   createEmailUser,
   createPhoneUser,
   deleteAccount,
   emailOf,
   enterGame,
   expectFitsSmallPhones,
+  expectNickname,
   expectNoEmail,
   failApi,
   latestEmailLink,
@@ -20,8 +22,8 @@ import {
   openGoogle,
   openVerificationLink,
   PASSWORD,
-  pinBoxes,
   phoneLink,
+  pinBoxes,
   playfulButton,
   resetApi,
   screen,
@@ -34,7 +36,6 @@ import {
   until,
   updateUser,
   useNewGoogleAccount,
-  confirmEmail,
 } from "./helpers"
 
 /*
@@ -54,7 +55,6 @@ const GAMES: Partial<MergeGames> = {
 }
 const SHARED_GAMES: Partial<MergeGames> = { ...GAMES, sharedGames: 2 }
 
-const nickname: (page: Page) => Locator = (page) => page.locator("#nickname")
 const link: (page: Page, name: string) => Locator = (page, name) =>
   page.getByRole("button", { name, exact: true })
 
@@ -133,14 +133,14 @@ test("two accounts become one, with nothing more to verify", async ({ browser })
   expect(await mergeCalls()).toEqual([{ uid: user.uid, keep: "both" }])
   await expectMerged(user, other)
   await playfulButton(page, "Continue").click()
-  await expect(nickname(page)).toHaveValue("alma")
+  await expectNickname(page, "alma")
 
   // Later, with the email
   await page.goto("/logout")
   await page.getByLabel("Email", { exact: true }).fill(email)
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD)
   await playfulButton(page, "Sign in").click()
-  await expect(nickname(page)).toHaveValue("alma")
+  await expectNickname(page, "alma")
   await page.context().close()
 })
 
@@ -215,12 +215,12 @@ test("the other password is asked for, can be replaced, and becomes the account'
 
   // The number is theirs: nothing is asked about it later on
   await playfulButton(page, "Continue").click()
-  await expect(nickname(page)).toHaveValue("alma")
+  await expectNickname(page, "alma")
   await page.goto("/logout")
   await page.getByLabel("Email", { exact: true }).fill(email)
   await page.getByLabel("Password", { exact: true }).fill(NEW_PASSWORD)
   await playfulButton(page, "Sign in").click()
-  await expect(nickname(page)).toHaveValue("alma")
+  await expectNickname(page, "alma")
   await page.context().close()
 })
 
@@ -310,9 +310,9 @@ for (const isTheirs of [true, false]) {
     await screen(page, "Is this your number?").waitFor()
     if (isTheirs) {
       await playfulButton(page, "Yes, it's mine").click()
-      await expect(nickname(page)).toHaveValue("nils")
+      await expectNickname(page, "nils")
       await page.reload()
-      await expect(nickname(page)).toHaveValue("nils")
+      await expectNickname(page, "nils")
       expect(await accountOf(user.uid)).toMatchObject({ email, phoneNumber: user.phoneNumber })
     } else {
       await playfulButton(page, "No").click()
@@ -350,7 +350,7 @@ test("with a shared game, the phone account can be kept", async ({ browser }) =>
   expect(await mergeCalls()).toEqual([{ uid: user.uid, keep: "this" }])
   await expectMerged(user, other)
   await playfulButton(page, "Continue").click()
-  await expect(nickname(page)).toHaveValue("alma")
+  await expectNickname(page, "alma")
   await page.context().close()
 })
 
@@ -370,12 +370,12 @@ for (const isAnswerLost of [false, true]) {
     }
     await playfulButton(page, "Delete and continue").click()
 
-    await expect(nickname(page)).toHaveValue("otto")
+    await expectNickname(page, "otto")
     expect(await page.evaluate(() => localStorage.getItem("gameCode"))).toBeNull()
     expect(await accountOf(user.uid)).toBeUndefined()
     expect(await accountOf(other.uid)).toMatchObject({ email, emailVerified: true })
     await page.reload()
-    await expect(nickname(page)).toHaveValue("otto")
+    await expectNickname(page, "otto")
     await page.context().close()
   })
 }
@@ -396,9 +396,9 @@ test("the email account that is kept doesn't ask again about its phone number", 
   await playfulButton(page, "Keep email account").click()
   await playfulButton(page, "Delete and continue").click()
 
-  await expect(nickname(page)).toHaveValue("otto")
+  await expectNickname(page, "otto")
   await page.reload()
-  await expect(nickname(page)).toHaveValue("otto")
+  await expectNickname(page, "otto")
   await expect(screen(page, "Is this your number?")).toHaveCount(0)
   expect(await accountOf(user.uid)).toBeUndefined()
   expect(await accountOf(other.uid)).toMatchObject({ email, phoneNumber: other.phoneNumber })
@@ -595,7 +595,7 @@ test("a merge finished in another tab isn't started again", async ({ browser }) 
   expect((await mergeCalls()).length).toBe(1)
   await expectMerged(user, other)
   await playfulButton(page, "Continue").click()
-  await expect(nickname(page)).toHaveValue("alma")
+  await expectNickname(page, "alma")
   await page.context().close()
 })
 
@@ -793,7 +793,7 @@ test("a Google account that is kept needs a nickname other than its Google name"
   )
   await newNickname.fill("ottokar")
   await playfulButton(page, "Save").click()
-  await expect(nickname(page)).toHaveValue("ottokar")
+  await expectNickname(page, "ottokar")
   expect((await accountOf(other.uid))?.displayName).toBe("ottokar")
   await page.context().close()
 })

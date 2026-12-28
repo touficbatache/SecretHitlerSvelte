@@ -1,0 +1,5 @@
+<!--
+  @component
+  Only what is in it: for a component whose frame depends on the look, where today's has none.
+-->
+<slot />

@@ -1,26 +1,50 @@
 <script lang="ts">
   /**
-   * What the screens about the player's account are made of: /design/account, and ?step=code,
-   * ?step=checking or ?step=merge.
+   * My account: /design/account, with ?wins= and ?name= like /design/home. What its other steps are
+   * made of: ?step=code, ?step=checking or ?step=merge.
    */
-  import { DARK_BUTTON } from "$lib/buttons"
   import AccountScreen from "$lib/components/AccountScreen.svelte"
-  import GoogleButton from "$lib/components/GoogleButton.svelte"
   import PinInput from "$lib/components/PinInput.svelte"
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
   import PlayfulSpinner from "$lib/components/PlayfulSpinner.svelte"
   import TextButton from "$lib/components/TextButton.svelte"
+  import AccountSteps from "$lib/design/screens/AccountSteps.svelte"
+  import Home from "$lib/design/screens/previews/home.svelte"
   import { openPreview } from "$lib/design/screens/previews/open"
-  import Screen from "$lib/design/screens/Screen.svelte"
-  import SignInWindow from "$lib/design/screens/SignInWindow.svelte"
+  import { cleanNickname, nicknameProblem } from "$lib/nickname"
 
-  const step: string | null = new URLSearchParams(window.location.search).get("step")
+  const query: URLSearchParams = new URLSearchParams(window.location.search)
+  const step: string | null = query.get("step")
+  const wins: string = query.get("wins") ?? "7,5"
+  const [liberal, fascist]: number[] = wins.split(",").map(Number)
+  let name: string = query.get("name") ?? "vivi"
+
+  /** With the texts of the app: "x" is refused, as too short. */
+  async function saveName(nickname: string): Promise<string> {
+    const problem: string | undefined = nicknameProblem(cleanNickname(nickname), undefined)
+    if (problem === undefined) name = cleanNickname(nickname)
+    return problem ?? ""
+  }
 
   let pin: string = "281"
 </script>
 
-<Screen />
-<SignInWindow label="My account" on:close={() => openPreview("home")}>
+<div class="contents" inert><Home /></div>
+<AccountSteps
+  account={{
+    name,
+    wins: wins.includes(",") ? { liberal, fascist } : undefined,
+    areWinsLoading: wins === "loading",
+    email: "vivi@example.com",
+    phone: "+1 555 010 0199",
+    hasPassword: true,
+  }}
+  isFirst={step === null}
+  on:back={() => openPreview("account")}
+  on:choose={({ detail }) => detail === "history" && openPreview("history")}
+  on:close={() => openPreview("home")}
+  {saveName}
+>
   {#if step === "code"}
     <AccountScreen
       error="Wrong code. Try again."
@@ -49,19 +73,5 @@
         <TextButton on:click={() => openPreview("home")}>Cancel</TextButton>
       </svelte:fragment>
     </AccountScreen>
-  {:else}
-    <AccountScreen title="My account">
-      <div class="flex flex-col gap-3 text-center [overflow-wrap:anywhere]">
-        <p>Email: <b>vivi@example.com</b></p>
-        <p>Phone: <b>+1 555 010 0199</b></p>
-        <p role="status" />
-      </div>
-      <svelte:fragment slot="buttons">
-        <GoogleButton>Add Google</GoogleButton>
-        <PlayfulButton colors={DARK_BUTTON} size="small" type="button">Change email</PlayfulButton>
-        <PlayfulButton colors={DARK_BUTTON} size="small" type="button">Reset password</PlayfulButton
-        >
-      </svelte:fragment>
-    </AccountScreen>
   {/if}
-</SignInWindow>
+</AccountSteps>

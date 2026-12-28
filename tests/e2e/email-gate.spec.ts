@@ -11,6 +11,7 @@ import {
   board,
   chooseGoogleAccount,
   comeBack,
+  confirmEmail,
   createEmailUser,
   createPhoneUser,
   createUsers,
@@ -18,9 +19,11 @@ import {
   emailOf,
   enterGame,
   expectFitsSmallPhones,
+  expectNickname,
   expectNoEmail,
   failApi,
   gameInProgress,
+  homeNickname,
   latestEmailLink,
   NO_GAMES,
   openGoogle,
@@ -42,7 +45,6 @@ import {
   until,
   updateUser,
   useNewGoogleAccount,
-  confirmEmail,
   waitingRoomText,
 } from "./helpers"
 
@@ -58,8 +60,6 @@ const HOUR_MS: number = 60 * 60 * 1000
 async function newPage(browser: Browser): Promise<Page> {
   return (await browser.newContext()).newPage()
 }
-
-const nickname: (page: Page) => Locator = (page) => page.locator("#nickname")
 
 /** From "Add your email" to the page underneath. */
 async function addVerifiedEmail(page: Page, email: string): Promise<void> {
@@ -137,7 +137,7 @@ test("a phone-only player is asked for an email wherever a game starts, and none
   // Right after signing in, without a reload
   await signIn(page, user)
   await expect(screen(page, "Add your email")).toBeFocused()
-  await expect(nickname(page)).toHaveCount(0)
+  await expect(homeNickname(page)).toHaveCount(0)
 
   await page.evaluate(() => localStorage.setItem("gameCode", "700100"))
   for (const route of ["/", "/createGame", "/joinGame", "/join/700101", "/playAgain"]) {
@@ -226,12 +226,12 @@ test("adding an email keeps the account, its nickname, settings and game, and si
   // The app's data has reloaded by then, which must not close this screen
   await sleep(1000)
   await playfulButton(page, "Continue").click()
-  await expect(nickname(page)).toHaveValue("jade")
+  await expectNickname(page, "jade")
   expect(await page.evaluate(() => localStorage.getItem("gameCode"))).toBe("700103")
 
   // Shown once
   await page.reload()
-  await expect(nickname(page)).toHaveValue("jade")
+  await expectNickname(page, "jade")
 
   // On another device, with the email: the same account
   const other: Page = await newPage(browser)
@@ -239,7 +239,7 @@ test("adding an email keeps the account, its nickname, settings and game, and si
   await other.getByLabel("Email", { exact: true }).fill(emailOf(user))
   await other.getByLabel("Password", { exact: true }).fill(PASSWORD)
   await playfulButton(other, "Sign in").click()
-  await expect(nickname(other)).toHaveValue("jade")
+  await expectNickname(other, "jade")
   await openMenu(other)
   await expect(streamerMode(other, "on")).toBeVisible()
   await other.goto("/createGame")
@@ -275,9 +275,9 @@ test("an email verified while the app was closed only needs the password again",
   await screen(page, "Email verified").waitFor()
   expect(await accountOf(user.uid)).toMatchObject({ email: emailOf(user), emailVerified: true })
   await playfulButton(page, "Continue").click()
-  await expect(nickname(page)).toHaveValue("kofi")
+  await expectNickname(page, "kofi")
   await page.goto("/")
-  await expect(nickname(page)).toHaveValue("kofi")
+  await expectNickname(page, "kofi")
   await page.context().close()
 })
 
@@ -307,7 +307,7 @@ test("the link can be opened in another browser, while the player looks at their
     phoneNumber: user.phoneNumber,
   })
   await playfulButton(page, "Continue").click()
-  await expect(nickname(page)).toHaveValue("lars")
+  await expectNickname(page, "lars")
   await page.context().close()
 })
 
@@ -348,7 +348,7 @@ test("a stranger whose address was typed by mistake gets their own account, not 
   // The app doesn't ask about the stranger's link any more
   await page.getByText("You'll sign in with it instead of your phone number.").waitFor()
   await addVerifiedEmail(page, emailOf(user))
-  await expect(nickname(page)).toHaveValue("milo")
+  await expectNickname(page, "milo")
   expect(await accountOf(user.uid)).toMatchObject({
     email: emailOf(user),
     emailVerified: true,
@@ -386,7 +386,7 @@ for (const reloads of [false, true]) {
     await expectNoEmail(user)
 
     await addVerifiedEmail(page, emailOf(user))
-    await expect(nickname(page)).toHaveValue("mira")
+    await expectNickname(page, "mira")
     expect(await accountOf(user.uid)).toMatchObject({ email: emailOf(user), emailVerified: true })
     await page.context().close()
   })
@@ -427,7 +427,7 @@ test("using another email doesn't delete the account that a stranger uses by now
   await sleep(1500)
   expect((await accountWithEmail(email))?.localId).toBe(theirs.localId)
   await addVerifiedEmail(page, emailOf(user))
-  await expect(nickname(page)).toHaveValue("milo")
+  await expectNickname(page, "milo")
   await page.context().close()
 })
 
@@ -485,7 +485,7 @@ test("an unverified email left on a phone account is taken off, and verified aga
     phoneNumber: user.phoneNumber,
   })
   await playfulButton(page, "Continue").click()
-  await expect(nickname(page)).toHaveValue("kaja")
+  await expectNickname(page, "kaja")
   await page.context().close()
 })
 
@@ -575,7 +575,7 @@ test("a player in an unfinished game adds their email, and goes on with it", asy
     phoneNumber: user.phoneNumber,
   })
   await playfulButton(page, "Continue").click()
-  await expect(nickname(page)).toHaveValue("nino")
+  await expectNickname(page, "nino")
 
   expect(await page.evaluate(() => localStorage.getItem("gameCode"))).toBe(code)
   await page.goto("/waitingRoom")
@@ -642,7 +642,7 @@ test("a taken or mistyped email can be replaced, and the link sent again", async
   await page.reload()
   await expect(page.getByText("Opened the link we sent")).toHaveCount(0)
   await addVerifiedEmail(page, emailOf(user))
-  await expect(nickname(page)).toHaveValue("mina")
+  await expectNickname(page, "mina")
   expect(await accountOf(user.uid)).toMatchObject({
     email: emailOf(user),
     emailVerified: true,
@@ -749,7 +749,7 @@ for (const isSessionOver of [false, true]) {
     await screen(page, "Email verified").waitFor()
     expect(await accountOf(user.uid)).toMatchObject({ email: emailOf(user), emailVerified: true })
     await playfulButton(page, "Continue").click()
-    await expect(nickname(page)).toHaveValue(user.name as string)
+    await expectNickname(page, user.name as string)
     await page.context().close()
   })
 }
@@ -766,7 +766,7 @@ test("an email added in another tab is noticed, and so is a nickname changed els
 
   await updateUser(user, { displayName: "zelda" })
   await addVerifiedEmail(page, emailOf(user))
-  await expect(nickname(page)).toHaveValue("zelda")
+  await expectNickname(page, "zelda")
 
   // Adding the email ended the session this tab knew. Firebase looks for the new one every 0.8 s: a
   // tab that is used before that signs the player out.

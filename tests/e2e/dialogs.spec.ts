@@ -9,6 +9,7 @@ import {
   enterGame,
   gameInProgress,
   hasMenuBar,
+  homeNickname,
   isNewLook,
   openAccount,
   openMenu,
@@ -90,7 +91,7 @@ async function record(page: Page, act: () => Promise<unknown>): Promise<Recordin
         if (box.isConnected) closed.lastText = box.textContent ?? ""
       }
       recording.frames.push({
-        isHome: document.querySelector("#nickname") !== null,
+        isHome: document.querySelector("#nickname, .wins .nick") !== null,
         isHistory: [...document.querySelectorAll("h1, h3")].some(
           (heading) => heading.textContent?.trim() === "Game history",
         ),
@@ -346,7 +347,7 @@ test("My account is a window over the home page, and moves like the others", asy
   const page: Page = await (await browser.newContext()).newPage()
   await signIn(page, user)
   await page.goto("/")
-  await page.locator("#nickname").waitFor()
+  await homeNickname(page).waitFor()
   const title: Locator = screen(page, "My account")
   for (const leave of [
     () => page.keyboard.press("Escape"),
@@ -368,7 +369,7 @@ test("My account is a window over the home page, and moves like the others", asy
   // Its address opens it too, over the home page
   await page.goto("/account")
   await title.waitFor()
-  await expect(page.locator("#nickname")).toHaveCount(1)
+  await expect(homeNickname(page)).toHaveCount(1)
   await page.context().close()
 })
 

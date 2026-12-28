@@ -13,6 +13,7 @@
   import Icon from "$lib/design/Icon.svelte"
   import MenuRow from "$lib/design/MenuRow.svelte"
   import Message from "$lib/design/Message.svelte"
+  import NicknameBox from "$lib/design/NicknameBox.svelte"
   import PickBar from "$lib/design/PickBar.svelte"
   import type { Candidate } from "$lib/design/picking"
   import { somebody } from "$lib/design/screens/previews/players"
@@ -20,6 +21,9 @@
   import Seat from "$lib/design/Seat.svelte"
   import TeamRow from "$lib/design/TeamRow.svelte"
   import Window from "$lib/design/Window.svelte"
+  import WinsBanners from "$lib/design/WinsBanners.svelte"
+  import WinsBox from "$lib/design/WinsBox.svelte"
+  import type { Wins } from "$lib/wins"
 
   // A closed window comes straight back: there is nothing behind it to go to on this page
   let round: number = 0
@@ -33,6 +37,7 @@
 
   const EMAIL: string = "player@example.com"
   const PHONE: string = "+12025550143"
+  const PLAYER: { name: string; wins: Wins } = { name: "vivi", wins: { liberal: 7, fascist: 5 } }
 
   const FIVE: Candidate[] = [
     { id: "phishman", name: "phishman", obstacle: "Last term" },
@@ -169,18 +174,64 @@
     </Variant>
   </Tile>
 
+  <Tile id="wins-box" isWide on="quilt">
+    <Variant name="phone, beside Install app">
+      <WinsBox {...PLAYER} width={145} />
+    </Variant>
+    <Variant name="phone, with more room">
+      <WinsBox {...PLAYER} width={233} />
+    </Variant>
+    <Variant name="computer">
+      <WinsBox {...PLAYER} size="desktop" width={257} />
+    </Variant>
+    <Variant name="long name, many wins">
+      <WinsBox name="sambankman" width={233} wins={{ liberal: 74, fascist: 54 }} />
+    </Variant>
+    <Variant name="one win">
+      <WinsBox name="vivi" width={233} wins={{ liberal: 1, fascist: 0 }} />
+    </Variant>
+    <Variant name="loading: a blur that shimmers">
+      <WinsBox isLoading name="vivi" width={233} wins={undefined} />
+    </Variant>
+    <Variant name="without the numbers, when they couldn't load">
+      <WinsBox name="vivi" width={233} wins={undefined} />
+    </Variant>
+  </Tile>
+
+  <Tile id="nickname-box" on="quilt">
+    <Variant name="nickname and its button">
+      <div class="w330 room"><NicknameBox name="vivi" /></div>
+    </Variant>
+  </Tile>
+
+  <Tile id="wins-banners" isWide on="quilt">
+    <Variant name="wins of each team, and the total">
+      <div class="w330"><WinsBanners wins={PLAYER.wins} /></div>
+    </Variant>
+    <Variant name="loading: a blur that shimmers">
+      <div class="w330"><WinsBanners isLoading wins={undefined} /></div>
+    </Variant>
+  </Tile>
+
   <Tile id="account-window" isWide on="quilt">
     <Variant name="phone number, Google not added">
-      <div class="w330"><AccountWindow email={EMAIL} phone={PHONE} /></div>
+      <div class="w330"><AccountWindow {...PLAYER} email={EMAIL} phone={PHONE} /></div>
     </Variant>
     <Variant name={["with a password", "Google added"]}>
       <div class="w330">
-        <AccountWindow email={EMAIL} google={EMAIL} hasPassword notice="Google added." />
+        <AccountWindow
+          {...PLAYER}
+          email={EMAIL}
+          google={EMAIL}
+          hasPassword
+          notice="Google added."
+        />
       </div>
     </Variant>
     <Variant name={["everything at once", "error"]}>
       <div class="w330">
         <AccountWindow
+          {...PLAYER}
           email={EMAIL}
           error="Couldn't connect. Check your connection."
           hasPassword
@@ -190,8 +241,11 @@
     </Variant>
     <Variant name="busy">
       <div class="w330">
-        <AccountWindow doing="addGoogle" email={EMAIL} hasPassword phone={PHONE} />
+        <AccountWindow {...PLAYER} doing="addGoogle" email={EMAIL} hasPassword phone={PHONE} />
       </div>
+    </Variant>
+    <Variant name="full page, on a phone">
+      <div class="phone"><AccountWindow {...PLAYER} email={EMAIL} isPage phone={PHONE} /></div>
     </Variant>
   </Tile>
 
@@ -637,6 +691,16 @@
   .w330 .hint {
     margin: 9px 0 14px;
     font-size: 14px;
+  }
+
+  .phone {
+    width: 375px;
+    max-width: 100%;
+  }
+
+  /* for the button that goes past the paper */
+  .room {
+    padding-top: 15px;
   }
 
   .phone-screen {

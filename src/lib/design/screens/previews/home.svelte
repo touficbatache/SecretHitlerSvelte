@@ -1,5 +1,8 @@
 <script lang="ts">
-  /** /design/home, and ?out for a signed-out visitor. */
+  /**
+   * /design/home, and ?out for a signed-out visitor. ?wins=7,5 are the wins as liberal and as fascist,
+   * ?wins=loading and ?wins=none what shows without them, and ?name=vivi the nickname.
+   */
   import { page } from "$app/stores"
   import type { HomeChoice } from "$lib/design/home_menu"
   import Home from "$lib/design/screens/Home.svelte"
@@ -7,8 +10,9 @@
 
   const isSignedIn: boolean = !$page.url.searchParams.has("out")
 
-  let name: string = "vivi"
-  let savedName: string = "vivi"
+  const name: string = $page.url.searchParams.get("name") ?? "vivi"
+  const wins: string = $page.url.searchParams.get("wins") ?? "7,5"
+  const [liberal, fascist]: number[] = wins.split(",").map(Number)
   let isStreamer: boolean = false
 
   function choose({ detail }: CustomEvent<HomeChoice>) {
@@ -17,16 +21,14 @@
 </script>
 
 <Home
-  bind:name
-  isSavingName={false}
+  areWinsLoading={wins === "loading"}
   isSavingStreamer={false}
   {isSignedIn}
   {isStreamer}
-  nameError=""
+  {name}
   on:choose={choose}
   on:create={() => openPreview(isSignedIn ? "create" : "signIn")}
   on:join={() => openPreview(isSignedIn ? "join" : "signIn")}
-  on:save={() => (savedName = name)}
   on:toggleStreamer={() => (isStreamer = !isStreamer)}
-  {savedName}
+  wins={wins.includes(",") ? { liberal, fascist } : undefined}
 />

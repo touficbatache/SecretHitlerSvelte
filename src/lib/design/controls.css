@@ -14,6 +14,9 @@
 .new-look .i-check {
   --i: url(art/icons/check.svg);
 }
+.new-look .i-edit {
+  --i: url(art/icons/edit.svg);
+}
 .new-look .i-help {
   --i: url(art/icons/help.svg);
 }

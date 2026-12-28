@@ -16,6 +16,7 @@
   <Tile id="logo" isWide on="quilt">
     <Variant name="large (home)"><Logo /></Variant>
     <Variant name="small (sign-in)"><Logo width={160} /></Variant>
+    <Variant name="straight, kept for later"><Logo isStraight /></Variant>
   </Tile>
 
   <Tile id="app-icon">

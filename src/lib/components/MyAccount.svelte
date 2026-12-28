@@ -1,26 +1,32 @@
 <script lang="ts">
-  import { createEventDispatcher, type EventDispatcher } from "svelte"
+  import { type ComponentProps, createEventDispatcher, type EventDispatcher } from "svelte"
 
+  import { goto } from "$app/navigation"
   import type { GameInfo } from "$lib/api_client"
   import { authErrorCode, signInErrorText } from "$lib/auth_errors"
   import { DARK_BUTTON } from "$lib/buttons"
   import AccountScreen from "$lib/components/AccountScreen.svelte"
+  import Bare from "$lib/components/Bare.svelte"
   import ChangeEmail from "$lib/components/ChangeEmail.svelte"
   import GameWarning from "$lib/components/GameWarning.svelte"
   import GoogleButton from "$lib/components/GoogleButton.svelte"
   import MergeAccounts, { type EmailToAdd } from "$lib/components/MergeAccounts.svelte"
   import PhoneSignIn from "$lib/components/PhoneSignIn.svelte"
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
+  import type AccountSteps from "$lib/design/screens/AccountSteps.svelte"
   import {
     addFreedGoogle,
     addGoogle,
     refreshAccount,
     sendPasswordResetLink,
+    setUserName,
     type TakenGoogleAccount,
     takenGoogleAccount,
   } from "$lib/firebase"
   import { createGameCheck, type GameCheck } from "$lib/game_check"
   import { currentDevice, isInsideAnotherApp, isWindowSilent } from "$lib/install"
+  import { cleanNickname, nicknameProblem } from "$lib/nickname"
+  import { loadWins, playerWins } from "$lib/player_wins"
   import { setSignOutReason } from "$lib/sign_out_reason"
   import { createTimers, type Timers } from "$lib/timers"
   import type { User } from "$lib/user"
@@ -32,6 +38,8 @@
   export let user: User
   /** Whether the first step has a button to go back: a window has its own to close it. */
   export let hasBack: boolean = false
+  /** The new look's AccountSteps, which only its players download. */
+  export let look: typeof AccountSteps | undefined = undefined
 
   const dispatch: EventDispatcher<{ back: null }> = createEventDispatcher<{ back: null }>()
 
@@ -60,6 +68,52 @@
     error = ""
     notice = newNotice
     step = newStep
+  }
+
+  // ---- Nickname (new look) ----
+
+  /** Saves the nickname, and resolves to why it couldn't, or to "". */
+  async function saveName(typed: string): Promise<string> {
+    const nickname: string = cleanNickname(typed)
+    const problem: string | undefined = nicknameProblem(nickname, user.googleName)
+    if (problem !== undefined) return problem
+    if (nickname === user.name || (await setUserName(nickname))) return ""
+    return "Couldn't save your nickname. Try again."
+  }
+
+  // ---- What the new look shows and does ----
+
+  $: account = {
+    name: user.name ?? "",
+    wins: $playerWins.wins,
+    areWinsLoading: $playerWins.isLoading,
+    email: user.email ?? "",
+    phone: user.phoneNumber,
+    google: hasGoogle ? user.googleEmail ?? "added" : "",
+    hasPassword,
+    canAddGoogle: !isInsideAnotherApp(currentDevice()),
+    notice,
+    error,
+    doing,
+  }
+
+  const ACTIONS: Record<"history" | "addGoogle" | "changeEmail" | "resetPassword", () => unknown> =
+    {
+      history: () => goto("/history"),
+      addGoogle: openGoogle,
+      changeEmail: () => goTo("changeEmail"),
+      resetPassword,
+    }
+
+  // Today's look has no frame: Bare only shows what is in it, and takes nothing
+  const Frame: typeof AccountSteps = look ?? (Bare as unknown as typeof AccountSteps)
+  let frame: ComponentProps<AccountSteps>
+  $: frame = (
+    look === undefined ? {} : { account, isFirst: step === "account", saveName }
+  ) as ComponentProps<AccountSteps>
+
+  function act({ detail }: CustomEvent<keyof typeof ACTIONS>) {
+    ACTIONS[detail]()
   }
 
   // ---- Password ----
@@ -196,6 +250,8 @@
   async function addGoogleAgain({ detail }: CustomEvent<EmailToAdd>) {
     goTo("account")
     doing = "addGoogle"
+    // The other account's wins are now this one's too
+    if (look !== undefined && detail.merged === "both") loadWins()
     try {
       if (taken?.credential === undefined) throw new Error("Google has to be opened again")
       await addFreedGoogle(taken.credential)
@@ -258,105 +314,113 @@
 <svelte:window on:focus={handleReturn} />
 <svelte:document on:visibilitychange={handleReturn} />
 
-{#if step === "changeEmail"}
-  <ChangeEmail
-    on:back={() => goTo("account")}
-    on:sent={({ detail }) => (newEmail = detail)}
-    {user}
-  />
-{:else if step === "inGame" && currentGame !== undefined}
-  <GameWarning change="password" game={currentGame} on:skip={resetAnyway} />
-{:else if step === "resetSent"}
-  <AccountScreen {error} hasBack on:back={() => goTo("account")} title="Reset password">
-    <div class="flex flex-col gap-3 text-center">
-      <p class="[overflow-wrap:anywhere]">
-        We sent a link to <b>{resetSentTo}</b>. Open it to choose a new password.
-      </p>
-      <p>Check your spam folder too.</p>
-      <p>Don't open it during a game: you may have to sign in again, with the new password.</p>
-      {#if hasGoogle}
-        <!-- Firebase only keeps the ways of signing in that it can prove again -->
-        <p>It can take Google off your account. If it does, add it here again.</p>
-      {/if}
-      <p role="status">
-        {#if !canSendReset}
-          Sent. You can send another in {RESEND_DELAY_S} seconds.
-        {/if}
-      </p>
-    </div>
-
-    <svelte:fragment slot="buttons">
-      <PlayfulButton
-        enabled={canSendReset && doing === undefined}
-        extraClasses="w-full"
-        on:click={resetPassword}
-        size="small"
-        type="button"
-      >
-        {doing === "resetPassword" ? "Sending..." : "Send again"}
-      </PlayfulButton>
-    </svelte:fragment>
-  </AccountScreen>
-{:else if step === "confirm"}
-  <PhoneSignIn
-    confirming={true}
-    on:back={() => goTo("account")}
-    on:confirmed={() => goTo("account", 'Thank you. Now tap "Add Google" again.')}
-  />
-{:else if step === "merge" && taken?.email !== undefined}
-  {#key mergeCount}
-    <MergeAccounts
-      email={taken.email}
-      {mustSignInAgain}
-      on:add={addGoogleAgain}
-      on:cancel={() => goTo("account")}
-      taken={taken.by}
-      typedPassword={undefined}
+<svelte:component
+  this={Frame}
+  {...frame}
+  on:back={() => goTo("account")}
+  on:choose={act}
+  on:close={() => dispatch("back")}
+>
+  {#if step === "changeEmail"}
+    <ChangeEmail
+      on:back={() => goTo("account")}
+      on:sent={({ detail }) => (newEmail = detail)}
       {user}
     />
-  {/key}
-{:else}
-  <AccountScreen {error} {hasBack} on:back={() => dispatch("back")} title="My account">
-    <div class="flex flex-col gap-3 text-center [overflow-wrap:anywhere]">
-      <p>Email: <b>{user.email}</b></p>
-      {#if hasPhone}
-        <p>Phone: <b>{user.phoneNumber}</b></p>
-      {/if}
-      {#if hasGoogle}
-        <p>Google: <b>{user.googleEmail ?? "added"}</b></p>
-      {/if}
-      <p role="status">{notice}</p>
-    </div>
+  {:else if step === "inGame" && currentGame !== undefined}
+    <GameWarning change="password" game={currentGame} on:skip={resetAnyway} />
+  {:else if step === "resetSent"}
+    <AccountScreen {error} hasBack on:back={() => goTo("account")} title="Reset password">
+      <div class="flex flex-col gap-3 text-center">
+        <p class="[overflow-wrap:anywhere]">
+          We sent a link to <b>{resetSentTo}</b>. Open it to choose a new password.
+        </p>
+        <p>Check your spam folder too.</p>
+        <p>Don't open it during a game: you may have to sign in again, with the new password.</p>
+        {#if hasGoogle}
+          <!-- Firebase only keeps the ways of signing in that it can prove again -->
+          <p>It can take Google off your account. If it does, add it here again.</p>
+        {/if}
+        <p role="status">
+          {#if !canSendReset}
+            Sent. You can send another in {RESEND_DELAY_S} seconds.
+          {/if}
+        </p>
+      </div>
 
-    <svelte:fragment slot="buttons">
-      <!-- Google refuses to sign anyone in inside a chat app -->
-      {#if !hasGoogle && !isInsideAnotherApp(currentDevice())}
-        <GoogleButton enabled={doing === undefined} on:click={openGoogle}>
-          {doing === "addGoogle" ? "Adding Google..." : "Add Google"}
-        </GoogleButton>
-      {/if}
-      {#if hasPassword}
+      <svelte:fragment slot="buttons">
         <PlayfulButton
-          colors={DARK_BUTTON}
-          enabled={doing === undefined}
-          extraClasses="w-full"
-          on:click={() => goTo("changeEmail")}
-          size="small"
-          type="button"
-        >
-          Change email
-        </PlayfulButton>
-        <PlayfulButton
-          colors={DARK_BUTTON}
-          enabled={doing === undefined}
+          enabled={canSendReset && doing === undefined}
           extraClasses="w-full"
           on:click={resetPassword}
           size="small"
           type="button"
         >
-          {doing === "resetPassword" ? "Sending..." : "Reset password"}
+          {doing === "resetPassword" ? "Sending..." : "Send again"}
         </PlayfulButton>
-      {/if}
-    </svelte:fragment>
-  </AccountScreen>
-{/if}
+      </svelte:fragment>
+    </AccountScreen>
+  {:else if step === "confirm"}
+    <PhoneSignIn
+      confirming={true}
+      on:back={() => goTo("account")}
+      on:confirmed={() => goTo("account", 'Thank you. Now tap "Add Google" again.')}
+    />
+  {:else if step === "merge" && taken?.email !== undefined}
+    {#key mergeCount}
+      <MergeAccounts
+        email={taken.email}
+        {mustSignInAgain}
+        on:add={addGoogleAgain}
+        on:cancel={() => goTo("account")}
+        taken={taken.by}
+        typedPassword={undefined}
+        {user}
+      />
+    {/key}
+  {:else if look === undefined}
+    <AccountScreen {error} {hasBack} on:back={() => dispatch("back")} title="My account">
+      <div class="flex flex-col gap-3 text-center [overflow-wrap:anywhere]">
+        <p>Email: <b>{user.email}</b></p>
+        {#if hasPhone}
+          <p>Phone: <b>{user.phoneNumber}</b></p>
+        {/if}
+        {#if hasGoogle}
+          <p>Google: <b>{user.googleEmail ?? "added"}</b></p>
+        {/if}
+        <p role="status">{notice}</p>
+      </div>
+
+      <svelte:fragment slot="buttons">
+        <!-- Google refuses to sign anyone in inside a chat app -->
+        {#if !hasGoogle && !isInsideAnotherApp(currentDevice())}
+          <GoogleButton enabled={doing === undefined} on:click={openGoogle}>
+            {doing === "addGoogle" ? "Adding Google..." : "Add Google"}
+          </GoogleButton>
+        {/if}
+        {#if hasPassword}
+          <PlayfulButton
+            colors={DARK_BUTTON}
+            enabled={doing === undefined}
+            extraClasses="w-full"
+            on:click={() => goTo("changeEmail")}
+            size="small"
+            type="button"
+          >
+            Change email
+          </PlayfulButton>
+          <PlayfulButton
+            colors={DARK_BUTTON}
+            enabled={doing === undefined}
+            extraClasses="w-full"
+            on:click={resetPassword}
+            size="small"
+            type="button"
+          >
+            {doing === "resetPassword" ? "Sending..." : "Reset password"}
+          </PlayfulButton>
+        {/if}
+      </svelte:fragment>
+    </AccountScreen>
+  {/if}
+</svelte:component>

@@ -8,6 +8,7 @@ import {
   emailOf,
   enterGame,
   expectFitsSmallPhones,
+  expectNickname,
   gameInProgress,
   latestEmailLink,
   PASSWORD,
@@ -102,7 +103,7 @@ test("a player signs in with their email, after a wrong password", async ({ brow
 
   await field(page, "Password").fill(PASSWORD)
   await field(page, "Password").press("Enter")
-  await expect(page.locator("#nickname")).toHaveValue("bob")
+  await expectNickname(page, "bob")
   await page.context().close()
 })
 
@@ -133,7 +134,7 @@ test("a forgotten password can be replaced, and nobody learns which emails have 
   await playfulButton(page, "Sign in").click()
   // See merge.spec.ts for the other answer
   await playfulButton(page, "Yes, it's mine").click()
-  await expect(page.locator("#nickname")).toHaveValue("gina")
+  await expectNickname(page, "gina")
   await page.context().close()
 })
 
@@ -159,15 +160,14 @@ test("changing account without signing out forgets the saved game", async ({ bro
   await page.route(/:9000\//, (route) => route.abort())
   const code: string = "700080"
   await enterGame(page, code, "/")
-  const nickname: Locator = page.locator("#nickname")
-  await expect(nickname).toHaveValue("alice")
+  await expectNickname(page, "alice")
   expect(await savedGame(page)).toBe(code)
 
   const form: Locator = await openPhoneForm(page, false)
   await form.locator('input[type="tel"]').fill(BOB.phoneNumber)
   await typeCode(page, await sendSmsCode(form, BOB))
   await playfulButton(form, "Sign in").click()
-  await expect(nickname).toHaveValue("bob")
+  await expectNickname(page, "bob")
   expect(await savedGame(page)).toBeNull()
   await page.context().close()
 })
@@ -177,7 +177,7 @@ test("a tab that was asleep while the account changed keeps the new player's gam
 }) => {
   const sleepingTab: Page = await newPage(browser)
   await signIn(sleepingTab, ALICE)
-  await expect(sleepingTab.locator("#nickname")).toHaveValue("alice")
+  await expectNickname(sleepingTab, "alice")
   // Nothing runs in a tab that waits for a synchronous request
   let wakeUp: () => void = () => undefined
   const awake: Promise<void> = new Promise((resolve) => (wakeUp = resolve))
@@ -204,7 +204,7 @@ test("a tab that was asleep while the account changed keeps the new player's gam
   await enterGame(tab, code, "/gameplay")
 
   wakeUp()
-  await expect(sleepingTab.locator("#nickname")).toHaveValue("bob")
+  await expectNickname(sleepingTab, "bob")
   expect(await savedGame(tab)).toBe(code)
   await tab.context().close()
 })
@@ -217,7 +217,7 @@ test("a signed-in player can confirm it's them with a code, and stays in their g
   const code: string = "700081"
   await db("PUT", `ongoingGames/${code}`, gameInProgress())
   await enterGame(page, code, "/")
-  await expect(page.locator("#nickname")).toHaveValue("alice")
+  await expectNickname(page, "alice")
 
   const form: Locator = await openPhoneForm(page, true)
   await expect(form.getByRole("heading", { name: "Confirm it's you" })).toBeFocused()
@@ -237,6 +237,6 @@ test("a signed-in player can confirm it's them with a code, and stays in their g
   })
   const secondForm: Locator = await openPhoneForm(page, true)
   await sendSmsCode(secondForm, ALICE)
-  await expect(page.locator("#nickname")).toHaveValue("alice")
+  await expectNickname(page, "alice")
   await page.context().close()
 })

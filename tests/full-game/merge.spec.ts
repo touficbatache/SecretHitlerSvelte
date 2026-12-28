@@ -5,6 +5,7 @@ import {
   createEmailUser,
   createPhoneUser,
   emailOf,
+  expectNickname,
   gameInProgress,
   isNewLook,
   playfulButton,
@@ -110,7 +111,7 @@ test("two accounts of a player become one, with the games of both in its history
   expect(await rawDb("GET", `${played}/players/0`)).toMatchObject({ id: user.uid, name: "otto" })
 
   await playfulButton(page, "Continue").click()
-  await expect(page.locator("#nickname")).toHaveValue("alma")
+  await expectNickname(page, "alma")
   await expect(await historyRows(page)).toHaveCount(3)
   await page.context().close()
 })
@@ -128,7 +129,7 @@ test("after a game that both accounts played, the player keeps one of them", asy
   await expect(page.getByText("You'll lose its history of 1 game")).toBeVisible()
   await playfulButton(page, "Delete and continue").click()
 
-  await expect(page.locator("#nickname")).toHaveValue("otto")
+  await expectNickname(page, "otto")
   expect(await accountOf(user.uid)).toBeUndefined()
   await expect(await historyRows(page)).toHaveCount(2)
   await page.context().close()

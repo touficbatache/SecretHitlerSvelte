@@ -61,6 +61,22 @@ page's own menus are made with it too: "Menu" on a phone, "My account" on a comp
   the sign-in and My account, which share its layout (see
   [`page_groups.ts`](../src/lib/page_groups.ts)), nor for people who asked their device to reduce motion.
 
+## The player's wins and My account
+
+- The wins are counted in the browser, from the player's list of games: each finished one has the team they were in
+  ([`wins.ts`](../src/lib/wins.ts)). Hitler counts as fascist, and an executed player wins with their team. There is
+  no counter to keep right on the server, and merged accounts add up by themselves.
+- The numbers shimmer while they load. When they can't be loaded, or when a game doesn't say its team, they stay
+  empty: a wrong total would be worse than none.
+- [`wins_art.ts`](../src/lib/design/wins_art.ts) draws the box, the banners and the paper of the nickname for the
+  width that they have, so that the teeth and dots always come out whole.
+- My account is a page on a phone, and a window on a computer. Its other steps are windows on both.
+  [`MyAccount.svelte`](../src/lib/components/MyAccount.svelte) has what it does, for both looks, and
+  [`AccountSteps.svelte`](../src/lib/design/screens/AccountSteps.svelte) how the new look shows it.
+- `/design/home` and `/design/account` take `?name=` and `?wins=7,5`, `loading` or `none`.
+- The logo also exists without its slant, for a later change: `isStraight` in
+  [`Logo.svelte`](../src/lib/design/Logo.svelte). Nothing uses it yet.
+
 ## The bar under the boards
 
 During a game, what somebody has to do is in a bar at the bottom of a phone, and in the panel on the right of a

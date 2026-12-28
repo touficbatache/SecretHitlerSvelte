@@ -19,7 +19,7 @@
   import { type GameData, gameDataStore } from "$lib/game_data"
   import { isVerifyingEmail, readPasswordResetEmail } from "$lib/local_session"
   import { hasNewLook, usesNewLook } from "$lib/new_look"
-  import { cleanNickname, isComposing, nicknameLength } from "$lib/nickname"
+  import { cleanNickname, isComposing, nicknameProblem } from "$lib/nickname"
   import { trackPresence } from "$lib/presence"
   import {
     canAskForNickname,
@@ -44,19 +44,8 @@
 
   async function saveNickname() {
     nickname = cleanNickname(nickname)
-    if (nickname.length === 0) {
-      error = "Enter a nickname"
-      return
-    }
-    if (nicknameLength(nickname) < 2) {
-      error = "At least 2 characters"
-      return
-    }
-    if (nickname === data.user?.googleName) {
-      error = "Choose something other than your Google name."
-      return
-    }
-    error = ""
+    error = nicknameProblem(nickname, data.user?.googleName) ?? ""
+    if (error !== "") return
     isSavingNickname = true
     // Once it is saved, the window closes because the player has a name
     if (!(await setUserName(nickname))) {

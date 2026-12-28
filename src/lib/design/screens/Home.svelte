@@ -20,26 +20,24 @@
   import HomeMenu from "$lib/design/HomeMenu.svelte"
   import Icon from "$lib/design/Icon.svelte"
   import { picturesLoaded } from "$lib/design/pictures"
-  import TextField from "$lib/design/TextField.svelte"
+  import WinsBox from "$lib/design/WinsBox.svelte"
   import { currentDevice, isInstallable, needsInstallHint } from "$lib/install"
-  import { cleanNickname } from "$lib/nickname"
+  import type { Wins } from "$lib/wins"
 
   export let isSignedIn: boolean
   export let name: string = ""
-  export let savedName: string | undefined
-  export let nameError: string
-  export let isSavingName: boolean
+  /** Undefined while they aren't known. */
+  export let wins: Wins | undefined = undefined
+  export let areWinsLoading: boolean = false
   export let isStreamer: boolean
   export let isSavingStreamer: boolean
 
   const dispatch: EventDispatcher<{
-    save: null
     toggleStreamer: null
     create: null
     join: null
     choose: HomeChoice
   }> = createEventDispatcher<{
-    save: null
     toggleStreamer: null
     create: null
     join: null
@@ -52,6 +50,7 @@
   $: if ($isDesktop) isMenuOpen = false
   // On an iPhone, the button opens the steps
   const hasInstallSteps: boolean = needsInstallHint(currentDevice(), false)
+  $: canInstall = $isInstallable || hasInstallSteps
 
   // The row of the menu turns at once, before the server knows, and back if it couldn't be saved
   let isStreamerShown: boolean
@@ -88,23 +87,31 @@
   <!-- Loaded only here, so that phones don't download its pictures -->
   {#await import("$lib/design/screens/desktop/HomeTable.svelte") then { default: HomeTable }}
     <HomeTable
-      bind:name
-      {isSavingName}
+      {areWinsLoading}
       {isSavingStreamer}
       {isSignedIn}
       {isStreamer}
-      {nameError}
+      {name}
       on:choose
       on:create
       on:join
-      on:save
       on:toggleStreamer
-      {savedName}
+      {wins}
     />
   {/await}
 {:else}
-  <div class="new-look home">
-    {#if $isInstallable || hasInstallSteps}
+  <div class="new-look home" class:signed-in={isSignedIn}>
+    {#if isSignedIn}
+      <div class="wins-place" class:beside-install={canInstall}>
+        <WinsBox
+          isLoading={areWinsLoading}
+          {name}
+          on:click={() => dispatch("choose", "account")}
+          {wins}
+        />
+      </div>
+    {/if}
+    {#if canInstall}
       <button aria-label="Install app" class="stamp install" on:click={install} type="button">
         <Icon name="install" size={21} />
         <span>Install app</span>
@@ -144,20 +151,7 @@
 
     <div class="play">
       <div class="bed"><div class="strip" /></div>
-      {#if isSignedIn}
-        <div class="nickname">
-          <label class="ts" for="nickname">Your nickname</label>
-          <TextField
-            bind:value={name}
-            clean={cleanNickname}
-            disabled={isSavingName}
-            error={nameError}
-            id="nickname"
-            on:save={() => dispatch("save")}
-            saved={savedName ?? ""}
-          />
-        </div>
-      {:else}
+      {#if !isSignedIn}
         <p class="pitch ts">
           The social deduction board game, online with your friends!
           <span>From 5 to 10 players</span>
@@ -235,6 +229,14 @@
       top: calc(0.7 * var(--free));
     }
   }
+  /* signed in: below the medal of the wins, which ends 126px from the top */
+  .signed-in > .stage > * {
+    --logo: min(100cqw / 390, (100cqh - 112px) / 378, 1.7px);
+  }
+  .signed-in h1 {
+    right: 0;
+    top: max(130px, 0.8 * var(--free));
+  }
   /* --more: what the screen has beyond the drawing, on each side */
   .banners {
     --more: max(0px, 50cqw - 195 * var(--k));
@@ -254,7 +256,7 @@
     animation: none;
   }
 
-  /* ---------- nickname and buttons ---------- */
+  /* ---------- buttons ---------- */
   /* --g: from 0 on a page 600px high (a small phone in Safari) to 1px at 797px (an iPhone, full screen) */
   .play {
     --g: clamp(0px, (100dvh - 600px) / 197, 1px);
@@ -276,19 +278,6 @@
   .bed > .strip {
     height: 100%;
     padding: 0;
-  }
-  label {
-    display: block;
-    margin: 0 2px calc(4px + 2 * var(--g));
-    font-size: 18px;
-    line-height: 1.25;
-  }
-  .nickname :global(.field) {
-    height: calc(50px + 8 * var(--g));
-  }
-  .nickname :global(.field input) {
-    padding: 2px 18px 0;
-    font-size: calc(26px + 3 * var(--g));
   }
   .pitch {
     margin: 0 2px 2px;
@@ -328,7 +317,22 @@
     }
   }
 
-  /* ---------- install app and menu ---------- */
+  /* ---------- wins, install app and menu ---------- */
+  /* The wins take the room that the buttons leave. The medal goes 10px past them. */
+  .wins-place {
+    --edges: calc(
+      max(18px, env(safe-area-inset-left)) - 18px + max(16px, env(safe-area-inset-right)) - 16px
+    );
+    position: absolute;
+    /* over the banners, and under the menu */
+    z-index: 3;
+    left: max(18px, env(safe-area-inset-left));
+    top: env(safe-area-inset-top);
+    width: min(233px, 100% - 106px - var(--edges));
+  }
+  .wins-place.beside-install {
+    width: min(233px, 100% - 245px - var(--edges));
+  }
   .install,
   .open-menu {
     position: absolute;
@@ -345,8 +349,11 @@
     font-size: 16.5px;
     white-space: nowrap;
   }
-  /* on short screens, beside the logo, there is only room for its icon */
-  @media (max-height: 779px) {
+  /* on short and on narrow screens, there is only room for its icon */
+  @media (max-height: 779px), (max-width: 374px) {
+    .wins-place.beside-install {
+      width: min(233px, 100% - 164px - var(--edges));
+    }
     .home > .install {
       width: 48px;
       padding: 0;

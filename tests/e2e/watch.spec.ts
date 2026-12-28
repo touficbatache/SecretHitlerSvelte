@@ -164,5 +164,7 @@ test("the end shows every role, without Play again, and leaving keeps the specta
   await sam.locator('button[title="Stop watching"]:visible').click()
   await sam.waitForURL((url) => url.pathname === "/")
   expect(await sam.evaluate(() => localStorage.getItem("gameCode"))).toBe(ownCode)
-  expect((await apiCalls()).map((call) => call.endpoint)).toEqual([])
+  // The home page loads the player's games, for the wins
+  const calls: string[] = (await apiCalls()).map(({ endpoint }) => endpoint)
+  expect(calls.filter((endpoint) => endpoint !== "getGamesForSelf")).toEqual([])
 })

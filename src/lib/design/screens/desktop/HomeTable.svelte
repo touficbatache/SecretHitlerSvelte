@@ -16,27 +16,25 @@
   import MenuRow from "$lib/design/MenuRow.svelte"
   import { picturesLoaded } from "$lib/design/pictures"
   import RoleCard from "$lib/design/RoleCard.svelte"
-  import TextField from "$lib/design/TextField.svelte"
+  import WinsBox from "$lib/design/WinsBox.svelte"
   import { currentDevice, isInstallable, needsInstallHint } from "$lib/install"
   import { setNewLook } from "$lib/new_look"
-  import { cleanNickname } from "$lib/nickname"
+  import type { Wins } from "$lib/wins"
 
   export let isSignedIn: boolean
   export let name: string = ""
-  export let savedName: string | undefined
-  export let nameError: string
-  export let isSavingName: boolean
+  /** Undefined while they aren't known. */
+  export let wins: Wins | undefined = undefined
+  export let areWinsLoading: boolean = false
   export let isStreamer: boolean
   export let isSavingStreamer: boolean
 
   const dispatch: EventDispatcher<{
-    save: null
     toggleStreamer: null
     create: null
     join: null
     choose: HomeChoice
   }> = createEventDispatcher<{
-    save: null
     toggleStreamer: null
     create: null
     join: null
@@ -83,7 +81,7 @@
 
 <svelte:window on:keydown={({ key }) => key === "Escape" && isAccountOpen && closeAccount()} />
 
-<div class="new-look desktop home">
+<div class="new-look desktop home" class:signed-in={isSignedIn}>
   <!-- Only to look at. The size of a piece is --n, in the units of desktop.css -->
   <div bind:this={table} aria-hidden="true" class="table" class:dealt={isDealt}>
     <div class="piece board-piece liberal-board"><div class="board liberal" /></div>
@@ -99,9 +97,6 @@
 
   <nav aria-label="Menu">
     <div class="band"><div class="strip" /></div>
-    <button class="entry" on:click={() => choose("rules")} type="button">
-      <Icon name="help" />How to play
-    </button>
     {#if isSignedIn}
       <span class="explained">
         <button
@@ -114,7 +109,7 @@
           type="button"
         >
           <Icon name="streamer" />
-          <span>Streamer mode: {isStreamerShown ? "on" : "off"}</span>
+          <span>Streamer mode<span class="state">: {isStreamerShown ? "on" : "off"}</span></span>
           <span class="toggle" />
         </button>
         <span class="hint" id="streamer-hint" role="tooltip">Hides the game code</span>
@@ -128,15 +123,18 @@
       role="switch"
       type="button"
     >
-      <Icon name="design" />New design (beta)
+      <Icon name="design" /><span>New design<span class="beta">{" (beta)"}</span></span>
       <span class="toggle" />
     </button>
     <!-- End of the beta switch -->
+    <button class="entry" on:click={() => choose("rules")} type="button">
+      <Icon name="help" />How to play
+    </button>
     {#if isSignedIn}
       <button
         bind:this={accountButton}
         aria-expanded={isAccountOpen}
-        class="entry last"
+        class="entry"
         on:click={() => (isAccountOpen = !isAccountOpen)}
         type="button"
       >
@@ -158,7 +156,7 @@
         </Overlay>
       {/if}
     {:else}
-      <button class="entry last" on:click={() => choose("signIn")} type="button">
+      <button class="entry" on:click={() => choose("signIn")} type="button">
         <Icon name="account" />Sign in
       </button>
     {/if}
@@ -168,22 +166,22 @@
     <div class="behind" on:click={closeAccount} role="presentation" />
   {/if}
 
+  {#if isSignedIn}
+    <div class="wins-place">
+      <WinsBox
+        isLoading={areWinsLoading}
+        {name}
+        on:click={() => choose("account")}
+        size="desktop"
+        width={257}
+        {wins}
+      />
+    </div>
+  {/if}
+
   <main>
     <h1><img alt="Secret Hitler" height="308" src={logo} width="438" /></h1>
-    {#if isSignedIn}
-      <div class="nickname">
-        <label class="ts" for="nickname">Your nickname</label>
-        <TextField
-          bind:value={name}
-          clean={cleanNickname}
-          disabled={isSavingName}
-          error={nameError}
-          id="nickname"
-          on:save={() => dispatch("save")}
-          saved={savedName ?? ""}
-        />
-      </div>
-    {:else}
+    {#if !isSignedIn}
       <p class="pitch ts">
         The social deduction board game, online with your friends!
         <span>From 5 to 10 players</span>
@@ -367,12 +365,6 @@
     margin-left: calc(-6 * var(--u));
     height: auto;
   }
-  label {
-    display: block;
-    margin: 0 0 calc(7 * var(--u));
-    font-size: calc(20 * var(--u));
-    line-height: 1.25;
-  }
   .pitch {
     margin: calc(4 * var(--u)) 0 calc(6 * var(--u));
     font-size: calc(23 * var(--u));
@@ -385,25 +377,16 @@
     color: var(--amber);
     font-size: calc(18 * var(--u));
   }
-  .nickname :global(.field) {
-    height: calc(62 * var(--u));
+  /* below the medal of the wins, all close together. Lower in a window that is high for its width */
+  .signed-in > main {
+    top: calc(186 * var(--u));
+    justify-content: flex-start;
   }
-  .nickname :global(.field input) {
-    padding: calc(2 * var(--u)) calc(22 * var(--u)) 0;
-    font-size: calc(31 * var(--u));
+  .signed-in > main > h1 {
+    margin-block: calc(20 * var(--u) + 0.4 * max(0px, 100vh - 900 * var(--u))) calc(40 * var(--u));
   }
-  .nickname :global(.field > .stamp),
-  .nickname :global(.field > .btn) {
-    width: calc(44 * var(--u));
-    height: calc(44 * var(--u));
-    margin-right: calc(12 * var(--u));
-  }
-  .nickname :global(.field .i) {
-    --is: calc(23 * var(--u)) !important;
-  }
-  .nickname :global(.field ~ .error) {
-    margin: calc(9 * var(--u)) 0 0;
-    font-size: max(13px, 17 * var(--u));
+  .signed-in > main > .create {
+    margin-top: calc(-20 * var(--u));
   }
   /* the frames of the phone, in the units of a computer */
   main > .btn {
@@ -440,13 +423,43 @@
     height: var(--bar);
     display: flex;
     align-items: center;
-    gap: calc(44 * var(--u));
+    justify-content: flex-end;
+    gap: calc(64 * var(--u));
     padding: 0 var(--left);
   }
+  /* after the wins, all with the same space before them */
+  .signed-in > nav {
+    justify-content: space-between;
+    gap: 0;
+    padding-left: calc(var(--left) + 257 * var(--u));
+  }
+  .signed-in > nav::before {
+    content: "";
+    width: 0;
+  }
   @media (max-width: 1023px) {
-    nav {
-      padding: 0 24px;
+    nav,
+    .signed-in > nav {
+      padding-right: 24px;
     }
+  }
+  /* the texts don't get smaller than 13px: under this width, they are shorter instead */
+  @media (max-width: 1099px) {
+    .beta {
+      display: none;
+    }
+  }
+  @media (max-width: 999px) {
+    .state {
+      display: none;
+    }
+  }
+  .wins-place {
+    --unit: var(--u);
+    position: absolute;
+    z-index: 6;
+    left: calc(var(--left) + 2.4 * var(--u));
+    top: 0;
   }
   .band {
     position: absolute;
@@ -484,9 +497,6 @@
   }
   .entry:focus-visible {
     outline: 3px solid var(--focus);
-  }
-  .last {
-    margin-left: auto;
   }
   .entry[aria-expanded="true"] {
     color: var(--amber);

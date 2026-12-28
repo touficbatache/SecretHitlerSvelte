@@ -16,13 +16,11 @@
 
 {#if data.user !== undefined}
   {#if usesNewLook()}
-    {#await import("$lib/design/screens/SignInWindow.svelte") then { default: SignInWindow }}
-      <SignInWindow label="My account" on:close={close}>
-        <!-- Another account, such as the one kept instead of this one, starts from the first step -->
-        {#key data.user.uid}
-          <MyAccount user={data.user} />
-        {/key}
-      </SignInWindow>
+    {#await import("$lib/design/screens/AccountSteps.svelte") then { default: AccountSteps }}
+      <!-- Another account, such as the one kept instead of this one, starts from the first step -->
+      {#key data.user.uid}
+        <MyAccount look={AccountSteps} on:back={close} user={data.user} />
+      {/key}
     {:catch}
       <LoadFailed />
     {/await}
