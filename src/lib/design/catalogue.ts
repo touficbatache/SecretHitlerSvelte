@@ -935,6 +935,15 @@ const CATALOGUE = [
     screens: ["Public games"],
   },
   {
+    id: "torn-ticket",
+    group: "Panels and labels",
+    name: "Ticket torn in two",
+    format: "SVG in its component",
+    files: [],
+    variants: ["phone, 236 px", "computer, 264 px"],
+    screens: ["Any page that couldn't load"],
+  },
+  {
     id: "game-ticket",
     group: "Panels and labels",
     name: "Game of your history",
