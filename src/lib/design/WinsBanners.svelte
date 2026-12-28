@@ -53,7 +53,8 @@
         >
       </p>
     {/each}
-    <p class="medal" style="left: {drawing.medal.x}px; top: {drawing.medal.y}px">
+    <!-- Its letters are a little low in their lines -->
+    <p class="medal" style="left: {drawing.medal.x}px; top: {drawing.medal.y - 1.3}px">
       <span class:is-long={(total ?? 0) > 99}
         >{#if total !== undefined}{total}{:else if isLoading}<Shimmer />{/if}</span
       >{words(total)}
@@ -121,6 +122,8 @@
     transform: translate(-50%, -50%);
     color: #2a1a06;
     font-family: "New Look Title", serif;
+    /* all as tall as each other: the usual ones of this font go up or down, like letters */
+    font-variant-numeric: lining-nums;
     font-size: 17px;
     line-height: 0.9;
   }
