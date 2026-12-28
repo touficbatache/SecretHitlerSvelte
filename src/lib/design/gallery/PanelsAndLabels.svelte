@@ -244,6 +244,11 @@
         <AccountWindow {...PLAYER} doing="addGoogle" email={EMAIL} hasPassword phone={PHONE} />
       </div>
     </Variant>
+    <Variant name="streamer mode">
+      <div class="w330">
+        <AccountWindow {...PLAYER} email={EMAIL} google={EMAIL} isStreaming phone={PHONE} />
+      </div>
+    </Variant>
     <Variant name="full page, on a phone">
       <div class="phone"><AccountWindow {...PLAYER} email={EMAIL} isPage phone={PHONE} /></div>
     </Variant>

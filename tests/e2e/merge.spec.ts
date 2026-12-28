@@ -124,7 +124,7 @@ test("two accounts become one, with nothing more to verify", async ({ browser })
   await typeEmail(page, ` ${email.toUpperCase()}`)
   await expect(screen(page, MERGE)).toBeFocused()
   await expect(page.getByText("Phone account: 3 games")).toBeVisible()
-  await expect(page.getByText(/Account of .*: 1 game$/i)).toBeVisible()
+  await expect(page.getByText(/Account of .*:\s+1 game$/i)).toBeVisible()
   expect(await mergeCalls()).toEqual([])
 
   await playfulButton(page, "Merge").click()

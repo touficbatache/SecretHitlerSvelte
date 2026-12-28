@@ -38,6 +38,7 @@
   import { createEventDispatcher, type EventDispatcher, onDestroy, onMount } from "svelte"
 
   import { goto } from "$app/navigation"
+  import { page } from "$app/stores"
   import { isSameEmail } from "$lib/account"
   import * as ApiClient from "$lib/api_client"
   import type { ApiResponse, MergePreview, MergePreviewApiResponse } from "$lib/api_client"
@@ -51,11 +52,13 @@
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
   import PlayfulSpinner from "$lib/components/PlayfulSpinner.svelte"
   import PlayfulTextField from "$lib/components/PlayfulTextField.svelte"
+  import PrivateText from "$lib/components/PrivateText.svelte"
   import TextButton from "$lib/components/TextButton.svelte"
   import { signOut } from "$lib/firebase"
   import type { ApiError } from "$lib/game_action"
   import { rememberPasswordReset } from "$lib/local_session"
   import { openOtherAccount, type OtherAccount } from "$lib/other_account"
+  import { HIDDEN_TEXT } from "$lib/private_text"
   import { createTimers, type Timers } from "$lib/timers"
   import type { User } from "$lib/user"
 
@@ -132,6 +135,7 @@
   let otherUser: User | undefined
   /** Whether they signed in to it with Google, not with its password. */
   let isGoogleUsed: boolean = false
+  $: isStreaming = $page.data.streamerModeEnabled === true
   $: otherEmail = otherUser?.email ?? email
   let preview: MergePreview | undefined
   /** Whether the player said that this account, or its email, is theirs. */
@@ -267,7 +271,7 @@
       if (!isLatest()) return
       if (account === undefined) {
         error = `That Google account uses another email.${
-          isAddingGoogle ? ` Choose ${email}.` : ""
+          isAddingGoogle ? ` Choose ${isStreaming ? HIDDEN_TEXT : email}.` : ""
         }`
         return
       }
@@ -479,8 +483,8 @@
     <div class="flex flex-col gap-4">
       {#if taken === "google"}
         <p class="text-center [overflow-wrap:anywhere]">
-          <b>{email}</b> already has its own Secret Hitler account. If it's yours, sign in to it and
-          we'll put your two accounts together.
+          <b><PrivateText text={email} /></b> already has its own Secret Hitler account. If it's yours,
+          sign in to it and we'll put your two accounts together.
         </p>
       {:else}
         <p class="text-center">
@@ -490,7 +494,7 @@
           autocomplete="current-password"
           bind:value={password}
           disabled={isBusy}
-          label="Password of {email}"
+          label="Password of {isStreaming ? HIDDEN_TEXT : email}"
           on:input={() => (error = "")}
           type="password"
         />
@@ -551,7 +555,7 @@
 {:else if step === "emailQuestion"}
   <AccountScreen {error} title="Is this your email?">
     <div class="flex flex-col gap-3 text-center">
-      <p class="[overflow-wrap:anywhere]"><b>{otherEmail}</b></p>
+      <p class="[overflow-wrap:anywhere]"><b><PrivateText text={otherEmail} /></b></p>
       <p>Check every letter: whoever reads this inbox can get into your account.</p>
     </div>
 
@@ -581,8 +585,9 @@
   <PhoneSignIn confirming={true} on:back={cancelConfirm} on:confirmed={retryRefused}>
     <div class="flex flex-col text-center">
       <p class="[overflow-wrap:anywhere]">
-        Can't get the code? Sign out, then sign in to the account of <b>{otherEmail}</b>. This phone
-        account won't be changed.
+        Can't get the code? Sign out, then sign in to the account of <b
+          ><PrivateText text={otherEmail} /></b
+        >. This phone account won't be changed.
       </p>
       <TextButton on:click={signOut}>Sign out</TextButton>
     </div>
@@ -598,12 +603,13 @@
     <div class="flex flex-col gap-3 text-center">
       <p class="[overflow-wrap:anywhere]">
         Phone account: <b>{countText(preview.thisAccount.games, "game")}</b><br />
-        Account of {otherEmail}: <b>{countText(preview.otherAccount.games, "game")}</b>
+        Account of <PrivateText text={otherEmail} />:
+        <b>{countText(preview.otherAccount.games, "game")}</b>
       </p>
       {#if isAddingGoogle}
         <p class="[overflow-wrap:anywhere]">
           You'll have one account with all your games. Your nickname stays. You'll sign in with your
-          phone number, {user.email} or Google.
+          phone number, <PrivateText text={user.email ?? ""} /> or Google.
         </p>
       {:else}
         <p>
@@ -648,7 +654,8 @@
       </p>
       <p class="[overflow-wrap:anywhere]">
         Phone account: <b>{countText(preview.thisAccount.games, "game")}</b><br />
-        Account of {otherEmail}: <b>{countText(preview.otherAccount.games, "game")}</b>
+        Account of <PrivateText text={otherEmail} />:
+        <b>{countText(preview.otherAccount.games, "game")}</b>
       </p>
     </div>
 
@@ -704,13 +711,16 @@
         and its settings. This can't be undone.
       </p>
       {#if keep === "this"}
-        <p class="[overflow-wrap:anywhere]">It's the account of <b>{otherEmail}</b>.</p>
+        <p class="[overflow-wrap:anywhere]">
+          It's the account of <b><PrivateText text={otherEmail} /></b>.
+        </p>
       {/if}
       <p>The other players keep those games in their history.</p>
       {#if keep === "other"}
         <p class="[overflow-wrap:anywhere]">
-          Your phone number{isAddingGoogle ? ` and ${user.email}` : ""} won't open the account you keep.
-          Sign in with <b>{otherEmail}</b> from now on.
+          Your phone number{#if isAddingGoogle}{" and "}<PrivateText text={user.email ?? ""} />{/if}
+          won't open the account you keep. Sign in with <b><PrivateText text={otherEmail} /></b> from
+          now on.
         </p>
       {/if}
     </div>
@@ -742,7 +752,7 @@
           <b>{countText(preview.thisAccount.unfinishedGames, "unfinished game")}</b>.<br />
         {/if}
         {#if preview.otherAccount.unfinishedGames > 0}
-          Account of {otherEmail}:
+          Account of <PrivateText text={otherEmail} />:
           <b>{countText(preview.otherAccount.unfinishedGames, "unfinished game")}</b>. Sign in to
           that account to play.
           {#if otherUser?.signInMethods.includes("password") === false}

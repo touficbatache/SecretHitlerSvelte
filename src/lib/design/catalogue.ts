@@ -431,7 +431,10 @@ const CATALOGUE = [
     format: "SVG",
     files: ["art/icons/hidden.svg"],
     variants: ["cream"],
-    screens: ["Hold to reveal the code, in streamer mode: Game info, Game history"],
+    screens: [
+      "Hold to reveal the code, in streamer mode: Game info, Game history",
+      "Hold to show an email or a phone number, in streamer mode",
+    ],
   },
   {
     id: "icon-public",
@@ -760,6 +763,7 @@ const CATALOGUE = [
       "everything at once",
       "error",
       "busy",
+      "streamer mode",
       "full page, on a phone",
     ],
     screens: ["My account"],

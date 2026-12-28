@@ -9,6 +9,7 @@
   import PhoneSignIn from "$lib/components/PhoneSignIn.svelte"
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
   import PlayfulTextField from "$lib/components/PlayfulTextField.svelte"
+  import PrivateText from "$lib/components/PrivateText.svelte"
   import { sendEmailChangeLink } from "$lib/firebase"
   import { createGameCheck, type GameCheck } from "$lib/game_check"
   import type { User } from "$lib/user"
@@ -87,7 +88,8 @@
     {#if step === "sent"}
       <div class="flex flex-col gap-3 text-center" role="status">
         <p class="[overflow-wrap:anywhere]">
-          We sent a link to <b>{newEmail}</b>. {user.email} stays until you open it.
+          We sent a link to <b><PrivateText text={newEmail} /></b>.
+          <PrivateText text={user.email ?? ""} /> stays until you open it.
         </p>
         <p>Don't open it during a game: you may have to sign in again, with the new email.</p>
         <p>No email? Check your spam folder. The address may also belong to another account.</p>

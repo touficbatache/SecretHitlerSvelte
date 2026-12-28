@@ -112,7 +112,9 @@
           <span>Streamer mode<span class="state">: {isStreamerShown ? "on" : "off"}</span></span>
           <span class="toggle" />
         </button>
-        <span class="hint" id="streamer-hint" role="tooltip">Hides the game code</span>
+        <span class="hint" id="streamer-hint" role="tooltip"
+          >Hides the game code<br />and your personal info</span
+        >
       </span>
     {/if}
     <!-- Beta switch: goes away with today's look -->
@@ -545,6 +547,8 @@
     box-shadow: inset 0 0 0 1.5px #ddcfa5, 0 3px 0 var(--edge), 0 7px 9px rgba(0, 0, 0, 0.6);
     font-size: max(13px, 15 * var(--u));
     line-height: 1.3;
+    text-align: center;
+    /* in two lines, or it would go under the medal of the wins */
     white-space: nowrap;
     opacity: 0;
     pointer-events: none;

@@ -1,12 +1,13 @@
 <script lang="ts">
   /**
-   * My account: /design/account, with ?wins= and ?name= like /design/home. What its other steps are
+   * My account: /design/account, with ?wins= and ?name= like /design/home, and ?streamer. What its other steps are
    * made of: ?step=code, ?step=checking or ?step=merge.
    */
   import AccountScreen from "$lib/components/AccountScreen.svelte"
   import PinInput from "$lib/components/PinInput.svelte"
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
   import PlayfulSpinner from "$lib/components/PlayfulSpinner.svelte"
+  import PrivateText from "$lib/components/PrivateText.svelte"
   import TextButton from "$lib/components/TextButton.svelte"
   import AccountSteps from "$lib/design/screens/AccountSteps.svelte"
   import Home from "$lib/design/screens/previews/home.svelte"
@@ -15,6 +16,7 @@
 
   const query: URLSearchParams = new URLSearchParams(window.location.search)
   const step: string | null = query.get("step")
+  const isStreaming: boolean = query.has("streamer")
   const wins: string = query.get("wins") ?? "7,5"
   const [liberal, fascist]: number[] = wins.split(",").map(Number)
   let name: string = query.get("name") ?? "vivi"
@@ -38,6 +40,7 @@
     email: "vivi@example.com",
     phone: "+1 555 010 0199",
     hasPassword: true,
+    isStreaming,
   }}
   isFirst={step === null}
   on:back={() => openPreview("account")}
@@ -66,7 +69,10 @@
   {:else if step === "merge"}
     <AccountScreen title="Put your two accounts together?">
       <div class="flex flex-col gap-3 text-center">
-        <p class="[overflow-wrap:anywhere]">The games of <b>phishman@example.com</b> come here.</p>
+        <p class="[overflow-wrap:anywhere]">
+          The games of <b><PrivateText isHidden={isStreaming} text="phishman@example.com" /></b> come
+          here.
+        </p>
       </div>
       <svelte:fragment slot="buttons">
         <PlayfulButton size="small" type="submit">Put them together</PlayfulButton>

@@ -14,6 +14,7 @@ import {
   createEmailUser,
   createPhoneUser,
   db,
+  DOTS,
   emailOf,
   enterGame,
   expectFitsSmallPhones,
@@ -125,13 +126,14 @@ test("the menu opens the page, and adding Google keeps the account as it is", as
   await openAccount(page)
   await page.waitForURL("**/account")
   await expect(screen(page, TITLE)).toBeFocused()
-  await expect(accountLine(page, "Phone", user.phoneNumber)).toBeVisible()
-  await expect(accountLine(page, "Email", emailOf(user))).toBeVisible()
+  // In streamer mode, which this player has on
+  await expect(accountLine(page, "Phone", DOTS)).toBeVisible()
+  await expect(accountLine(page, "Email", DOTS)).toBeVisible()
   await expect(accountLine(page, "Google")).toHaveCount(0)
 
   await useNewGoogleAccount(await openGoogle(page, "Add Google"), googleOf(user), "Gina Real")
   await expect(page.getByRole("status")).toHaveText("Google added.")
-  await expect(accountLine(page, "Google", googleOf(user))).toBeVisible()
+  await expect(accountLine(page, "Google", DOTS)).toBeVisible()
   await expect(playfulButton(page, "Add Google")).toHaveCount(0)
   expect(await providersOf(user)).toEqual(["google.com", "password", "phone"])
   expect(await accountOf(user.uid)).toMatchObject({
@@ -145,6 +147,42 @@ test("the menu opens the page, and adding Google keeps the account as it is", as
   await expectNickname(page, "gina")
   await openMenu(page)
   await expect(streamerMode(page, "on")).toBeVisible()
+  await page.context().close()
+})
+
+test("in streamer mode, the email and the phone number only show while they are held", async ({
+  browser,
+}) => {
+  const { page, user } = await start(browser, "stella")
+  await expect(accountLine(page, "Email", emailOf(user))).toBeVisible()
+  await expect(accountLine(page, "Phone", user.phoneNumber)).toBeVisible()
+  await db("PUT", `users/${user.uid}/settings`, { streamerMode: true })
+  await page.reload()
+  const nothingShown: () => Promise<void> = async () => {
+    const text: string = await page.content()
+    expect(text).not.toContain(emailOf(user))
+    expect(text).not.toContain(user.phoneNumber)
+  }
+  await expect(accountLine(page, "Email", DOTS)).toBeVisible()
+  await expect(accountLine(page, "Phone", DOTS)).toBeVisible()
+  await nothingShown()
+
+  // Released anywhere, it hides again
+  await accountLine(page, "Phone").getByRole("button").hover()
+  await page.mouse.down()
+  await expect(accountLine(page, "Phone", user.phoneNumber)).toBeVisible()
+  await expect(accountLine(page, "Email", DOTS)).toBeVisible()
+  await page.mouse.move(1, 1)
+  await page.mouse.up()
+  await expect(accountLine(page, "Phone", DOTS)).toBeVisible()
+  await nothingShown()
+
+  // In a sentence too
+  await playfulButton(page, "Change email").click()
+  await page.getByLabel("New email").fill(`new-${emailOf(user)}`)
+  await playfulButton(page, "Send the link").click()
+  await expect(page.getByText(`We sent a link to ${DOTS}. ${DOTS} stays`)).toBeVisible()
+  await nothingShown()
   await page.context().close()
 })
 

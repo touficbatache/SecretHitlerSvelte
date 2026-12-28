@@ -1,10 +1,12 @@
 <script lang="ts">
   import { type Auth, getAuth, sendPasswordResetEmail } from "firebase/auth"
 
+  import { page } from "$app/stores"
   import { authErrorCode, signInErrorText } from "$lib/auth_errors"
   import AccountScreen from "$lib/components/AccountScreen.svelte"
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
   import PlayfulTextField from "$lib/components/PlayfulTextField.svelte"
+  import PrivateText from "$lib/components/PrivateText.svelte"
   import { app } from "$lib/firebase"
   import { rememberPasswordReset } from "$lib/local_session"
 
@@ -39,7 +41,9 @@
 </script>
 
 <AccountScreen {error} hasBack on:back title="Forgot password">
-  {#if !isSent}
+  {#if !isSent && isEmailFixed && $page.data.streamerModeEnabled === true}
+    <p class="text-center">Email: <b><PrivateText text={email} /></b></p>
+  {:else if !isSent}
     <PlayfulTextField
       autocomplete="email"
       bind:value={email}

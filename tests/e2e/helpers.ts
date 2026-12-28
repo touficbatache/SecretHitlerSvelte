@@ -481,6 +481,9 @@ export const accountLine: (
         .filter({ hasText: value })
     : page.getByText(`${label}: ${value}`.trimEnd())
 
+/** What streamer mode shows instead of an email or a phone number. */
+export const DOTS: string = "••••••••"
+
 /** What went wrong. Not the new look's warning about Hitler, which stays over the board. */
 export const problem: (page: Page) => Locator = (page) =>
   page.getByRole("alert").filter({ hasNotText: "Fascists win if Hitler is elected" })
