@@ -1,5 +1,5 @@
 <script lang="ts">
-  /** ?players=3, ?guest, ?streamer, ?error, ?starting, ?leaving change what it shows. */
+  /** ?players=3, ?guest, ?streamer, ?error, ?starting, ?leaving, ?closed change what it shows. */
   import { page } from "$app/stores"
   import Rules from "$lib/components/Rules.svelte"
   import { openPreview } from "$lib/design/screens/previews/open"
@@ -51,6 +51,7 @@
   code="443135"
   {isCodeCopied}
   isCodeHidden={asked.has("streamer")}
+  isClosed={asked.has("closed")}
   isLeaving={asked.has("leaving")}
   isOwner={!asked.has("guest")}
   {isPublic}
@@ -58,6 +59,8 @@
   {linkResult}
   on:askLeave={() => (isLeaveAsked = true)}
   on:copy={copyCode}
+  on:create={() => openPreview("create")}
+  on:home={() => openPreview("home")}
   on:leave={() => openPreview("home")}
   on:makePublic={() => {
     isPublicAsked = false

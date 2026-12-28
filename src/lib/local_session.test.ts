@@ -7,10 +7,12 @@ import {
   isVerifyingEmail,
   keepNickname,
   readGameCode,
+  readGameKey,
   readKeptNickname,
   readLinkSentTo,
   readPasswordResetEmail,
   readRememberedSettings,
+  rememberGameKey,
   rememberInstallHintDismissed,
   rememberLinkSentTo,
   rememberPasswordReset,
@@ -48,6 +50,19 @@ test("remembers the current game", () => {
 
   writeGameCode("")
   expect(readGameCode()).toBeUndefined()
+})
+
+test("remembers where the current game will be archived, and no other game", () => {
+  globalThis.localStorage = fakeStorage()
+  writeGameCode("123456")
+  rememberGameKey("1700000000000-123456")
+  writeGameCode("123456")
+  expect(readGameKey("123456")).toBe("1700000000000-123456")
+  expect(readGameKey("654321")).toBeUndefined()
+
+  writeGameCode("654321")
+  writeGameCode("123456")
+  expect(readGameKey("123456")).toBeUndefined()
 })
 
 test("signing out forgets the game and the remembered settings", () => {

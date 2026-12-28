@@ -20,7 +20,9 @@
   export let isJoining: boolean = false
   /** Why the next game couldn't be joined, if it couldn't. */
   export let failure: string | undefined = undefined
-  export let watching: boolean = false
+  /** Not for a spectator, nor long after the game. */
+  export let canPlayAgain: boolean = true
+  export let leaveLabel: string = "Leave"
 
   const dispatch: EventDispatcher<{ playAgain: null; board: null; leave: null }> =
     createEventDispatcher<{ playAgain: null; board: null; leave: null }>()
@@ -106,9 +108,9 @@
           on:click={() => dispatch("leave")}
           type="button"
         >
-          <span class="e">Leave</span>
+          <span class="e">{leaveLabel}</span>
         </button>
-        {#if !watching}
+        {#if canPlayAgain}
           <button
             class="btn again"
             class:busy={isJoining}
@@ -344,7 +346,7 @@
   .see:focus-visible {
     outline: 3px solid var(--focus);
   }
-  /* A spectator only has "Leave" */
+  /* Without "Play again", there is only this one */
   .acts > .dark:last-child {
     flex: 1 1 0;
   }

@@ -2,6 +2,14 @@ import { FASCIST_POLICIES_TO_WIN, LIBERAL_POLICIES_TO_WIN } from "$lib/board"
 import type { GameData, GameDataPolicies } from "$lib/game_data"
 import type { PlayerMembership } from "$lib/player"
 
+/** How long after the end of a game its players can go on to the next one together. */
+export const PLAY_AGAIN_MS: number = 60 * 60 * 1000
+
+/** How long "Play again" still shows, in milliseconds. `endedAt` is only known once it's archived. */
+export function playAgainTimeLeft(endedAt: number | undefined, now: number): number {
+  return endedAt === undefined ? PLAY_AGAIN_MS : Math.max(0, endedAt + PLAY_AGAIN_MS - now)
+}
+
 /** The team that won, once the game is over. */
 export function winningTeam(gameData: GameData | undefined): PlayerMembership | undefined {
   if (gameData?.status !== "gameEnded") return undefined

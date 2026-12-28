@@ -24,6 +24,21 @@
         ".read": "auth != null"
       }
     },
+    "watchers": {
+      "$gameCode": {
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid && root.child('spectatorViews').child($gameCode).exists()",
+          ".validate": "newData.val() === true && newData.getPriority() === null"
+        }
+      }
+    },
+    "archivedViews": {
+      "$game": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid"
+        }
+      }
+    },
     "users": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",

@@ -32,14 +32,14 @@ const PICTURES: readonly string[] = [
  * A made-up game for the previews, set from the address: ?players=7&team=fascist&phase=vote. With
  * &offline=phishman,seif these players are away: the game says so after 5 seconds. With &dead, this player
  * was executed. ?fails=2: the governments that failed in a
- * row, the one of the vote included.
+ * row, the one of the vote included. ?old: a game from the archive, where nobody is away.
  */
 export function previewGame(subStatus: GameSubStatus, query: URLSearchParams): GameData {
   const count: number = Number(query.get("players") ?? 6)
   const isFascist: boolean = query.get("team") === "fascist"
   const me: string | null = query.get("me")
   const president: number = me === "president" ? 0 : 1
-  const offline: string[] = (query.get("offline") ?? "olivier").split(",")
+  const offline: string[] = (query.get("offline") ?? (query.has("old") ? "" : "olivier")).split(",")
   const isOver: boolean = subStatus.startsWith("gameEnded")
   const isVote: boolean = subStatus.startsWith("election_voting")
   const pictures: string[] = PICTURES.slice(0, count)
@@ -102,8 +102,10 @@ export function previewGame(subStatus: GameSubStatus, query: URLSearchParams): G
       isVetoRefused: query.has("refused") ? true : undefined,
     },
     electionTracker: Number(query.get("fails") ?? 1),
+    endedAt: undefined,
     gameType: undefined,
     isOwner: true,
+    key: undefined,
     nextGameCode: undefined,
     // The pause after a vote is as long as in a game, then nobody moves the preview on
     pendingTransition:
@@ -111,6 +113,7 @@ export function previewGame(subStatus: GameSubStatus, query: URLSearchParams): G
         ? { at: Date.now() + 6000, kind: "nextElection" }
         : undefined,
     pictures,
+    place: query.has("old") ? "archived" : "live",
     players: {
       self: all[0],
       all,

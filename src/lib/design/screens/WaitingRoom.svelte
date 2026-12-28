@@ -41,6 +41,8 @@
   export let isLeaving: boolean = false
   /** The question before a streamer makes the game public is open. */
   export let isPublicAsked: boolean = false
+  /** The server closed the lobby, because nobody joined or left. */
+  export let isClosed: boolean = false
 
   const dispatch: EventDispatcher<{
     rules: null
@@ -51,6 +53,8 @@
     toggleVisibility: null
     makePublic: null
     start: null
+    create: null
+    home: null
   }> = createEventDispatcher<{
     rules: null
     askLeave: null
@@ -60,6 +64,8 @@
     toggleVisibility: null
     makePublic: null
     start: null
+    create: null
+    home: null
   }>()
 
   const MOST_PLAYERS: number = 10
@@ -220,7 +226,23 @@
   </div>
 </Screen>
 
-{#if isPublicAsked}
+{#if isClosed}
+  <Over canDismiss={false} label="Lobby closed">
+    <Window canClose={false} icon="hourglass" title="Lobby closed">
+      <div class="question">
+        <p>Nobody joined or left for an hour, so we closed it.</p>
+        <div class="answers">
+          <button class="btn small" on:click={() => dispatch("create")} type="button">
+            <span class="e">Create game</span>
+          </button>
+          <button class="btn small dark" on:click={() => dispatch("home")} type="button">
+            <span class="e">Home</span>
+          </button>
+        </div>
+      </div>
+    </Window>
+  </Over>
+{:else if isPublicAsked}
   <Over label="Streamer mode is on" on:close={() => (isPublicAsked = false)}>
     <Window canClose={false} icon="warning" title="Streamer mode is on">
       <div class="question">
@@ -239,7 +261,7 @@
   </Over>
 {/if}
 
-{#if isLeaveAsked}
+{#if isLeaveAsked && !isClosed}
   <Over
     label={isOwner ? "You created this game" : "You're about to leave this game"}
     on:close={() => (isLeaveAsked = false)}

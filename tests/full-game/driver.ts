@@ -80,6 +80,7 @@ const SLOW_MS: number = 90_000
 export class FullGame {
   /** The first revision every screen was on the board for. */
   private firstRev: number = 0
+  private createdAt: number = 0
 
   private constructor(private readonly code: string, private readonly seats: Seat[]) {}
 
@@ -145,6 +146,31 @@ export class FullGame {
     await Promise.all(seats.map(({ page }) => page.waitForURL("/gameplay", { timeout: SLOW_MS })))
     game.firstRev = (await game.expectSameScreens()).rev
     return game
+  }
+
+  /**
+   * After the end: the result is still there when the page is opened again, and all the players who
+   * ask for the next game at the same time get the same lobby.
+   */
+  async playAgain(winners: "Liberals" | "Fascists"): Promise<void> {
+    const [{ page: first }] = this.seats
+    await first.reload()
+    await expect(
+      windowWith(first, isNewLook ? `${winners} win` : "won the game"),
+      "the end screen after a reload",
+    ).toContainText(winners, { timeout: SLOW_MS })
+
+    await Promise.all(this.seats.map(({ page }) => button(page, "Play again").click()))
+    await Promise.all(
+      this.seats.map(({ page }) => page.waitForURL("/waitingRoom", { timeout: SLOW_MS })),
+    )
+    const codes: (string | null)[] = await Promise.all(
+      this.seats.map(({ page }) => page.evaluate(() => localStorage.getItem("gameCode"))),
+    )
+    expect(new Set(codes).size, "the number of next lobbies").toBe(1)
+    const lobby: any = await rawDb("GET", `ongoingGames/${codes[0]}`)
+    expect(playersOf(lobby)).toHaveLength(this.seats.length)
+    expect(codes[0]).not.toBe(this.code)
   }
 
   /** Closes the players' browsers. */
@@ -463,8 +489,12 @@ export class FullGame {
 
   // ---- The server's side ----
 
-  private read(): Promise<any> {
-    return rawDb("GET", `ongoingGames/${this.code}`)
+  /** The game as it is now. The server archives it as soon as it ends. */
+  private async read(): Promise<any> {
+    const game: any = await rawDb("GET", `ongoingGames/${this.code}`)
+    if (game === null) return rawDb("GET", `archivedGames/${this.createdAt}-${this.code}`)
+    this.createdAt = game.createdAt
+    return game
   }
 
   /**
@@ -593,7 +623,7 @@ export class FullGame {
 
   /** Without an account, nothing can be read: the database applies the server's rules here too. */
   private async expectRulesApply(): Promise<void> {
-    for (const node of ["ongoingGames", "playerViews"]) {
+    for (const node of ["ongoingGames", "playerViews", "archivedGames", "archivedViews"]) {
       const url: string = `http://127.0.0.1:9000/${node}/${this.code}.json?ns=${PROJECT_ID}-default-rtdb`
       expect((await fetch(url)).status, `reading ${node} without an account`).toBe(401)
     }

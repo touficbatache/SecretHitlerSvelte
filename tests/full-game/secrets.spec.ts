@@ -115,6 +115,14 @@ test("another player's view, the draw pile, ballots, hands and the pictures' ord
   ])
 })
 
+test("a player reads the archived game as they knew it, and nobody else's view of it", () => {
+  const game: string = "archivedViews/1700000000000-123456"
+  expect(leaks(ben, [put(`${game}/b`, view(ben, { status: "gameEnded" }))])).toEqual([])
+  expect(leaks(ben, [put(`${game}/a`, view(ada))])).toEqual([
+    "the database sent archivedViews of ada",
+  ])
+})
+
 test("the Chancellor's hand has 2 cards: a third one is what the President discarded", () => {
   const holding: (hand: string) => string[] = (hand) => [
     put(

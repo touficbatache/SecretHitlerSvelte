@@ -32,7 +32,10 @@
 <Table
   {gameData}
   hasBar={isPicking}
-  title={ownTurnText(gameData) ?? statusText(gameData.subStatus)}
+  leaveLabel={query.has("old") ? "Back" : undefined}
+  title={query.has("old")
+    ? "This game was never finished"
+    : ownTurnText(gameData) ?? statusText(gameData.subStatus)}
   watching={query.has("watching")}
 >
   <svelte:fragment slot="bar">
