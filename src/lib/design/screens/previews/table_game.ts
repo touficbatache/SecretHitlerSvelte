@@ -97,7 +97,8 @@ export function previewGame(subStatus: GameSubStatus, query: URLSearchParams): G
       votes: undefined,
       hasSucceeded: isVote ? !query.has("fails") : undefined,
       beingInvestigatedPlayerId: isPowerUsed ? "seif" : undefined,
-      enactedPolicy: undefined,
+      enactedPolicy:
+        subStatus === "legislativeSession_sessionEndedWithPolicyEnactment" ? "liberal" : undefined,
       executedPlayerId: query.has("done") ? "seif" : undefined,
       isVetoRefused: query.has("refused") ? true : undefined,
     },
