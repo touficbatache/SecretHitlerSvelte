@@ -12,6 +12,7 @@ import {
 import {
   actionCalls,
   ALICE,
+  atRest,
   ballotToPick,
   BOB,
   db,
@@ -180,12 +181,12 @@ test("the end screen's pictures stay above the banner, and its two buttons are a
     await alice.setViewportSize(size)
     for (const query of ["", "?team=fascist", "?n=10"]) {
       await alice.goto(`/design/ending${query}`)
+      await atRest(alice)
       const side: Box = await boxOf(alice.locator(".hero > .side").first())
       const picture: Box = await boxOf(alice.locator(".hero > [role=img]"))
       const banner: Box = await boxOf(alice.locator(".banner"))
       expect(side.y + side.height).toBeLessThan(banner.y)
       expect(side.x + side.width).toBeLessThanOrEqual(picture.x + 1)
-      // Both at once: the screen may still be opening
       const buttons: number[][] = await alice.locator(".acts > .btn").evaluateAll((all) =>
         all.map((button) => {
           const { y, height }: DOMRect = button.getBoundingClientRect()

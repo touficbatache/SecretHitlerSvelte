@@ -206,6 +206,14 @@ test("a discard reaches the pile before the screen changes, and the others only 
   )
   await Promise.all([alice, bob].map((page) => enterGame(page, code, "/gameplay")))
   await expect(bob.locator("ol.hand > li")).toHaveCount(3)
+  // Its place in the hand is read where it lies: only once the cards have been dealt
+  await alice.evaluate(() =>
+    Promise.all(
+      [...document.querySelectorAll("ol.hand .turning")]
+        .flatMap((card) => card.getAnimations())
+        .map(({ finished }) => finished),
+    ),
+  )
   const chosen: Locator = alice.getByRole("button", { name: /^Discard the middle card/ })
   await chosen.click()
   await expect(chosen).toHaveAttribute("aria-pressed", "true")

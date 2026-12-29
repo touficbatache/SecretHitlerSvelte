@@ -15,6 +15,21 @@
     <Variant name="desktop"><div class="quilt screen desktop"><Logo width={150} /></div></Variant>
   </Tile>
 
+  <!-- It takes the whole window: each one has its own -->
+  <Tile id="loading-screen" isWide>
+    <Variant name="phone">
+      <iframe class="screen tall" loading="lazy" src="/design/loading" title="Loading, phone" />
+    </Variant>
+    <Variant name="desktop">
+      <iframe
+        class="screen desktop"
+        loading="lazy"
+        src="/design/loading"
+        title="Loading, desktop"
+      />
+    </Variant>
+  </Tile>
+
   <Tile id="background-dimmer" isWide>
     <Variant name="behind a window">
       <div class="quilt screen low">
@@ -70,6 +85,14 @@
   .desktop {
     width: 640px;
     height: 400px;
+  }
+
+  .tall {
+    height: 560px;
+  }
+
+  iframe {
+    border: 0;
   }
 
   .low {

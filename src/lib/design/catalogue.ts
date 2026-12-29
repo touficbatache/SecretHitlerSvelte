@@ -1405,6 +1405,15 @@ const CATALOGUE = [
     ],
   },
   {
+    id: "loading-screen",
+    group: "Backgrounds",
+    name: "Loading screen",
+    format: "CSS and SVG, with the logo and the role cards",
+    files: ["art/loading-star.svg", "art/end/dots.svg", "art/frames/strip-dark.svg"],
+    variants: ["phone", "desktop"],
+    screens: ["Opening the app"],
+  },
+  {
     id: "background-dimmer",
     group: "Backgrounds",
     name: "Dark veil",

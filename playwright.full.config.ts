@@ -39,11 +39,20 @@ export default defineConfig({
   globalSetup: "./tests/full-game/global-setup.ts",
   use: {
     baseURL: APP_URL,
-    // What "New design (beta)" in the menu leaves in the browser
+    // What "New design (beta)" in the menu and an earlier visit leave in the browser (see
+    // src/lib/design/open_app.ts)
     storageState: IS_NEW_LOOK
       ? {
           cookies: [],
-          origins: [{ origin: APP_URL, localStorage: [{ name: "design", value: "new" }] }],
+          origins: [
+            {
+              origin: APP_URL,
+              localStorage: [
+                { name: "design", value: "new" },
+                { name: "loaded", value: "yes" },
+              ],
+            },
+          ],
         }
       : undefined,
     actionTimeout: 30_000,

@@ -60,10 +60,266 @@
       }
     </style>
 
+    <!-- While the app opens in the new look, its page is covered: see "Opening the app" in
+      docs/new-look.md. The previews of the new look (/design) have no cover -->
+    <script>
+      try {
+        if (
+          localStorage.getItem("design") === "new" &&
+          !/^\/design(\/|$)/.test(location.pathname)
+        ) {
+          document.documentElement.classList.add("opening")
+          // Then most of it is on the device (see open_app.ts)
+          if (localStorage.getItem("loaded")) document.documentElement.classList.add("again")
+        }
+      } catch {
+        // Without site data, it is today's look (see src/lib/new_look.ts)
+      }
+    </script>
+    <!-- What the loading screen shows before anything is downloaded, so it has no other file than the
+      logo. Loading.svelte has the same pieces with the same names, and takes over where this one is -->
+    <style>
+      /* On a phone, the dark strip is as high as the one of the home page, and the logo is where that page
+         has it (see Home.svelte).
+         --after: how long it waits before it starts. --middle: the height at which the seam crosses the
+         middle, and the rays turn. --lean: what the seam moves aside for each pixel of height */
+      .two-teams {
+        --after: 0s;
+        --soft: cubic-bezier(0.16, 0.84, 0.3, 1);
+        --g: clamp(0px, (100dvh - 600px) / 197, 1px);
+        --f: 1px;
+        --floor: calc(172px + 41 * var(--g) + env(safe-area-inset-bottom));
+        --stage: calc(100dvh - var(--floor));
+        --l: min(100vw / 390, (var(--stage) - 112px) / 378, 1.7px);
+        --logo-width: calc(244 * var(--l));
+        --logo-top: max(130px, 0.8 * (var(--stage) - 377.8 * var(--l)));
+        --logo-left: calc(50vw - 114 * var(--l));
+        --middle: calc(var(--logo-top) + 86 * var(--l));
+        --lean: 0.19438;
+        --seam: 9px;
+        --bar-bottom: calc(20px + 12 * var(--g) + env(safe-area-inset-bottom));
+        --bar-width: min(100vw - 60px, 520px);
+        position: fixed;
+        inset: 0;
+        z-index: 2147483645;
+        overflow: hidden;
+        background: #0d0d0d;
+      }
+      /* A computer, and a phone on its side. --u: a unit of a window of 1440x900. --f: one of the strip */
+      @media (orientation: landscape) {
+        .two-teams {
+          --u: min(100vw / 1440, 100dvh / 900);
+          --f: max(0.62px, var(--u));
+          --floor: calc(176 * var(--f) + env(safe-area-inset-bottom));
+          --logo-width: calc(540 * var(--u));
+          --logo-top: calc(136 * var(--u) + 0.4 * (100dvh - 900 * var(--u)));
+          --logo-left: calc(50vw - 256 * var(--u));
+          --middle: calc(var(--logo-top) + 182 * var(--u));
+          --seam: calc(12 * var(--f));
+          --bar-bottom: calc(25 * var(--f) + env(safe-area-inset-bottom));
+          --bar-width: calc(640 * var(--f));
+        }
+      }
+      #first-scene {
+        display: none;
+      }
+      html.opening #first-scene {
+        display: block;
+      }
+      /* Usually, the page is there before */
+      html.again #first-scene {
+        --after: 0.8s;
+      }
+      .two-teams .logo {
+        position: absolute;
+        z-index: 6;
+        left: var(--logo-left);
+        top: var(--logo-top);
+        width: var(--logo-width);
+        max-width: none;
+        height: calc(var(--logo-width) * 0.7032);
+        transform-origin: 0 0;
+      }
+      #first-scene .logo {
+        background: url(/logo.svg) 0 0/100% 100%;
+      }
+      html.again #first-scene .logo {
+        animation: scene-fade 0.25s 0.3s linear backwards;
+      }
+
+      .two-teams .half {
+        --top: calc(50vw + var(--middle) * var(--lean));
+        --bottom: calc(50vw - (100dvh - var(--middle)) * var(--lean));
+        position: absolute;
+        inset: 0 0 calc(var(--floor) - 8px);
+        overflow: hidden;
+        background: var(--deep);
+        animation: scene-open 0.5s calc(var(--after) + 0.16s) var(--soft) backwards;
+      }
+      .two-teams .half.blue {
+        --deep: #005477;
+        --ray: #0c6b8c;
+        clip-path: polygon(0 0, var(--top) 0, var(--bottom) 100dvh, 0 100dvh);
+      }
+      .two-teams .half.red {
+        --deep: #9d0606;
+        --ray: #b51611;
+        clip-path: polygon(var(--top) 0, 100% 0, 100% 100dvh, var(--bottom) 100dvh);
+      }
+      @keyframes scene-open {
+        from {
+          clip-path: polygon(
+            var(--top) 0,
+            var(--top) 0,
+            var(--bottom) 100dvh,
+            var(--bottom) 100dvh
+          );
+        }
+      }
+      /* Large enough to reach the corners however it is turned */
+      .two-teams .beams {
+        --high: calc(2 * (100dvh - var(--middle)));
+        --size: calc(max(100vw, var(--high)) + 0.42 * min(100vw, var(--high)));
+        position: absolute;
+        left: calc(50vw - 0.5 * var(--size));
+        top: calc(var(--middle) - 0.5 * var(--size));
+        width: var(--size);
+        height: var(--size);
+        background: repeating-conic-gradient(
+          from 90deg,
+          var(--ray) 0 8.12deg,
+          var(--deep) 8.24deg 16.3deg,
+          var(--ray) 16.3636deg
+        );
+        animation: scene-turn 8s var(--after) linear infinite;
+      }
+      /* From one ray to the next: it can start again without being seen */
+      @keyframes scene-turn {
+        to {
+          transform: rotate(16.3636deg);
+        }
+      }
+      .two-teams .shade {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          ellipse 85% 60% at 50% var(--middle),
+          rgba(8, 6, 4, 0) 30%,
+          rgba(8, 6, 4, 0.28) 70%,
+          rgba(8, 6, 4, 0.6)
+        );
+        animation: scene-fade 0.4s calc(var(--after) + 0.3s) linear backwards;
+      }
+      .two-teams .seam {
+        position: absolute;
+        left: calc(50vw - 0.5 * var(--seam));
+        top: calc(var(--middle) - 110dvh);
+        width: var(--seam);
+        height: 220dvh;
+        transform: rotate(11deg);
+      }
+      .two-teams .seam > i {
+        position: absolute;
+        inset: calc(110dvh - 1.02 * var(--middle) - 12px) 0
+          calc(110dvh - 1.02 * (100dvh - var(--middle)));
+        background: radial-gradient(circle, #4a3d22 0.9px, rgba(74, 61, 34, 0) 1.3px) 50% 0/5px 5px
+            repeat-y,
+          linear-gradient(90deg, #f7ebc8, #ded1a8);
+        box-shadow: 0 0 9px rgba(0, 0, 0, 0.55);
+        transform-origin: 50% 0;
+        animation: scene-draw 0.3s var(--after) cubic-bezier(0.4, 0, 0.6, 1) backwards;
+      }
+      @keyframes scene-draw {
+        from {
+          transform: scaleY(0);
+        }
+      }
+      @keyframes scene-fade {
+        from {
+          opacity: 0;
+        }
+      }
+
+      /* The cards are behind it */
+      .two-teams .floor {
+        position: absolute;
+        z-index: 5;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: var(--floor);
+        animation: scene-rise 0.55s calc(var(--after) + 0.12s) var(--soft) backwards;
+      }
+      @keyframes scene-rise {
+        from {
+          transform: translateY(105%);
+        }
+      }
+      .two-teams .bed {
+        position: absolute;
+        inset: 0;
+        filter: drop-shadow(0 -6px 10px rgba(0, 0, 0, 0.65));
+      }
+      /* The one of frames.css (.strip) */
+      #first-scene .bed {
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='64' viewBox='0 0 30 16'%3E%3Cpath fill='%23eee7d2' d='M0 0L3.75 2.6L7.5 0L11.25 2.6L15 0L18.75 2.6L22.5 0L26.25 2.6L30 0V16H0Z'/%3E%3Cpath fill='%23e4d9b7' d='M0 .6L3.75 3.2L7.5 .6L11.25 3.2L15 .6L18.75 3.2L22.5 .6L26.25 3.2L30 .6V16H0Z'/%3E%3Cpath fill='%23ddcfa5' d='M0 1.2L3.75 3.8L7.5 1.2L11.25 3.8L15 1.2L18.75 3.8L22.5 1.2L26.25 3.8L30 1.2V16H0Z'/%3E%3Cpath stroke='%232b2c2a' stroke-width='2.5' stroke-linecap='round' d='M1.67 9.5h0M5 9.5h0M8.33 9.5h0M11.67 9.5h0M15 9.5h0M18.33 9.5h0M21.67 9.5h0M25 9.5h0M28.33 9.5h0'/%3E%3Cpath fill='%236d695c' d='M0 13.5h30v2.5H0z'/%3E%3Cpath fill='%232b2c2a' d='M0 15.5h30v.5H0z'/%3E%3C/svg%3E")
+            0 0/30px 16px repeat-x,
+          linear-gradient(#2d2e2c, #2d2e2c) 0 15.5px no-repeat;
+      }
+      .two-teams .bar {
+        position: absolute;
+        left: calc(50% - 0.5 * var(--bar-width));
+        bottom: var(--bar-bottom);
+        width: var(--bar-width);
+        height: calc(44 * var(--f) + 4 * var(--g));
+        animation: scene-fade 0.3s calc(var(--after) + 0.45s) linear backwards;
+      }
+      .two-teams .well {
+        position: absolute;
+        inset: calc(12 * var(--f)) 0;
+        overflow: hidden;
+        border-radius: 4px;
+        background: #0a0a09;
+        box-shadow: 0 0 0 1.5px #ddcfa5, 0 0 0 4px #1b1b19, 0 0 0 5px #6f6750, inset 0 3px 6px #000;
+      }
+      /* Nothing moves, but it still waits as long */
+      @media (prefers-reduced-motion: reduce) {
+        .two-teams :is(.half, .shade, .seam > i, .floor, .bar) {
+          animation: scene-fade 1ms var(--after) backwards;
+        }
+        .two-teams .beams {
+          animation-name: scene-still;
+        }
+      }
+      @keyframes scene-still {
+        to {
+          opacity: 1;
+        }
+      }
+
+      html.opening body > :not(.two-teams),
+      html.opening body > :not(.two-teams) *,
+      html.opening body > :not(.two-teams) *::before,
+      html.opening body > :not(.two-teams) *::after {
+        animation-play-state: paused !important;
+      }
+    </style>
+
     %sveltekit.head%
   </head>
   <body data-sveltekit-preload-data="hover">
     <div id="ios-top-bar" aria-hidden="true"></div>
+    <div id="first-scene" class="two-teams" aria-hidden="true">
+      <div class="half blue"><div class="beams"></div></div>
+      <div class="half red"><div class="beams"></div></div>
+      <div class="shade"></div>
+      <div class="seam"><i></i></div>
+      <div class="floor">
+        <div class="bed"></div>
+        <div class="bar"><div class="well"></div></div>
+      </div>
+      <div class="logo"></div>
+    </div>
     <div style="display: contents">%sveltekit.body%</div>
   </body>
 </html>

@@ -1,7 +1,9 @@
 import { expect, test } from "@playwright/test"
 
 import {
+  addressOf,
   canAskForNickname,
+  isGameAddress,
   isGameRoute,
   isStandalonePage,
   needsVerifiedEmail,
@@ -104,4 +106,19 @@ test.describe("needsVerifiedEmail", () => {
       expect(needsVerifiedEmail(routeId)).toBe(false)
     }
   })
+})
+
+test("addressOf gives the address of a page from its file", () => {
+  expect(addressOf("/src/routes/(home)/+page.svelte")).toBe("/")
+  expect(addressOf("/src/routes/(home)/account/+page.svelte")).toBe("/account")
+  expect(addressOf("/src/routes/join/[code]/+page.svelte")).toBe("/join/0")
+})
+
+test("isGameAddress knows the addresses that lead into a game", () => {
+  for (const path of ["/gameplay", "/waitingRoom", "/join/123456", "/reconnect", "/watch/123456"]) {
+    expect(isGameAddress(path), path).toBe(true)
+  }
+  for (const path of ["/", "/joinGame", "/history/1-123456", "/createGame"]) {
+    expect(isGameAddress(path), path).toBe(false)
+  }
 })
