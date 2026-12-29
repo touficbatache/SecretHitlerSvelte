@@ -220,7 +220,7 @@
 <Variant name="message slides in">
   <div class="scene">
     {#key messageRound}
-      <Message policy="liberal">A liberal policy was enacted</Message>
+      <Message policy="liberal">After 3 failed governments, a liberal policy was enacted</Message>
     {/key}
   </div>
   <button class="btn dark small" on:click={() => messageRound++}><span class="e">Play</span></button

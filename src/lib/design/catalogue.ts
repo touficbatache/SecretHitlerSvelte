@@ -81,7 +81,7 @@ const CATALOGUE = [
     variants: [
       "window title",
       "large role name",
-      "gold and cream heading",
+      "gold heading",
       "label",
       "body text",
       "long reading text with section titles",
@@ -891,11 +891,12 @@ const CATALOGUE = [
     format: "CSS",
     files: [],
     variants: [
-      "gold and cream heading",
+      "gold heading",
       "with a smaller second line",
       "with a note underneath",
       "your turn",
       "someone is reconnecting",
+      "what was just enacted, or not",
       "result of a vote, with a tick or a cross",
     ],
     screens: [
@@ -914,15 +915,14 @@ const CATALOGUE = [
     format: "CSS with SVG edges",
     files: ["art/frames/row.svg", "art/frames/blue.svg", "art/frames/red.svg"],
     variants: [
-      "liberal policy enacted",
-      "fascist policy enacted",
-      "neutral news (veto accepted)",
+      "liberal policy, after 3 failed governments",
+      "fascist policy, after 3 failed governments",
       "with countdown",
       "move being sent",
       "move failed, with Try again and close",
       "The game is over (button)",
     ],
-    screens: ["Game table", "Watching a game"],
+    screens: ["Game table"],
   },
   {
     id: "hitler-alert",

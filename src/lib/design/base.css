@@ -73,18 +73,16 @@
 .new-look .ts {
   text-shadow: 0 1px 1px #000, 0 2px 6px rgba(0, 0, 0, 0.8);
 }
-/* what happens now: "<b>phishman</b> picks a Chancellor" */
+/* what happens now: "The President is choosing their Chancellor" */
 .new-look .status {
   margin: 0;
+  color: var(--amber);
   font-size: 25px;
   text-align: center;
 }
-.new-look .status > b {
-  font-weight: inherit;
-  color: var(--amber);
-}
 .new-look .status > small {
   display: block;
+  color: var(--cream);
   margin-top: 3px;
   font: var(--weight) 17px/22px var(--text-font);
 }
