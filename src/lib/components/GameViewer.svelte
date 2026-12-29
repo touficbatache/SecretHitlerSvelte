@@ -82,7 +82,7 @@
           on:leave={askToLeave}
           on:result={() => (isEndingOpen = true)}
           {leaveLabel}
-          title={status}
+          title={pause?.text ?? (hasGameEnded ? undefined : $enacted?.text) ?? status}
           {watching}
         >
           <GameEnding
@@ -98,20 +98,6 @@
             {watching}
             winningTeam={winningTeam(game)}
           />
-
-          <div
-            class="messages pointer-events-none absolute inset-x-4 top-32 md:top-6 z-max flex flex-col items-center gap-3"
-          >
-            {#if pause !== undefined}
-              <svelte:component this={look.Message} policy={pause.policy}>
-                {pause.text}
-              </svelte:component>
-            {:else if $enacted !== undefined && !hasGameEnded}
-              <svelte:component this={look.Message} policy={$enacted.policy}>
-                {$enacted.text}
-              </svelte:component>
-            {/if}
-          </div>
 
           <!-- The boards in words, for screen readers and for the tests -->
           <p class="sr-only" data-phase={game.subStatus ?? game.status} data-rev={game.rev}>

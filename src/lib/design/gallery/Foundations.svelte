@@ -56,8 +56,8 @@
     <Variant name="large role name"
       ><span class="e ts" style="font-size: 46px">Hitler</span></Variant
     >
-    <Variant name="gold and cream heading">
-      <p class="status e ts"><b>The President</b> is choosing their Chancellor</p>
+    <Variant name="gold heading">
+      <p class="status e ts">The President is choosing their Chancellor</p>
     </Variant>
     <Variant name="label"><span class="ts" style="font-size: 17px">Your nickname</span></Variant>
     <Variant name="body text"><span>Choose 1 policy to discard</span></Variant>

@@ -129,9 +129,6 @@
   /** The bar takes the place of the players and of the bottom strip. */
   $: showsBar = hasBar || isElection
 
-  // Who has to play stands out: "The President" is choosing..., "Your turn:" cast your vote
-  $: parts = /^(The President|The Chancellor|The Government|Your turn:)( .*)$/.exec(title ?? "")
-
   $: eligibleIds = players.eligibleForChancellor().map((player) => player.id)
   // On a phone you have no seat, so your label is on your role card
   $: ownPlate =
@@ -192,9 +189,7 @@
         <h1 class="title e ts" role="status">
           {#if reconnecting !== undefined}<Icon name="spinner" size={21} />{/if}
           <span
-            >{#if reconnecting !== undefined}<b>{reconnecting.who}</b
-              >{reconnecting.rest}{:else if parts !== null}<b>{parts[1]}</b
-              >{parts[2]}{:else}{title ?? ""}{/if}</span
+            >{reconnecting !== undefined ? reconnecting.who + reconnecting.rest : title ?? ""}</span
           >
           {#if gameData.pendingTransition !== undefined}
             <CountDown
@@ -372,20 +367,18 @@
   }
   .title {
     display: flex;
+    color: var(--amber);
     align-items: center;
     justify-content: center;
     gap: 10px;
     min-height: 26px;
     font-size: min(22px, 5vw);
     text-align: center;
+    text-wrap: balance;
   }
   .table .title {
     margin-top: calc(9 * var(--k));
     padding: 0 8px;
-  }
-  .title b {
-    font-weight: inherit;
-    color: var(--amber);
   }
   .title :global(.count) {
     position: relative;
@@ -653,7 +646,6 @@
     margin-top: 14px;
     min-height: 44px;
     font-size: 24px;
-    text-wrap: balance;
   }
   .wide > .bar.on {
     grid-area: 1/2 / -1 / 3;
@@ -674,7 +666,10 @@
   /* a low window: everything fits down to 600px, then the page scrolls */
   @media (max-height: 740px) {
     .wide > .top {
-      padding: 14px 8px 8px;
+      padding: 14px 8px;
+    }
+    .wide .title {
+      margin-top: 8px;
     }
     .wide > .own:not(.foot) {
       --role: 60px;

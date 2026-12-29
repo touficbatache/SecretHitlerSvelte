@@ -347,7 +347,7 @@
           <Seat name="olivier" />
         </div>
         <hr class="dots" />
-        <p class="status e ts"><b>The President</b> is choosing their Chancellor</p>
+        <p class="status e ts">The President is choosing their Chancellor</p>
       </div>
     </Variant>
     <Variant name="blue (liberal)"><div class="blue panel side" /></Variant>
@@ -449,30 +449,34 @@
   </Tile>
 
   <Tile id="status-line" on="quilt">
-    <Variant isWide name="gold and cream heading">
-      <p class="status e ts"><b>The President</b> is choosing their Chancellor</p>
+    <Variant isWide name="gold heading">
+      <p class="status e ts">The President is choosing their Chancellor</p>
     </Variant>
     <Variant isWide name="with a smaller second line">
       <p class="status e ts">
-        <b>Choose 1 policy</b> to discard
+        Choose 1 policy to discard
         <small>The remaining 2 will go to your Chancellor</small>
       </p>
     </Variant>
     <Variant isWide name="with a note underneath">
       <p class="status e ts">
-        <b>The Chancellor</b> is discarding 1 policy
+        The Chancellor is discarding 1 policy
         <small class="note">
           The President refused the Chancellor's veto request, they're now forced to enact a policy
         </small>
       </p>
     </Variant>
     <Variant isWide name="your turn">
-      <p class="status e ts"><b>Your turn:</b> choose your Chancellor</p>
+      <p class="status e ts">Your turn: choose your Chancellor</p>
     </Variant>
     <Variant isWide name="someone is reconnecting">
       <p class="status e ts">
-        <Icon name="spinner" size={22} /> <b>phishman</b> is reconnecting
+        <Icon name="spinner" size={22} /> phishman is reconnecting
       </p>
+    </Variant>
+    <Variant isWide name="what was just enacted, or not">
+      <p class="status e ts">A liberal policy was enacted</p>
+      <p class="status e ts">The President accepted the veto, no policy was enacted</p>
     </Variant>
     <Variant isWide name="result of a vote, with a tick or a cross">
       <p class="status e ts">The Government has succeeded <Icon name="check" size={22} /></p>
@@ -481,14 +485,13 @@
   </Tile>
 
   <Tile id="message-strip" isWide on="quilt">
-    <Variant name="liberal policy enacted">
-      <Message policy="liberal">A liberal policy was enacted</Message>
+    <Variant name="liberal policy, after 3 failed governments">
+      <Message policy="liberal">After 3 failed governments, a liberal policy was enacted</Message>
     </Variant>
-    <Variant name="fascist policy enacted">
-      <Message policy="fascist">After 3 failed governments, a fascist policy was enacted</Message>
-    </Variant>
-    <Variant name={["neutral news (veto accepted)", "with countdown"]}>
-      <Message {seconds}>The President accepted the veto, no policy was enacted</Message>
+    <Variant name={["fascist policy, after 3 failed governments", "with countdown"]}>
+      <Message policy="fascist" {seconds}>
+        After 3 failed governments, a fascist policy was enacted
+      </Message>
     </Variant>
     <Variant name="move being sent">
       <Message icon="spinner">Sending your move…</Message>
@@ -720,7 +723,9 @@
 
   <Tile id="countdown" on="quilt">
     <Variant name="small, next to a message">
-      <Message policy="liberal" {seconds}>A liberal policy was enacted</Message>
+      <Message policy="liberal" {seconds}>
+        After 3 failed governments, a liberal policy was enacted
+      </Message>
     </Variant>
     <Variant name="large (intro)"><Countdown isLarge {seconds} /></Variant>
   </Tile>

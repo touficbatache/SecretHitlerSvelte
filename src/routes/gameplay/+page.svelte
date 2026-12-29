@@ -265,11 +265,12 @@
   let reconnectWords: ReconnectingWords | undefined
   $: reconnectWords = reconnectingWords($reconnecting)
   $: title =
-    $gameData?.subStatus === "presidentialPower_callSpecialElection" &&
+    pause?.text ??
+    ($gameData?.subStatus === "presidentialPower_callSpecialElection" &&
     $gameData.presidentialPower !== undefined &&
     nextPresident !== undefined
       ? `The next President is ${nameInText(nextPresident.name)}`
-      : minimizedText
+      : minimizedText)
 
   /** The player is choosing again, so "Try again" would send what they no longer want. */
   function forgetFailedMove() {
@@ -462,14 +463,16 @@
             {:else if sendingText !== undefined}
               <svelte:component this={look.Message} icon="spinner">{sendingText}</svelte:component>
             {/if}
-            {#if pause !== undefined}
-              <svelte:component this={look.Message} policy={pause.policy}>
-                {pause.text}
-              </svelte:component>
-            {:else if $enacted !== undefined && !hasGameEnded}
-              <svelte:component this={look.Message} policy={$enacted.policy}>
-                {$enacted.text}
-              </svelte:component>
+            <!-- The title says what happened, unless a bar has its place. Players saw the government's card
+                 land on its board, so only the top policy after 3 failed governments needs a message -->
+            {#if $enacted !== undefined && !hasGameEnded}
+              {#if $gameData.status === "election"}
+                <svelte:component this={look.Message} policy={$enacted.policy}>
+                  {$enacted.text}
+                </svelte:component>
+              {:else}
+                <p class="sr-only" role="status">{$enacted.text}</p>
+              {/if}
             {/if}
           </div>
 
