@@ -331,3 +331,36 @@ test("the policies that the President peeks at come from the pile, and go back t
   await expect(phase(bob, "presidentialPower_policyPeek")).toHaveCount(1)
   await expect(bob.locator("ol.hand > li.flown")).toHaveCount(3)
 })
+
+test("the cards come from the draw pile, also when the page has only just opened", async ({
+  browser,
+}) => {
+  test.skip(!isNewLook, "nothing is dealt in today's look")
+  for (const viewport of [PHONE, COMPUTER]) {
+    const page: Page = await (await browser.newContext({ viewport })).newPage()
+    await page.addInitScript(() => {
+      const starts: number[][] = ((window as any).starts = [])
+      const animate: typeof Element.prototype.animate = Element.prototype.animate
+      Element.prototype.animate = function (...options) {
+        const animation: Animation = animate.apply(this, options)
+        if (this.classList.contains("turning")) {
+          // Its first moment, before it leaves the pile
+          const { left, top, width, height }: DOMRect = this.getBoundingClientRect()
+          starts.push([left + width / 2, top + height / 2])
+        }
+        return animation
+      }
+    })
+    await page.goto(`/design/gameplay?phase=presidentialPower_policyPeek`)
+    await expect.poll(() => page.evaluate(() => (window as any).starts.length)).toBe(3)
+    const pile: Awaited<ReturnType<Locator["boundingBox"]>> = await page
+      .locator('[data-pile="Draw"]')
+      .boundingBox()
+    if (pile === null) throw new Error("No draw pile")
+    for (const [x, y] of await page.evaluate(() => (window as any).starts as number[][])) {
+      expect(Math.abs(x - pile.x - pile.width / 2)).toBeLessThan(3)
+      expect(Math.abs(y - pile.y - pile.height / 2)).toBeLessThan(3)
+    }
+    await page.context().close()
+  }
+})
