@@ -73,8 +73,9 @@
     }
   })
 
-  let innerWidth: number = 0
-  let innerHeight: number = 0
+  // Known from the start, not from the first "resize": the cards are dealt from where the pile is by then
+  let innerWidth: number = window.innerWidth
+  let innerHeight: number = window.innerHeight
   $: isWide = innerWidth >= 900 && innerWidth > innerHeight
 
   $: players = gameData.players
