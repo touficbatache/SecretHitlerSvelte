@@ -100,6 +100,7 @@ test("every variant is written in its tile", () => {
     // Some tiles take their names, or all they show, from another file
     const texts: string[] = [content]
     if (content.includes("<Movements")) texts.push(gallery.get("Movements.svelte") ?? "")
+    if (content.includes("<ReactionLooks")) texts.push(gallery.get("ReactionLooks.svelte") ?? "")
     if (content.includes("CHARACTER_NAMES")) texts.push(gallery.get("character_names.ts") ?? "")
     return piece.variants
       .filter((variant) => !texts.some((text) => text.includes(`"${variant}"`)))

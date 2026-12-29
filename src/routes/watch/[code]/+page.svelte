@@ -9,6 +9,8 @@
   import PlayfulSpinner from "$lib/components/PlayfulSpinner.svelte"
   import { rtdb } from "$lib/firebase"
   import { type GameData, watchedGameStore } from "$lib/game_data"
+  import { liveReactions } from "$lib/live_reactions"
+  import type { Reactions } from "$lib/reactions"
 
   // A public game, for someone who isn't playing in it. This isn't one of the game routes (see
   // routing.ts): a spectator has no presence and never moves the game on.
@@ -17,6 +19,7 @@
 
   const watchedGame: Readable<GameData | null | undefined> =
     code !== undefined ? watchedGameStore(() => rtdb, code) : readable(null)
+  const reactions: Reactions = liveReactions(() => rtdb, readable(code))
 
   // Once it's archived, the code may be another game's: the address becomes the archived game's, for
   // when the page is opened again
@@ -25,7 +28,7 @@
 </script>
 
 {#if $watchedGame && code !== undefined}
-  <GameViewer {code} leave={() => goto("/")} store={watchedGame} />
+  <GameViewer {code} leave={() => goto("/")} {reactions} store={watchedGame} />
 {:else if $watchedGame === undefined}
   <PlayfulSpinner color="#fff" />
 {:else}

@@ -42,6 +42,24 @@ players and the bottom strip leave, with equal gaps of 20 px at most. On a short
 is worked out in the styles of [`Table.svelte`](../src/lib/design/screens/Table.svelte), from the height of the
 window: what is in the block has to be counted there (`--left`, `--pieces`, `--gaps`), or it isn't in the middle.
 
+## Reactions
+
+A player's reaction is written straight in the database, and its rules check it (see "Reactions" in the
+[API's README](https://github.com/touficbatache/SecretHitlerFirebase#readme)). Only the last one of each player is
+kept, and it goes away with the game. The server says in `canReact` who may send what, so an older server shows
+no button at all.
+
+- A reaction takes the place of the player's coin when the players are on the screen. When the bar
+  hides the players, it goes between the two boards: left, right, middle, and a fourth one takes the place of the oldest.
+- It lasts 2.3 seconds, in `REACTION_MS` and in the styles of [`Reaction.svelte`](../src/lib/design/Reaction.svelte),
+  [`Seat.svelte`](../src/lib/design/Seat.svelte) and [`ReactButton.svelte`](../src/lib/design/ReactButton.svelte).
+  The rules allow one every 2 seconds: a little less, so that a slow connection never refuses one.
+- The screen can change while a reaction shows, and it goes on in its new place. That is what `--since` is for: the
+  movement starts as far in as it already was.
+- Whoever comes back doesn't see the old ones, and without a connection the button is off: the database would keep
+  the reaction and send it once its moment has passed.
+- `/design/table?react` shows them without a server, and `?react=all` shows everybody at once.
+
 ## Windows
 
 Every window over a page, in both looks, is made with

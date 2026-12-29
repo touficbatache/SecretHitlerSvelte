@@ -19,6 +19,7 @@
   import type { GameData } from "$lib/game_data"
   import { nameInText } from "$lib/nickname"
   import type { Player } from "$lib/player"
+  import type { ShownReaction } from "$lib/reactions"
   import { playersToWaitFor } from "$lib/turn"
 
   export let gameData: GameData
@@ -27,6 +28,8 @@
   export let watching: boolean = false
   /** The vote is on its way. */
   export let isSending: boolean = false
+  /** What the players say, by their id. */
+  export let reactions: ReadonlyMap<string, ShownReaction> = new Map()
 
   const dispatch: EventDispatcher<{ info: null; leave: null; vote: boolean }> =
     createEventDispatcher<{ info: null; leave: null; vote: boolean }>()
@@ -60,6 +63,12 @@
       : // On a phone, they are smaller on a short one, and with many players
         Math.max(47, Math.min(64, 64 - (780 - innerHeight) * 0.074)) - (voters.length > 4 ? 10 : 0),
   )
+
+  /** The largest drawing, and its words. It gets smaller where there is less room. */
+  $: reactionSizes =
+    size < 60
+      ? `--largest: ${isWide ? 53 : 56}px; --words: 13px`
+      : `--largest: ${isWide ? 70 : 71}px; --words: ${isWide ? 16 : 15}px`
 
   $: isOpen = gameData.subStatus === "election_voting"
   $: sentVote = self?.vote()
@@ -105,7 +114,8 @@
   bind:clientWidth={width}
   class="picking strip election {colour}"
   class:dotted={self?.membership === undefined}
-  style="--rows: 1; --per-row: {perRow}"
+  class:rows={rows > 2}
+  style="--rows: 1; --per-row: {perRow}; {reactionSizes}"
 >
   <header>
     <button
@@ -153,6 +163,7 @@
           isSelf={player.id === self?.id}
           name={player.name}
           plate={player.isPresident ? "President" : "Chancellor"}
+          reaction={reactions.get(player.id)}
           {size}
         />
       </li>
@@ -168,6 +179,7 @@
           isExecuted={player.isExecuted}
           isReconnecting={!player.isConnected}
           name={player.name}
+          reaction={reactions.get(player.id)}
           {size}
         />
       </li>
@@ -305,6 +317,13 @@
     max-width: 116px;
     font-size: 14px;
     line-height: 17px;
+  }
+  /* The room above a coin, for a reaction */
+  .election li {
+    --above: calc(8px + 6 * var(--g));
+  }
+  .rows .voters > li {
+    --above: calc(5px + 6 * var(--g));
   }
   .voters :global(.seat > .name) {
     max-width: calc(var(--W) * 0.225);

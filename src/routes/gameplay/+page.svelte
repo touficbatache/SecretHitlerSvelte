@@ -43,6 +43,7 @@
   import { type OfflineWatch, watchOffline } from "$lib/offline"
   import type { GameSubStatus } from "$lib/phase"
   import type { Player } from "$lib/player"
+  import type { Reactions } from "$lib/reactions"
   import { statusText } from "$lib/status_text"
   import { createTimers, type Timers } from "$lib/timers"
   import { ownTurnText, playersToWaitFor } from "$lib/turn"
@@ -51,6 +52,8 @@
   const live: Readable<GameData | undefined> = getContext("gameData") as Readable<
     GameData | undefined
   >
+
+  const reactions: Reactions = getContext("reactions")
 
   const isNewLook: boolean = usesNewLook()
 
@@ -295,6 +298,7 @@
           {flownPolicies}
           {hasBar}
           {isSending}
+          {reactions}
           reconnecting={ownTurn === undefined ? reconnectWords : undefined}
           on:info={openInfo}
           on:leave={askToLeave}

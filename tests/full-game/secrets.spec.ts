@@ -41,7 +41,8 @@ test("what a player may see isn't a leak", () => {
     JSON.stringify({ t: "d", d: { r: 1, b: { s: "ok", d: {} } } }),
     put("ongoingGames/123456/connected", { a: true, b: false }),
     put("users/a/settings", { streamerMode: true }),
-    put("playerViews/123456/a", view(ada)),
+    put("reactions/123456", { b: { name: "bravo", at: 1 } }),
+    put("playerViews/123456/a", view(ada, { canReact: "all" })),
     put(
       "playerViews/123456/a",
       view(ada, { subStatus: "legislativeSession_presidentDiscardingPolicy", hand: "liberal" }),

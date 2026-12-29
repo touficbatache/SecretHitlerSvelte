@@ -120,7 +120,7 @@ export async function closeLobby(code: string): Promise<void> {
 }
 
 async function removeGame(code: string, archive: Record<string, unknown>): Promise<void> {
-  const nodes: string[] = ["ongoingGames", "playerViews", "spectatorViews", "watchers"]
+  const nodes: string[] = ["ongoingGames", "playerViews", "spectatorViews", "watchers", "reactions"]
   await rawDb("PATCH", "", {
     ...Object.fromEntries(nodes.map((node) => [`${node}/${code}`, null])),
     ...archive,
@@ -737,6 +737,15 @@ function viewOf(game: any, viewerId: string): Record<string, unknown> {
       (isPresident || isChancellor) && session?.chancellorPolicies,
   }[game.subStatus as string]
 
+  const isPlaying: boolean = !["waiting", "settingUp", "gameEnded"].includes(game.status)
+  const isLegislating: boolean = [
+    "legislativeSession_presidentDiscardingPolicy",
+    "legislativeSession_chancellorDiscardingPolicy",
+    "legislativeSession_chancellorSeekingVeto",
+  ].includes(game.subStatus)
+  const canReact: boolean =
+    viewer !== undefined && isPlaying && !(isLegislating && (isPresident || isChancellor))
+
   return {
     schema: 1,
     key: game.key,
@@ -787,6 +796,7 @@ function viewOf(game: any, viewerId: string): Record<string, unknown> {
     },
     ownVote: isVoteOpen ? session?.votes?.[viewerId] : undefined,
     hand: hand || undefined,
+    canReact: canReact ? (viewer.isExecuted ? "executed" : "all") : undefined,
   }
 }
 

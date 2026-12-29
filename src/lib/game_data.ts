@@ -19,8 +19,11 @@ import {
   isClosedLobby,
   type StoredView,
 } from "$lib/player_view"
+import type { AllowedReactions } from "$lib/reactions"
 
 export interface GameData {
+  /** Which reactions this player may send now. Undefined when they can't, or only watch. */
+  readonly canReact: AllowedReactions | undefined
   readonly connected: {
     [playerId: string]: boolean
   }

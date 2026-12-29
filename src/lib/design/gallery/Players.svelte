@@ -5,6 +5,7 @@
   import Choices from "$lib/design/Choices.svelte"
   import { CHARACTER_NAMES } from "$lib/design/gallery/character_names"
   import Group from "$lib/design/gallery/Group.svelte"
+  import ReactionLooks from "$lib/design/gallery/ReactionLooks.svelte"
   import Tile from "$lib/design/gallery/Tile.svelte"
   import Variant from "$lib/design/gallery/Variant.svelte"
   import type { Candidate } from "$lib/design/picking"
@@ -76,6 +77,8 @@
       </div>
     </Variant>
   </Tile>
+
+  <Tile id="reaction" isWide on="quilt"><ReactionLooks /></Tile>
 
   <Tile id="pick-seal" isWide on="quilt">
     <Variant name="can be picked"><Seal size={75} /></Variant>

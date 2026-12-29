@@ -7,6 +7,7 @@
   import Variant from "$lib/design/gallery/Variant.svelte"
   import Icon from "$lib/design/Icon.svelte"
   import MenuRow from "$lib/design/MenuRow.svelte"
+  import ReactButton from "$lib/design/ReactButton.svelte"
   import Switch from "$lib/design/Switch.svelte"
   import TextField from "$lib/design/TextField.svelte"
   import { createHold, type Hold } from "$lib/hold"
@@ -224,6 +225,17 @@
     <Variant name="keyboard focus"><span class="focused toggle" /></Variant>
   </Tile>
 
+  <Tile id="react-button" isWide on="quilt">
+    <Variant name="tap it: the panel with the 8 reactions">
+      <div class="reacts"><ReactButton allowed="all" /></div>
+    </Variant>
+    <Variant name="an executed player only has 2">
+      <div class="reacts"><ReactButton allowed="executed" /></div>
+    </Variant>
+    <Variant name="without a connection">
+      <div class="reacts low"><ReactButton allowed="all" isOnline={false} /></div>
+    </Variant>
+  </Tile>
   <Tile id="text-field" isWide>
     <Variant name="with undo and save buttons (home)">
       <div class="w340">
@@ -303,6 +315,18 @@
 </Group>
 
 <style>
+  .reacts {
+    --picks-width: min(100vw - 66px, 371px);
+    --picks-bottom: 56px;
+    position: relative;
+    width: min(100vw - 66px, 371px);
+    height: 330px;
+  }
+  .reacts.low {
+    width: 46px;
+    height: 46px;
+  }
+
   .w160 {
     width: 160px;
   }

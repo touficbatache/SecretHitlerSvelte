@@ -4,6 +4,7 @@
   import PickBar from "$lib/design/PickBar.svelte"
   import type { PickReason } from "$lib/design/picking"
   import { previewGame } from "$lib/design/screens/previews/table_game"
+  import { previewReactions } from "$lib/design/screens/previews/table_reactions"
   import Table from "$lib/design/screens/Table.svelte"
   import type { GameData } from "$lib/game_data"
   import type { GameSubStatus } from "$lib/phase"
@@ -36,6 +37,7 @@
   title={query.has("old")
     ? "This game was never finished"
     : ownTurnText(gameData) ?? statusText(gameData.subStatus)}
+  reactions={previewReactions(gameData, query)}
   watching={query.has("watching")}
 >
   <svelte:fragment slot="bar">

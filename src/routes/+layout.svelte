@@ -19,6 +19,7 @@
   import Icon from "$lib/design/Icon.svelte"
   import { listenForAuthChanges, rtdb, setUserName } from "$lib/firebase"
   import { type GameData, gameDataStore } from "$lib/game_data"
+  import { liveReactions } from "$lib/live_reactions"
   import { isVerifyingEmail, readPasswordResetEmail } from "$lib/local_session"
   import { hasNewLook, usesNewLook } from "$lib/new_look"
   import { cleanNickname, isComposing, nicknameProblem } from "$lib/nickname"
@@ -110,6 +111,10 @@
   const gameCode: Writable<string | undefined> = writable(undefined)
   const gameData: Readable<GameData | undefined> = gameDataStore(() => rtdb, gameCode)
   setContext("gameData", gameData)
+  setContext(
+    "reactions",
+    liveReactions(() => rtdb, gameCode),
+  )
 
   $: if (browser) {
     ApiClient.init(data.apiURL)

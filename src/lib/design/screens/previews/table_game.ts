@@ -86,7 +86,19 @@ export function previewGame(subStatus: GameSubStatus, query: URLSearchParams): G
   )
   const alive: Player[] = all.filter((player) => !player.isExecuted)
 
+  /** The President and the Chancellor can't react while they choose policies. */
+  const isChoosing: boolean =
+    isSession &&
+    !subStatus.includes("sessionEnded") &&
+    (president === 0 || (chancellor === 0 && !isOver))
+
   return {
+    canReact:
+      isOver || isChoosing || query.has("old") || query.has("watching")
+        ? undefined
+        : isExecuted(0)
+        ? "executed"
+        : "all",
     connected: {},
     currentSession: {
       president: () => all[president],
