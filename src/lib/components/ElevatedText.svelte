@@ -1,3 +1,4 @@
+<!-- OLD LOOK: only the old look uses this file (see docs/old-look.md) -->
 <script lang="ts">
   export let weight:
     | "thin"

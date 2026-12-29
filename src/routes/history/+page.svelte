@@ -154,6 +154,7 @@
   {:catch}
     <LoadFailed />
   {/await}
+  <!-- OLD LOOK -->
 {:else}
   <div class="w-full h-full flex flex-col">
     <div class="relative p-4">
@@ -353,6 +354,7 @@
       <PlayfulButton on:click={() => (errorAlertOpen = false)} size="small">Close</PlayfulButton>
     </div>
   </FloatingWindow>
+  <!-- END OF OLD LOOK -->
 {/if}
 
 <style lang="postcss">

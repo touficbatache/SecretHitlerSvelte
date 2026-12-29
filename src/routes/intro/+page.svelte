@@ -23,7 +23,7 @@
     GameData | undefined
   >
 
-  // Today's look has other pages, and counts for one more second
+  // The old look has other pages, and counts for one more second
   const PAGES_TODAY: Record<PlayerMembership, number[]> = {
     liberal: [6000, 13000, 14000],
     fascist: [6000, 15000, 12000],
@@ -58,7 +58,7 @@
           now,
         )
   $: seconds = endsAt === undefined ? undefined : Math.max(1, Math.ceil((endsAt - now) / 1000))
-  // Without the explanations, today's look stays on the role
+  // Without the explanations, the old look stays on the role
   $: stepShown = isShort ? 1 : moment.page ?? 4
 </script>
 
@@ -76,6 +76,7 @@
   {:catch}
     <LoadFailed />
   {/await}
+  <!-- OLD LOOK -->
 {:else if $gameData?.players}
   {#if stepShown < 4}
     <div class="absolute top-5 inset-x-0 mx-2" transition:fade={{ duration: 300 }}>
@@ -120,4 +121,5 @@
       until={endsAt}
     />
   {/if}
+  <!-- END OF OLD LOOK -->
 {/if}

@@ -607,7 +607,7 @@ test("in streamer mode, the code to join a game isn't shown while it is typed", 
   await alice.goto("/joinGame")
   await pinBoxes(alice).first().click()
   await alice.keyboard.type("1234")
-  // The new look draws the digits over one invisible field. Today's has a field for each
+  // The new look draws the digits over one invisible field. The old one has a field for each
   const boxes: Locator = alice.locator(isNewLook ? ".boxes" : ".masked")
   if (isNewLook) await expect(boxes).toHaveText(/1\s*2\s*3\s*4/)
   else await expect(boxes).toHaveCount(0)
@@ -694,7 +694,7 @@ test("a wrong sign-in code says so, and the right one then signs in", async ({ b
 test("refreshing the public games shows a new one and keeps the typed code", async () => {
   await alice.evaluate(() => localStorage.removeItem("gameCode"))
   await alice.goto("/joinGame")
-  // Today's look says how many games there are, the new one shows them on tickets
+  // The old look says how many games there are, the new one shows them on tickets
   await expect(
     alice.getByText(isNewLook ? "No one's playing right now" : "Join & play (0)"),
   ).toBeVisible()

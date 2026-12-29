@@ -2,11 +2,11 @@
 
 The commands are in the [`README`](../README.md#tests).
 
-## Both looks
+## On each pull request
 
-Players choose between today's look and the new one, so every browser test runs in both:
-`npm run test:e2e` and `npm run test:e2e:new`. Run the files a change touches in both looks before the
-first push. GitHub runs all of them on each pull request, on 16 machines (8 parts for each look).
+Run the files a change touches before the first push. GitHub runs all of them on each pull request, on 8
+machines. Nothing tests the old look any more, except `npm run test:e2e:old` on a computer: see
+[`old-look.md`](old-look.md).
 
 A new push to a pull request cancels the run of the previous one. GitHub shows those runs as cancelled:
 they aren't failures.
@@ -39,14 +39,14 @@ API's repository has the same one: change both together.
   GitHub's machines are sometimes slow, and the test then fails by chance. Use `expect.poll`, or measure the time
   in the page itself.
 
-- In the new look, the loading screen can be in front of the page just after `goto` or `reload`. Playwright waits for it
+- The loading screen can be in front of the page just after `goto` or `reload`. Playwright waits for it
   before a click, but not before the mouse's wheel, the keyboard or a screenshot: wait for `html.opening` to be gone.
 - The emulators need Java.
 - The tests of one folder share the emulators and a fake API, so they run one at a time. Two runs at once
   need two copies of the repository with different ports.
 - The first test can time out while Vite prepares the app for the first time. Run it again before looking
   for a bug.
-- Today's playful buttons contain their text twice. Find them with `playfulButton(page, "Create game")`
+- The old playful buttons contain their text twice. Find them with `playfulButton(page, "Create game")`
   from `tests/e2e/helpers.ts`, not by their exact name.
 - Playwright's `"**/login"` doesn't match `/login?next=…`. Compare `url.pathname` instead.
 - Chromium only pretends to be an iPhone. What depends on Safari has to be checked on a real one.

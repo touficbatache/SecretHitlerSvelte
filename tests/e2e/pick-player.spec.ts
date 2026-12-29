@@ -103,7 +103,7 @@ test.beforeEach(async () => {
   await resetApi()
 })
 
-/** The players that can be picked, in the whole page. In today's look, the other buttons aren't divs. */
+/** The players that can be picked, in the whole page. In the old look, the other buttons aren't divs. */
 const pickable: () => Locator = () =>
   isNewLook
     ? alice.getByRole("radio", { disabled: false })
@@ -213,7 +213,7 @@ for (const { title, code, subStatus, asks, tellsOthers, confirm, ...picking } of
 }
 
 test("on a phone, the size of each team stays in sight while somebody plays", async () => {
-  test.skip(!isNewLook, "Today's look has it in Game info")
+  test.skip(!isNewLook, "The old look has it in Game info")
   const code: string = "700139"
   await alice.setViewportSize({ width: 320, height: 568 })
   for (const subStatus of [
@@ -236,7 +236,7 @@ test("on a phone, the size of each team stays in sight while somebody plays", as
 })
 
 test("the new look shows who can't be picked, says why, and doesn't pick them", async () => {
-  test.skip(!isNewLook, "today's window leaves them out")
+  test.skip(!isNewLook, "the old window leaves them out")
   const code: string = "700126"
   await db(
     "PUT",

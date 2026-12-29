@@ -89,7 +89,7 @@
       font-size: 17px;
     }
   }
-  /* The texts are the same as in today's look, which gives them its own colours */
+  /* The texts are the same as in the old look, which gives them its own colours */
   .text :global(h3) {
     color: var(--amber);
     font: var(--weight) 24px/1.05 var(--title-font);

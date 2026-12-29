@@ -113,6 +113,7 @@
       <LoadFailed />
     {/await}
   </Decor>
+  <!-- OLD LOOK -->
 {:else if game !== undefined}
   <Decor
     gameCode={code}
@@ -181,4 +182,5 @@
       {/if}
     </div>
   </Decor>
+  <!-- END OF OLD LOOK -->
 {/if}

@@ -133,20 +133,19 @@
       }
     </style>
 
-    <!-- While the app opens in the new look, its page is covered: see "Opening the app" in
-      docs/new-look.md. The previews of the new look (/design) have no cover -->
+    <!-- While the app opens, its page is covered: see "Opening the app" in docs/new-look.md. The previews
+      of the new look (/design) have no cover, and neither has the old look (see docs/old-look.md) -->
     <script>
+      let saved = {}
       try {
-        if (
-          localStorage.getItem("design") === "new" &&
-          !/^\/design(\/|$)/.test(location.pathname)
-        ) {
-          document.documentElement.classList.add("opening")
-          // Then most of it is on the device (see open_app.ts)
-          if (localStorage.getItem("loaded")) document.documentElement.classList.add("again")
-        }
+        saved = { design: localStorage.getItem("design"), loaded: localStorage.getItem("loaded") }
       } catch {
-        // Without site data, it is today's look (see src/lib/new_look.ts)
+        // Without site data, nothing is remembered: it opens as for a first visit
+      }
+      if (saved.design !== "old" && !/^\/design(\/|$)/.test(location.pathname)) {
+        document.documentElement.classList.add("opening")
+        // Then most of it is on the device (see open_app.ts)
+        if (saved.loaded) document.documentElement.classList.add("again")
       }
     </script>
     <!-- What the loading screen shows before anything is downloaded, so it has no other file than the

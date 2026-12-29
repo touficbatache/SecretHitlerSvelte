@@ -1,3 +1,4 @@
+<!-- OLD LOOK: only the old look uses this file (see docs/old-look.md) -->
 <script lang="ts">
   // https://discourse.threejs.org/t/round-edged-box-flat/30012/3
 

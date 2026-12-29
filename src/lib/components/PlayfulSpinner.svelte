@@ -11,6 +11,7 @@
 
 {#if isNewLook}
   <LineIcon name="spinner" size={48} />
+  <!-- OLD LOOK -->
 {:else}
   <Icon
     class="text-5xl animate-[rotator_1.4s_step-end_infinite]"
@@ -18,4 +19,5 @@
     icon="fa:spinner"
     style="color: {color}; stroke: black; stroke-width: 1em; stroke-linecap: round;"
   />
+  <!-- END OF OLD LOOK -->
 {/if}

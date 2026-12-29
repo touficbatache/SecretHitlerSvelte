@@ -64,6 +64,7 @@
       <Creating {failure} on:back={() => goto("/", { replaceState: true })} on:retry={createGame} />
     {/await}
   {/if}
+  <!-- OLD LOOK -->
 {:else if failure !== undefined}
   <div class="w-full h-full flex flex-col justify-center items-center gap-5 px-6 text-center">
     <div class="absolute top-0 left-0">
@@ -84,4 +85,5 @@
 
     <ElevatedText class="text-xl md:text-2xl" weight="extrabold">Creating game...</ElevatedText>
   </div>
+  <!-- END OF OLD LOOK -->
 {/if}

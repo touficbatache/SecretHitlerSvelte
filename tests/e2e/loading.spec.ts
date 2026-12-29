@@ -12,7 +12,7 @@ import { ALICE, db, gameInProgress, isNewLook, resetApi, signIn, sleep, until } 
  * new page is tested as soon as its file exists.
  */
 
-test.skip(!isNewLook, "today's look has no loading screen")
+test.skip(!isNewLook, "the old look has no loading screen")
 
 const PAGES: string[] = readdirSync("src/routes", { recursive: true })
   .map(String)

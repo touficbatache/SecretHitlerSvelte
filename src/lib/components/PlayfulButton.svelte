@@ -33,6 +33,7 @@
   >
     <slot />
   </AccountButton>
+  <!-- OLD LOOK -->
 {:else}
   <button
     bind:this={btn}
@@ -86,6 +87,7 @@
       <slot />
     </span>
   </button>
+  <!-- END OF OLD LOOK -->
 {/if}
 
 <style lang="postcss">

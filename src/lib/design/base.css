@@ -1,6 +1,6 @@
 /* The new look: colours, fonts and text styles.
 
-   Every rule of the new look sits under .new-look. Today's pages don't have that class, so names
+   Every rule of the new look sits under .new-look. The old pages don't have that class, so names
    like .btn or .card can't touch them. */
 
 /* The app's own two files, under names of our own: Safari would take the bold Futura of the iPhone or

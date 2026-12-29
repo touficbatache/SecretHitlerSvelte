@@ -68,8 +68,8 @@ const DRAWING: Record<string, unknown> = {
   },
 }
 
-test("today's look has no reactions", async () => {
-  test.skip(isNewLook, "only in today's look")
+test("the old look has no reactions", async () => {
+  test.skip(isNewLook, "only in the old look")
   await db("PUT", `ongoingGames/${CODE}`, gameInProgress())
   await enterGame(alice, CODE, "/gameplay")
   await rawDb("PUT", `reactions/${CODE}/${BOB.uid}`, { name: "bravo", at: Date.now() })

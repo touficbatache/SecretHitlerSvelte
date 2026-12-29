@@ -142,6 +142,7 @@
 <svelte:window bind:innerWidth />
 
 {#if isMounted && gameData?.players}
+  <!-- OLD LOOK -->
   {#if innerWidth >= 768 && !isNewLook}
     <div
       class="absolute left-0 inset-y-16 w-[19rem] flex flex-col justify-between ml-16 mr-4 p-7 frame-indented bg-[#141414]"
@@ -202,11 +203,13 @@
       </PaperBack>
     </div>
   {/if}
+  <!-- END OF OLD LOOK -->
 
   <div
     class="relative w-full h-full flex flex-col justify-between md:justify-center"
     transition:fade={isNewLook ? { duration: 0 } : { delay: 500, duration: 500, easing: quartOut }}
   >
+    <!-- OLD LOOK -->
     {#if !isNewLook}
       <div
         class="pointer-events-none absolute inset-x-0 top-0 px-6 py-4 block md:hidden bg-gradient-to-b from-black to-transparent"
@@ -218,9 +221,11 @@
         />
       </div>
     {/if}
+    <!-- END OF OLD LOOK -->
 
     <slot {askToLeave} openInfo={() => (infoOpen = true)} />
 
+    <!-- OLD LOOK -->
     {#if !isNewLook}
       <PaperBack
         classes="!absolute inset-x-6 bottom-4 block md:hidden"
@@ -263,6 +268,7 @@
         </div>
       </PaperBack>
     {/if}
+    <!-- END OF OLD LOOK -->
 
     {#if isNewLook}
       {#await import("$lib/design/screens/Table.svelte") then { GameInfo }}
@@ -296,6 +302,7 @@
           press={revealHold.press}
         />
       {/await}
+      <!-- OLD LOOK -->
     {:else}
       <FloatingWindow
         bind:open={infoOpen}
@@ -424,11 +431,13 @@
           </PlayfulButton>
         </div>
       </FloatingWindow>
+      <!-- END OF OLD LOOK -->
     {/if}
 
     <!-- After the page's own windows, so that it opens over them -->
     <Rules bind:open={rulesOpen} gameType={gameData.gameType} />
 
+    <!-- OLD LOOK -->
     {#if !isNewLook}
       <FloatingWindow
         bind:open={showPublicVisibilityStreamerModeWarning}
@@ -462,8 +471,10 @@
         </div>
       </FloatingWindow>
     {/if}
+    <!-- END OF OLD LOOK -->
   </div>
 
+  <!-- OLD LOOK -->
   {#if !isNewLook}
     <FloatingWindow bind:open={showLeaveWarning} classes="w-full md:w-auto px-10 md:px-0">
       <div class="px-6 py-6 flex flex-col gap-4 bg-[#141414] shadow-frame rounded-lg">
@@ -493,4 +504,5 @@
       <ElevatedText class="text-xl md:text-2xl" weight="extrabold">Leaving game...</ElevatedText>
     </FloatingWindow>
   {/if}
+  <!-- END OF OLD LOOK -->
 {/if}

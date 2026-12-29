@@ -1,3 +1,4 @@
+// OLD LOOK: only the old look uses this file (see docs/old-look.md)
 /** The Tailwind classes that draw a role's picture as a background. */
 interface RoleArt {
   /** The round picture of the character. */

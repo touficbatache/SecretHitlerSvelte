@@ -14,7 +14,7 @@
   // home page.
 
   export let error: string = ""
-  /** Today's look on phones, which have little room: a screen has to ask for the logo. */
+  /** The old look on phones, which have little room: a screen has to ask for the logo. */
   export let logoOnPhones: boolean = false
   /** The button at the top left, which sends "back". */
   export let hasBack: boolean = false
@@ -121,6 +121,7 @@
       </div>
     </div>
   </div>
+  <!-- OLD LOOK -->
 {:else}
   <!-- The page is as tall as an iPhone's screen without Safari's bar, which would hide the end of
     this one: hence its own height (dvh), from the top (self-start) -->
@@ -192,6 +193,7 @@
       </div>
     </div>
   </div>
+  <!-- END OF OLD LOOK -->
 {/if}
 
 <style>

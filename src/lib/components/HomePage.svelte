@@ -19,7 +19,7 @@
   import { rtdb, setUserName, signOut } from "$lib/firebase"
   import { install, isInstallable } from "$lib/install"
   import { loginPath } from "$lib/join_link"
-  import { setNewLook, usesNewLook } from "$lib/new_look"
+  import { usesNewLook } from "$lib/new_look"
   import { cleanNickname, isComposing } from "$lib/nickname"
   import { loadWins, playerWins } from "$lib/player_wins"
   import { saveUserSetting } from "$lib/user_settings"
@@ -35,7 +35,7 @@
   $: uid = $page.data.user?.uid
   $: if (isNewLook && uid !== undefined) loadWins()
 
-  // The new look changes the nickname in My profile: what follows about it is for today's
+  // The new look changes the nickname in My profile: what follows about it is for the old look
   let btnMenu: HTMLButtonElement
   let inputName: string | undefined
   let nameError: string = ""
@@ -131,6 +131,7 @@
       <InstallSteps on:close={() => (isInstallStepsOpen = false)} />
     {/await}
   {/if}
+  <!-- OLD LOOK -->
 {:else}
   <div class="relative w-full h-full">
     <InstallHint />
@@ -163,14 +164,6 @@
               >Sign in</PlayfulButton
             >
           {/if}
-          <!-- Beta switch: goes away with this look -->
-          <PlayfulButton
-            colors={DIMMED_BUTTON}
-            icon="fa:paint-brush"
-            on:click={() => setNewLook(true)}
-            size="small">New design (beta): off</PlayfulButton
-          >
-          <!-- End of the beta switch -->
           <div class="shrink-0 h-0.25 mt-1 mx-2 bg-neutral-50/30" />
           <PlayfulButton
             icon="fa:question-circle"
@@ -305,4 +298,5 @@
 
     <Rules bind:open={isRulesOpen} />
   </div>
+  <!-- END OF OLD LOOK -->
 {/if}

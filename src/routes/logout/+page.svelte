@@ -21,10 +21,12 @@
   {#await import("$lib/design/screens/SigningOut.svelte") then { default: SigningOut }}
     <SigningOut />
   {/await}
+  <!-- OLD LOOK -->
 {:else}
   <div class="w-full h-full flex flex-col justify-center items-center gap-5 px-6">
     <PlayfulSpinner color="#fff" />
 
     <ElevatedText class="text-xl md:text-2xl" weight="extrabold">Signing out...</ElevatedText>
   </div>
+  <!-- END OF OLD LOOK -->
 {/if}

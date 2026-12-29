@@ -39,6 +39,7 @@
       />
     </div>
   </div>
+  <!-- OLD LOOK -->
 {:else}
   <div class="w-full flex flex-col gap-0.5">
     <label for="shtf-{uuid}" class="px-4 [overflow-wrap:anywhere]">{label}</label>
@@ -58,6 +59,7 @@
       {...{ type }}
     />
   </div>
+  <!-- END OF OLD LOOK -->
 {/if}
 
 <style>

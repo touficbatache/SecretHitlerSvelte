@@ -27,9 +27,11 @@
     {:catch}
       <LoadFailed />
     {/await}
+    <!-- OLD LOOK -->
   {:else}
     {#key data.user.uid}
       <MyAccount hasBack on:back={close} user={data.user} />
     {/key}
+    <!-- END OF OLD LOOK -->
   {/if}
 {/if}

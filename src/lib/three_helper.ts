@@ -1,3 +1,4 @@
+// OLD LOOK: only the old look uses this file (see docs/old-look.md)
 import { type AsyncWritable, useLoader } from "@threlte/core"
 import { useTexture } from "@threlte/extras"
 import { type Texture, TextureLoader } from "three"

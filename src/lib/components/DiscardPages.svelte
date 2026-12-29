@@ -1,8 +1,9 @@
+<!-- OLD LOOK: only the old look uses this file (see docs/old-look.md) -->
 <script lang="ts">
   /**
    * The window of a player who discards, in two pages: the cards to choose from (the slot), then
    * the question. The slot gets `choose`, to call with the index of the card, and `isReturning`,
-   * true once the player has already been to the second page. Only today's look has it.
+   * true once the player has already been to the second page. Only the old look has it.
    */
   import { createEventDispatcher, type EventDispatcher, tick } from "svelte"
   import { cubicIn, cubicOut } from "svelte/easing"

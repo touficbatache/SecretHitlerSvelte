@@ -1,3 +1,4 @@
+<!-- OLD LOOK: only the old look uses this file (see docs/old-look.md) -->
 <script lang="ts">
   import SimpleIconButton from "$lib/components/SimpleIconButton.svelte"
   import { currentDevice, needsInstallHint } from "$lib/install"

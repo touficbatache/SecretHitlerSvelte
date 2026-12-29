@@ -104,9 +104,8 @@ emulator, and a small fake replaces the game API (`tests/e2e/fake-api.ts`). They
 npm run test:e2e
 ```
 
-`npm run test:e2e:new` runs the same tests in the new look, a beta that players turn on in the home
-page's menu (see `src/lib/new_look.ts`). Where the two looks differ, the tests ask
-`isNewLook` in `tests/e2e/helpers.ts`.
+`npm run test:e2e:old` runs the same tests in the old look, which is still in the code but which nobody
+sees any more (see [`docs/old-look.md`](docs/old-look.md)).
 
 `tests/e2e/database.rules.json` is a copy of the backend's `database.rules.json`: update it when those
 rules change.
@@ -129,7 +128,6 @@ npm run test:full
 ```
 
 If the API is elsewhere, give its folder: `SERVER_DIR=/path/to/SecretHitlerFirebase npm run test:full`.
-`DESIGN=new npm run test:full` plays the same games in the new look (see `src/lib/new_look.ts`).
 The players really log in, so `DEV=true` can't be in the API's `functions/.env` or `functions/.env.local`.
 
 ### On GitHub

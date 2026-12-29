@@ -18,7 +18,6 @@
   import RoleCard from "$lib/design/RoleCard.svelte"
   import WinsBox from "$lib/design/WinsBox.svelte"
   import { currentDevice, isInstallable, needsInstallHint } from "$lib/install"
-  import { setNewLook } from "$lib/new_look"
   import type { Wins } from "$lib/wins"
 
   export let isSignedIn: boolean
@@ -117,18 +116,6 @@
         >
       </span>
     {/if}
-    <!-- Beta switch: goes away with today's look -->
-    <button
-      aria-checked="true"
-      class="entry"
-      on:click={() => setNewLook(false)}
-      role="switch"
-      type="button"
-    >
-      <Icon name="design" /><span>New design<span class="beta">{" (beta)"}</span></span>
-      <span class="toggle" />
-    </button>
-    <!-- End of the beta switch -->
     <button class="entry" on:click={() => choose("rules")} type="button">
       <Icon name="help" />How to play
     </button>
@@ -446,12 +433,7 @@
       padding-right: 24px;
     }
   }
-  /* the texts don't get smaller than 13px: under this width, they are shorter instead */
-  @media (max-width: 1099px) {
-    .beta {
-      display: none;
-    }
-  }
+  /* the texts don't get smaller than 13px: under this width, this one is shorter instead */
   @media (max-width: 999px) {
     .state {
       display: none;

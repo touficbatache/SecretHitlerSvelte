@@ -71,7 +71,7 @@ async function cardsAreDealt(): Promise<void> {
   })
 }
 
-/** The card that was tapped, in the new look. Today's look asks about it. */
+/** The card that was tapped, in the new look. The old look asks about it. */
 const expectChosen: (page: Page, name: string, words: string | RegExp) => Promise<void> = (
   page,
   name,
@@ -278,7 +278,7 @@ test("with reduced motion, the row is there at once", async ({ browser }) => {
   await page.addInitScript(() => {
     ;(window as any).moves = 0
     document.addEventListener("transitionrun", (event) => {
-      // In today's look, then in the new one
+      // In the old look, then in the new one
       const isCard: boolean = (event.target as Element).matches(
         "li.slot, li.slot .card, ol > li .turning, ol > li .turning *",
       )

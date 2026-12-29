@@ -84,7 +84,7 @@ jobs:
         run: npm test
 
   e2e:
-    name: End-to-end tests (${{ matrix.design }} look, part ${{ matrix.part }})
+    name: End-to-end tests (part ${{ matrix.part }})
     needs: what-to-run
     if: ${{ !cancelled() && needs.what-to-run.outputs.tests != 'false' }}
     # Playwright 1.56 can't install Chromium on Ubuntu 26.04, which ubuntu-latest now is
@@ -94,8 +94,6 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Players choose between today's look and the new one: every test runs in both
-        design: [today, new]
         part: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v4
@@ -129,14 +127,12 @@ jobs:
         run: >
           firebase emulators:exec --config tests/e2e/firebase.json --only auth,database
           --project demo-shtest "npx playwright test --fully-parallel --shard=${{ matrix.part }}/8"
-        env:
-          DESIGN: ${{ matrix.design }}
 
       - name: Upload the Playwright report
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report-${{ matrix.design }}-${{ matrix.part }}
+          name: playwright-report-${{ matrix.part }}
           path: |
             playwright-report/
             test-results/

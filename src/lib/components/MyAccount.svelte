@@ -89,7 +89,7 @@
     resetPassword,
   }
 
-  // Today's look has no frame: Bare only shows what is in it, and takes nothing
+  // The old look has no frame: Bare only shows what is in it, and takes nothing
   const Frame: typeof AccountSteps = look ?? (Bare as unknown as typeof AccountSteps)
   let frame: ComponentProps<AccountSteps>
   $: frame = (
@@ -364,6 +364,7 @@
         {user}
       />
     {/key}
+    <!-- OLD LOOK -->
   {:else if look === undefined}
     <AccountScreen {error} {hasBack} on:back={() => dispatch("back")} title="My account">
       <div class="flex flex-col gap-3 text-center [overflow-wrap:anywhere]">
@@ -415,5 +416,6 @@
         {/if}
       </svelte:fragment>
     </AccountScreen>
+    <!-- END OF OLD LOOK -->
   {/if}
 </svelte:component>

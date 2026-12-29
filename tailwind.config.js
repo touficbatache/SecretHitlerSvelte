@@ -18,6 +18,7 @@ export default {
         "pulse-slow": "pulse 5s cubic-bezier(0.4, 0, 0.6, 1) infinite",
         blink: "blink 4s cubic-bezier(0.4, 0, 0.6, 1) infinite",
       },
+      // OLD LOOK: only the old look uses these pictures (see docs/old-look.md)
       backgroundImage: {
         "board-election-tracker": "url('/board_election_tracker.png')",
         "board-liberal": "url('/board_liberal.png')",
@@ -79,6 +80,7 @@ export default {
         "policy-liberal": "url('/policy_liberal.png')",
         "policy-fascist": "url('/policy_fascist.png')",
       },
+      // END OF OLD LOOK
       backgroundSize: {
         136: "34rem",
       },

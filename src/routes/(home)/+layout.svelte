@@ -7,7 +7,7 @@
 
   /**
    * The home page, at / and in the new look behind the sign-in window (/login), My profile and Account settings
-   * too. It is the same one: it doesn't start again when they open or close. In today's look, they are
+   * too. It is the same one: it doesn't start again when they open or close. In the old look, they are
    * pages, and My profile doesn't exist.
    */
   const isNewLook: boolean = usesNewLook()

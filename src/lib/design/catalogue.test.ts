@@ -163,7 +163,7 @@ test("the colours shown are those of the pieces", () => {
   expect(named.filter(([, name]) => !styles.includes(`var(${name})`))).toEqual([])
 })
 
-test("every style sits under .new-look, away from today's pages", () => {
+test("every style sits under .new-look, away from the old pages", () => {
   for (const file of filesIn(DESIGN).filter((name) => name.endsWith(".css"))) {
     const css: string = codeOf(join(DESIGN, file))
       .replace(/@keyframes[^{]+\{(?:[^{}]*\{[^{}]*\})*\s*\}/g, "")
