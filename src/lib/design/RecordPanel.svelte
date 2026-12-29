@@ -99,7 +99,7 @@
   }
   li {
     display: grid;
-    grid-template-columns: 34px minmax(0, 1fr) auto 58px;
+    grid-template-columns: 34px minmax(0, 1fr) auto 63px;
     align-items: center;
     gap: 9px 10px;
     padding: 12px 0 13px;
@@ -138,7 +138,7 @@
     background: #f0593f;
   }
   .all {
-    grid-template-columns: minmax(0, 1fr) auto 58px;
+    grid-template-columns: minmax(0, 1fr) auto 63px;
     padding-block: 14px;
   }
   .streaks {
@@ -162,17 +162,20 @@
   /* the smallest phones */
   @media (max-width: 359px) {
     li {
-      grid-template-columns: 30px minmax(0, 1fr) auto 50px;
+      grid-template-columns: 30px minmax(0, 1fr) auto 52px;
       column-gap: 6px;
     }
     .all {
-      grid-template-columns: minmax(0, 1fr) auto 50px;
+      grid-template-columns: minmax(0, 1fr) auto 52px;
     }
     b {
       font-size: 17px;
     }
     .score {
       font-size: 13.5px;
+    }
+    .record .rate.rate {
+      font-size: 19px;
     }
     .streaks > p {
       padding-inline: 2px;
