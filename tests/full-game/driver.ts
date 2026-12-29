@@ -50,7 +50,7 @@ interface Seat extends TestUser {
 }
 
 const NAMES: string[] = ["ada", "ben", "cleo", "dino", "ezra", "flo", "gus"]
-// Today's look keeps a smaller window: GitHub's runners draw its 3D board without a graphics card
+// The old look keeps a smaller window: GitHub's runners draw its 3D board without a graphics card
 const DESKTOP: { width: number; height: number } = isNewLook
   ? { width: 1440, height: 900 }
   : { width: 1280, height: 720 }
@@ -686,7 +686,7 @@ function recordShownRevisions(viewer: { ownName: string; isNewLook: boolean }): 
 
   function onTable(selector: string): Element[] {
     return [...document.querySelectorAll(selector)].filter(
-      // The phone's and the large screen's layouts are both in today's page, one of them hidden
+      // The phone's and the large screen's layouts are both in the old page, one of them hidden
       (el) => el.closest(".z-max") === null && el.getClientRects().length > 0,
     )
   }

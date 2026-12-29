@@ -24,6 +24,7 @@
       >
     {/await}
   {/if}
+  <!-- OLD LOOK -->
 {:else}
   <!-- A window with more text than fits on a phone: the text scrolls, the title and the button that
   closes the window stay in place -->
@@ -45,4 +46,5 @@
       </div>
     </div>
   </FloatingWindow>
+  <!-- END OF OLD LOOK -->
 {/if}

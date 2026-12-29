@@ -3,14 +3,14 @@ import { defineConfig } from "@playwright/test"
 /*
  * Full games: one browser per player, the real game API and the real database rules, in the
  * Firebase emulators. Run them with `npm run test:full`, which starts the emulators from the API's
- * repository (see "Full games" in the README). With `DESIGN=new`, in the new look (see
- * src/lib/new_look.ts).
+ * repository (see "Full games" in the README). With `DESIGN=old`, in the old look (see
+ * docs/old-look.md).
  */
 
 const APP_PORT: number = 5181
 const APP_URL: string = `http://127.0.0.1:${APP_PORT}`
 // Not from the helpers: they read the project's name below as soon as they are imported
-const IS_NEW_LOOK: boolean = process.env.DESIGN === "new"
+const IS_NEW_LOOK: boolean = process.env.DESIGN !== "old"
 // Not demo-shtest: the API's repository has settings for that one, which turn its login check off
 const PROJECT_ID: string = "demo-shfull"
 // The helpers of the end-to-end tests read it. The workers get it too: they inherit this process'
@@ -39,22 +39,19 @@ export default defineConfig({
   globalSetup: "./tests/full-game/global-setup.ts",
   use: {
     baseURL: APP_URL,
-    // What "New design (beta)" in the menu and an earlier visit leave in the browser (see
-    // src/lib/design/open_app.ts)
-    storageState: IS_NEW_LOOK
-      ? {
-          cookies: [],
-          origins: [
-            {
-              origin: APP_URL,
-              localStorage: [
-                { name: "design", value: "new" },
-                { name: "loaded", value: "yes" },
-              ],
-            },
+    // What an earlier visit leaves in the browser (see src/lib/design/open_app.ts), or what shows the
+    // old look (see docs/old-look.md)
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: APP_URL,
+          localStorage: [
+            IS_NEW_LOOK ? { name: "loaded", value: "yes" } : { name: "design", value: "old" },
           ],
-        }
-      : undefined,
+        },
+      ],
+    },
     actionTimeout: 30_000,
     navigationTimeout: 90_000,
     screenshot: "only-on-failure",

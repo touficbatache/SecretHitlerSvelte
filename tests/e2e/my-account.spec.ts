@@ -204,7 +204,7 @@ test("the name of the added Google account is refused as a nickname", async ({ b
 test("the nickname is changed in a window over My profile, which gets the focus back", async ({
   browser,
 }) => {
-  test.skip(!isNewLook, "it is changed on the home page in today's look")
+  test.skip(!isNewLook, "it is changed on the home page in the old look")
   for (const [name, newName, size] of [
     ["ines", "inesita", { width: 390, height: 797 }],
     ["ivan", "ivanka", { width: 1280, height: 800 }],
@@ -744,26 +744,8 @@ test("the home menu has every line of the account, and no nickname", async ({ br
   // A playful button has its text twice, and a divider none
   await expect(menu.locator("> *")).toHaveText(
     isNewLook
-      ? [
-          "My profile",
-          "",
-          "Streamer mode",
-          "New design (beta)",
-          "",
-          "How to play",
-          "Account settings",
-          "Sign out",
-        ]
-      : [
-          /Game history/,
-          /Streamer mode: off/,
-          /New design \(beta\)/,
-          /^$/,
-          /How to play/,
-          /^$/,
-          /My account/,
-          /Sign out/,
-        ],
+      ? ["My profile", "", "Streamer mode", "", "How to play", "Account settings", "Sign out"]
+      : [/Game history/, /Streamer mode: off/, /^$/, /How to play/, /^$/, /My account/, /Sign out/],
   )
   await page.context().close()
 })

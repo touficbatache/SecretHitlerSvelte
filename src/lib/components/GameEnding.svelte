@@ -106,6 +106,7 @@
       />
     {/await}
   {/if}
+  <!-- OLD LOOK -->
 {:else}
   <FloatingWindow
     allowDismiss={false}
@@ -230,4 +231,5 @@
       </PlayfulButton>
     </div>
   </FloatingWindow>
+  <!-- END OF OLD LOOK -->
 {/if}

@@ -1065,7 +1065,7 @@ test("ballots show who has voted, and only show how once the vote has ended", as
     .waitFor()
   await bob.getByRole("button", { name: /^Vote( Vote)?$/ }).waitFor()
 
-  // In today's look, each player is drawn twice: in the player list (or as oneself), and in the
+  // In the old look, each player is drawn twice: in the player list (or as oneself), and in the
   // "Votes" list. The new look only has the first one
   const drawn: number = isNewLook ? 1 : 2
 
@@ -1208,7 +1208,7 @@ test("Game info lists each team's pictures in a fixed order, the executed like t
   }
 
   const faces: Locator = info.locator(isNewLook ? 'img[src*="portrait-"]' : '[class*="bg-player-"]')
-  /** "liberal-1", from the class of the picture in today's look, and from its file in the new one. */
+  /** "liberal-1", from the class of the picture in the old look, and from its file in the new one. */
   const pictures: () => Promise<string[]> = () =>
     faces.evaluateAll((elements) =>
       elements.map(

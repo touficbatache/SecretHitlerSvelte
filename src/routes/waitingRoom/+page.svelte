@@ -197,6 +197,7 @@
     {/await}
 
     <Rules bind:open={isRulesOpen} />
+    <!-- OLD LOOK -->
   {:else}
     <FloatingWindow allowDismiss={false} classes="w-full md:w-auto px-10 md:px-0" open={isClosed}>
       <div class="px-6 py-6 flex flex-col gap-4 bg-[#141414] shadow-frame rounded-lg">
@@ -474,5 +475,6 @@
         {/if}
       </div>
     </div>
+    <!-- END OF OLD LOOK -->
   {/if}
 {/if}

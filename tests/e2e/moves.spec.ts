@@ -108,7 +108,7 @@ test("the long intro has five pages, then a large count, on a phone and on a com
   await enterGame(alice, code, "/intro")
 
   if (!isNewLook) {
-    // Today's look has its own pages, in the same time
+    // The old look has its own pages, in the same time
     for (const [seconds, text] of [
       [1, "Your secret role"],
       [10, "To win, enact 5 liberal policies"],
@@ -185,7 +185,7 @@ test("the short intro only has the role, then the count", async () => {
 })
 
 test("a discard reaches the pile before the screen changes, and the others only see a back", async () => {
-  test.skip(!isNewLook, "today's look has no pile")
+  test.skip(!isNewLook, "the old look has no pile")
   const code: string = "700903"
   await alice.setViewportSize(PHONE)
   await bob.setViewportSize(COMPUTER)
@@ -264,7 +264,7 @@ test("a discard reaches the pile before the screen changes, and the others only 
 })
 
 test("a veto that is accepted sends both cards to the pile", async () => {
-  test.skip(!isNewLook, "today's look has no pile")
+  test.skip(!isNewLook, "the old look has no pile")
   const code: string = "700904"
   const session: Record<string, unknown> = {
     presidentId: "carol",
@@ -297,7 +297,7 @@ test("a veto that is accepted sends both cards to the pile", async () => {
 })
 
 test("the policies that the President peeks at come from the pile, and go back to it", async () => {
-  test.skip(!isNewLook, "today's look has no pile")
+  test.skip(!isNewLook, "the old look has no pile")
   const code: string = "700905"
   await alice.evaluate(() => sessionStorage.clear())
   await db(
@@ -335,7 +335,7 @@ test("the policies that the President peeks at come from the pile, and go back t
 test("the cards come from the draw pile, also when the page has only just opened", async ({
   browser,
 }) => {
-  test.skip(!isNewLook, "nothing is dealt in today's look")
+  test.skip(!isNewLook, "nothing is dealt in the old look")
   for (const viewport of [PHONE, COMPUTER]) {
     const page: Page = await (await browser.newContext({ viewport })).newPage()
     await page.addInitScript(() => {

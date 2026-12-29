@@ -16,8 +16,8 @@ const ADMIN: Record<string, string> = {
   "Content-Type": "application/json",
 }
 
-/** Whether the tests run in the new look (see playwright.config.ts), rather than in today's. */
-export const isNewLook: boolean = process.env.DESIGN === "new"
+/** False in `npm run test:e2e:old`, which runs the tests in the old look (see docs/old-look.md). */
+export const isNewLook: boolean = process.env.DESIGN !== "old"
 
 export interface TestUser {
   uid: string
@@ -418,7 +418,7 @@ export async function useNewGoogleAccount(
  * What the two looks show in different ways. The tests say what a player does, and look for it here.
  */
 
-/** The board's "Game info" button: in today's look, the page also has a hidden one. */
+/** The board's "Game info" button: in the old look, the page also has a hidden one. */
 export const gameInfo: (page: Page) => Locator = (page) =>
   page.getByRole("button", { name: "Game info" })
 
@@ -501,7 +501,7 @@ export const streamerMode: (page: Page, state: "on" | "off") => Locator = (page,
     ? page.getByRole("switch", { name: /^Streamer mode/, checked: state === "on" })
     : page.getByRole("button", { name: `Streamer mode: ${state}` })
 
-/** The player's nickname on the home page: today's look has it in the field that changes it. */
+/** The player's nickname on the home page: the old look has it in the field that changes it. */
 export const homeNickname: (page: Page) => Locator = (page) =>
   page.locator(isNewLook ? ".wins .nick" : "#nickname")
 

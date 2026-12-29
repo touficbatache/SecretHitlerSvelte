@@ -101,7 +101,7 @@ test("a page goes at the tap, and the next one shows whole", async ({ browser })
 })
 
 test("the home page stays behind its windows", async ({ browser }) => {
-  test.skip(!isNewLook, "they are pages in today's look")
+  test.skip(!isNewLook, "they are pages in the old look")
   const page: Page = await playerPage(browser)
   await open(page, "/")
   await page
@@ -126,7 +126,7 @@ test("the home page stays behind its windows", async ({ browser }) => {
 test("on a phone, My profile and Account settings are pages like the others", async ({
   browser,
 }) => {
-  test.skip(!isNewLook, "they are always pages in today's look")
+  test.skip(!isNewLook, "they are always pages in the old look")
   const page: Page = await playerPage(browser)
   await page.setViewportSize({ width: 390, height: 844 })
   await open(page, "/")
@@ -159,7 +159,7 @@ test("on a phone, My profile and Account settings are pages like the others", as
 test("what takes too long fades in after its page, and a refresh keeps what was there", async ({
   browser,
 }) => {
-  test.skip(!isNewLook, "today's look shows a spinner")
+  test.skip(!isNewLook, "the old look shows a spinner")
   const page: Page = await playerPage(browser)
   await page.route("**/getActivePublicGames", async (route) => {
     await sleep(1500)
@@ -189,7 +189,7 @@ test("what takes too long fades in after its page, and a refresh keeps what was 
 test("a game goes from its lobby to its end without an empty page in between", async ({
   browser,
 }) => {
-  test.skip(!isNewLook, "today's look changes pages at once")
+  test.skip(!isNewLook, "the old look changes pages at once")
   const code: string = "700401"
   await db(
     "PUT",

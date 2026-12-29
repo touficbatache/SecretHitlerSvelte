@@ -145,6 +145,7 @@
       </svelte:fragment>
     </svelte:component>
   {/if}
+  <!-- OLD LOOK -->
 {:else}
   <FloatingWindow
     allowDismiss={false}
@@ -210,4 +211,5 @@
       </div>
     </div>
   </FloatingWindow>
+  <!-- END OF OLD LOOK -->
 {/if}

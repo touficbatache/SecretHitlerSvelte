@@ -42,12 +42,12 @@ test("every other known error has its own text", () => {
   expect(texts).not.toContain("")
 })
 
-test("where Google can be added has another name in the new look", () => {
+test("where Google can be added has another name in the old look", () => {
   const CODE: string = "auth/account-exists-with-different-credential"
-  expect(textOf(CODE)).toMatch(/add Google in My account\.$/)
-  window.location.pathname = "/design/signIn"
   expect(textOf(CODE)).toMatch(/add Google in Account settings\.$/)
-  window.location.pathname = "/login"
+  Object.assign(globalThis, { localStorage: { getItem: () => "old" } })
+  expect(textOf(CODE)).toMatch(/add Google in My account\.$/)
+  Reflect.deleteProperty(globalThis, "localStorage")
 })
 
 test("a Google window replaced by another one shows nothing", () => {

@@ -175,7 +175,7 @@ test("a window opens and closes with the same movement", async () => {
 })
 
 test("the home page's menu moves like the windows, on a computer and on a phone", async () => {
-  test.skip(!isNewLook, "today's menu has the movement that the windows copy")
+  test.skip(!isNewLook, "the old menu has the movement that the windows copy")
   const computer: { width: number; height: number } | null = alice.viewportSize()
   if (computer === null) throw new Error("no viewport")
   await alice.goto("/")
@@ -341,7 +341,7 @@ test("a page that goes takes its window with it: two pages are never there at on
 test("the sign-in window closes the same way over the home page, and only once", async ({
   browser,
 }) => {
-  test.skip(!isNewLook, "it is a page of its own in today's look")
+  test.skip(!isNewLook, "it is a page of its own in the old look")
   const page: Page = await (await browser.newContext()).newPage()
   await page.goto("/")
   await playfulButton(page, "Create game").click()
@@ -364,7 +364,7 @@ test("the sign-in window closes the same way over the home page, and only once",
 test("Account settings is a window over the home page, and moves like the others", async ({
   browser,
 }) => {
-  test.skip(!isNewLook, "it is a page of its own in today's look")
+  test.skip(!isNewLook, "it is a page of its own in the old look")
   const user: TestUser = await createEmailUser("walt", { hasPhone: true })
   const page: Page = await (await browser.newContext()).newPage()
   await signIn(page, user)
@@ -408,7 +408,7 @@ test("the sign-in window doesn't stay over the page it leads to", async ({ brows
 test("a window glides to the middle of what a phone's keyboard leaves of the screen", async ({
   browser,
 }) => {
-  test.skip(!isNewLook, "today's look leaves it to the browser")
+  test.skip(!isNewLook, "the old look leaves it to the browser")
   const page: Page = await (
     await browser.newContext({ viewport: { width: 390, height: 797 } })
   ).newPage()

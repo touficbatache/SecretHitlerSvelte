@@ -1,9 +1,7 @@
 # The new look
 
-A beta that each player turns on in the home page's menu, with "New design (beta)". The choice is kept in
-the browser (`design` in its local storage), so it is per device. `usesNewLook()` in
-[`src/lib/new_look.ts`](../src/lib/new_look.ts) reads it. Everybody else has today's look: turning the new
-one on for everyone is the owner's decision.
+The design of the whole app. It was a beta that players turned on in the menu, until the end of 2026. The
+look before it is still in the code, and nobody sees it any more: see [`old-look.md`](old-look.md).
 
 ## Seeing the screens
 
@@ -60,11 +58,21 @@ no button at all.
   the reaction and send it once its moment has passed.
 - `/design/table?react` shows them without a server, and `?react=all` shows everybody at once.
 
+## The small screens
+
+- [`Waiting.svelte`](../src/lib/design/screens/Waiting.svelte) is a turning wheel with a sentence under it, or without
+  one: finding the next game, coming back to one, creating one, signing out.
+- [`Notice.svelte`](../src/lib/design/screens/Notice.svelte) is a drawing, a title, a sentence and one or two
+  buttons. It is for a page that has nothing else to show: a link to another game, a game that can't be joined, or
+  one that isn't there.
+
+`/design/notice` and `/design/waiting` show them. Their cases are listed in `/design/all`.
+
 ## Windows
 
 Every window over a page, in both looks, is made with
 [`Overlay.svelte`](../src/lib/components/Overlay.svelte): mostly through `Over` (new look) or
-`FloatingWindow` (today's look). It gives them all the movement of the home page's menu:
+`FloatingWindow` (the old look). It gives them all the movement of the home page's menu:
 200 ms to open, and the same to close. A unit test fails when a window is made without it. The home
 page's own menus are made with it too: "Menu" on a phone, "My account" on a computer.
 
@@ -107,7 +115,7 @@ page's own menus are made with it too: "Menu" on a phone, "My account" on a comp
   ribbon and the medal are drawings of their own, so that both can swing.
 - My profile (`/profile`) has the nickname, the wins, the way to the game history and the statistics. Account settings (`/account`) has
   the email, the phone number and the Google account. Both are pages on a phone, and windows on a computer
-  ([`AccountFrame.svelte`](../src/lib/design/AccountFrame.svelte)). Today's look has neither name: its My account is
+  ([`AccountFrame.svelte`](../src/lib/design/AccountFrame.svelte)). The old look has neither name: its My account is
   `/account`, and `/profile` goes there. A sentence that sends the player there uses `accountPageName` in
   [`new_look.ts`](../src/lib/new_look.ts).
 - The statistics, the leaderboard and the other players' records come from the server, which counts them
@@ -142,7 +150,7 @@ what is inside it: `Screen`, `FullPage` and `AccountScreen` do it, so a new page
 ## Join game
 
 - The codes of the public games always show, in streamer mode too: only the code that the player types is hidden.
-  Today's look hides those of the games to join, since December 2024: somebody could make their game public by
+  The old look hides those of the games to join, since December 2024: somebody could make their game public by
   mistake, make it private again, and find in it a player who had kept the code. That is unlikely, and the owner can
   always create another game.
 - The page shows the first games of each list: 2, or 3 where the code and the two lists are side by side (1260 px wide
@@ -215,7 +223,7 @@ computer, so the boards stay in sight: a player to pick
 the President looks at ([`CardBar.svelte`](../src/lib/design/CardBar.svelte)), and the government to elect with everybody's
 ballots ([`ElectionBar.svelte`](../src/lib/design/ElectionBar.svelte)). Two things still cover the game: the membership card that the President sees
 ([`Membership.svelte`](../src/lib/design/screens/Membership.svelte)), and what an executed player is told, once
-([`Executed.svelte`](../src/lib/design/screens/Executed.svelte)). Nothing can be minimized: today's look still can.
+([`Executed.svelte`](../src/lib/design/screens/Executed.svelte)). Nothing can be minimized: the old look still can.
 
 - The election's bar has the same height from the first vote to the result. The table shows it by itself, so the game
   and the page to watch one have the same. The President and the Chancellor are always both on its first line: when you are
@@ -225,7 +233,7 @@ ballots ([`ElectionBar.svelte`](../src/lib/design/ElectionBar.svelte)). Two thin
   line longer would move them under the player's finger.
 - The two piles show on a phone only while a government holds policies, or while the President looks at the next three.
 - What the bar says is in [`move_words.ts`](../src/lib/design/move_words.ts). Its texts are the new look's own:
-  today's look keeps its question and its "Are you sure?".
+  the old look keeps its question and its "Are you sure?".
 - The Chancellor taps the policy to **enact**. The server is still told which one is **discarded**, the other one.
 - For the other players, the bar shows who has to play. When that player is away for more than 5 seconds,
   "Reconnecting…" takes the place of the text. The hidden text keeps its room, so the boards don't move. Without a
@@ -254,7 +262,7 @@ go from one state of the game to the next.
 
 The server gives 37 seconds, or 8 without the explanations. [`intro.ts`](../src/lib/intro.ts) shares what the server gives between
 the pages, up to the last 3 seconds, so another length needs no change here and a reload comes back to the same page.
-Today's look has its own pages in the same time. To see it: `/design/intro?role=fascist`, `hitler`, or `hitler-alone` for
+The old look has its own pages in the same time. To see it: `/design/intro?role=fascist`, `hitler`, or `hitler-alone` for
 a Hitler who doesn't know the fascists, with `&page=1` to `5` or `count` to stop there, and `&short`.
 
 ## The stamped frames

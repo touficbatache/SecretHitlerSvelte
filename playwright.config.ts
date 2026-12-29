@@ -4,8 +4,8 @@ import { FAKE_API_PORT, isNewLook } from "./tests/e2e/helpers"
 
 /*
  * End-to-end tests: the app runs against the Firebase auth and database emulators, and a fake
- * game API. Run them with `npm run test:e2e`, which starts the emulators, and with
- * `npm run test:e2e:new` for the same tests in the new look (see src/lib/new_look.ts).
+ * game API. Run them with `npm run test:e2e`, which starts the emulators. `npm run test:e2e:old` runs
+ * the same tests in the old look, which nobody sees any more (see docs/old-look.md).
  */
 
 const APP_PORT: number = 5180
@@ -31,22 +31,19 @@ export default defineConfig({
   use: {
     baseURL: APP_URL,
     viewport: { width: 1280, height: 800 },
-    // What "New design (beta)" in the menu and an earlier visit leave in the browser (see
-    // src/lib/design/open_app.ts)
-    storageState: isNewLook
-      ? {
-          cookies: [],
-          origins: [
-            {
-              origin: APP_URL,
-              localStorage: [
-                { name: "design", value: "new" },
-                { name: "loaded", value: "yes" },
-              ],
-            },
+    // What an earlier visit leaves in the browser (see src/lib/design/open_app.ts), or what shows the
+    // old look (see docs/old-look.md)
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: APP_URL,
+          localStorage: [
+            isNewLook ? { name: "loaded", value: "yes" } : { name: "design", value: "old" },
           ],
-        }
-      : undefined,
+        },
+      ],
+    },
   },
   // The app listens on 127.0.0.1, where the tests reach it. With "localhost", Vite listens on
   // whichever address that resolves to first: ::1 on GitHub's runners, so the tests never reach it.

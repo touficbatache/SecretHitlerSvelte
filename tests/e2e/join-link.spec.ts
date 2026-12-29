@@ -223,7 +223,7 @@ test("the waiting room shares the join link, or copies it where the browser can'
 })
 
 test('"Copy code" says that the code is copied, then goes back', async () => {
-  test.skip(!isNewLook, "Today's look has an icon without text")
+  test.skip(!isNewLook, "The old look has an icon without text")
   const code: string = "700079"
   await putLobby(code, ALICE)
   await enterGame(alice, code, "/waitingRoom")

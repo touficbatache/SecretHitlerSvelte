@@ -1,3 +1,4 @@
+<!-- OLD LOOK: only the old look uses this file (see docs/old-look.md) -->
 <script lang="ts">
   import Icon from "@iconify/svelte"
   import { onDestroy } from "svelte"

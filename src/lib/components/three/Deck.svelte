@@ -1,3 +1,4 @@
+<!-- OLD LOOK: only the old look uses this file (see docs/old-look.md) -->
 <script lang="ts">
   import { T } from "@threlte/core"
   import { DEG2RAD } from "three/src/math/MathUtils.js"

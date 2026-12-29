@@ -9,6 +9,7 @@
 
 {#if isNewLook}
   <button class="link small-link" on:click type="button" {...$$restProps}><slot /></button>
+  <!-- OLD LOOK -->
 {:else}
   <button
     class="self-center min-h-11 p-2 underline disabled:opacity-60"
@@ -18,6 +19,7 @@
   >
     <slot />
   </button>
+  <!-- END OF OLD LOOK -->
 {/if}
 
 <style>

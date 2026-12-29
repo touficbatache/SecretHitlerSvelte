@@ -211,6 +211,7 @@
       team={players?.self?.membership}
     />
   {/if}
+  <!-- OLD LOOK -->
 {:else}
   <FloatingWindow
     allowDismiss={false}
@@ -298,4 +299,5 @@
       </div>
     </div>
   </FloatingWindow>
+  <!-- END OF OLD LOOK -->
 {/if}

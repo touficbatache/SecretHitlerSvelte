@@ -18,7 +18,7 @@ import { ALICE, isNewLook, openMenu, playfulButton, signIn } from "./helpers"
 const hint: (page: Page) => Locator = (page) => page.getByText("Add to Home Screen")
 
 test("installing: on an iPhone, the new look's button opens the steps", async ({ browser }) => {
-  test.skip(!isNewLook, "today's look shows a hint instead")
+  test.skip(!isNewLook, "the old look shows a hint instead")
   // An iPhone, then an iPad on its side, which has the layout for computers
   for (const device of ["iPhone 13", "iPad Pro 11 landscape"]) {
     const context: BrowserContext = await browser.newContext(devices[device])
@@ -89,7 +89,7 @@ test("installing: on a phone, there is a button when the browser can do it", asy
   await expect(hint(page)).toHaveCount(0)
 
   // In the new look it is beside the menu's button, and with less height only its icon shows.
-  // Today's look has it in the menu.
+  // The old look has it in the menu.
   const button: Locator = page.getByRole("button", { name: "Install app" })
   if (isNewLook) {
     await expect(button.getByText("Install app")).toBeVisible()
@@ -111,7 +111,7 @@ test("installing: on a phone, there is a button when the browser can do it", asy
 test("installing: on a phone, a signed-out visitor to the new look gets the button too", async ({
   page,
 }) => {
-  test.skip(!isNewLook, "today's look has it in the signed-in menu")
+  test.skip(!isNewLook, "the old look has it in the signed-in menu")
   await letInstall(page)
   await page.setViewportSize({ width: 390, height: 797 })
   await page.goto("/")

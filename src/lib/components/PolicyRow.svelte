@@ -1,3 +1,4 @@
+<!-- OLD LOOK: only the old look uses this file (see docs/old-look.md) -->
 <script lang="ts">
   /**
    * The cards to choose from, side by side. An alternative to Deck.svelte, which keeps them in a

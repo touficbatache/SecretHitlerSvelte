@@ -27,6 +27,8 @@
   {:catch}
     <LoadFailed />
   {/await}
+  <!-- OLD LOOK -->
 {:else}
   <SignIn hasBack on:back={close} {title} />
+  <!-- END OF OLD LOOK -->
 {/if}
