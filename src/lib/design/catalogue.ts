@@ -295,7 +295,7 @@ const CATALOGUE = [
     format: "SVG",
     files: ["art/icons/design.svg"],
     variants: ["gold"],
-    screens: ["Home menu: New design (beta)"],
+    screens: ["None now. It was next to the switch of the beta"],
   },
   {
     id: "icon-edit",
@@ -732,8 +732,6 @@ const CATALOGUE = [
       "Couldn't create or join a game",
       "Add and verify your email",
       "You're in a game",
-      "Join link: already in a game, wrong link",
-      "Watching: not open to spectators",
       "Sign-in",
       "Waiting room",
       "Public games",
@@ -1009,6 +1007,24 @@ const CATALOGUE = [
     files: [],
     variants: ["phone, 236 px", "computer, 264 px"],
     screens: ["Join game: public games not loaded", "Any page that couldn't load"],
+  },
+  {
+    id: "notice-drawings",
+    group: "Panels and labels",
+    name: "Tickets of a game you can't enter yet",
+    format: "SVG",
+    files: [
+      "art/notices/question.svg",
+      "art/notices/couldnt-join.svg",
+      "art/notices/nothing-here.svg",
+    ],
+    variants: ["yours and another one", "comes back out", "carried away"],
+    screens: [
+      "Join link: already in a game, couldn't join, wrong link",
+      "Play again: couldn't join",
+      "Old game that can't be opened",
+      "Watching: not open to spectators",
+    ],
   },
   {
     id: "game-ticket",

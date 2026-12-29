@@ -4,6 +4,7 @@
 
   import Icon from "$lib/design/Icon.svelte"
   import Screen from "$lib/design/screens/Screen.svelte"
+  import Waiting from "$lib/design/screens/Waiting.svelte"
 
   export let failure: string | undefined = undefined
 
@@ -13,10 +14,10 @@
   }>()
 </script>
 
-<Screen isCentered>
-  {#if failure === undefined}
-    <p class="waiting large" role="status"><Icon name="spinner" size={52} />Creating game...</p>
-  {:else}
+{#if failure === undefined}
+  <Waiting text="Creating game..." />
+{:else}
+  <Screen isCentered>
     <button aria-label="Back" class="stamp back" on:click={() => dispatch("back")} type="button">
       <Icon name="back" size={22} />
     </button>
@@ -24,8 +25,8 @@
     <button class="btn small" on:click={() => dispatch("retry")} type="button">
       <span class="e">Try again</span>
     </button>
-  {/if}
-</Screen>
+  </Screen>
+{/if}
 
 <style>
   .back {
