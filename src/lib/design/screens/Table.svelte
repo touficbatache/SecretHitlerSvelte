@@ -527,6 +527,8 @@
   .votes {
     display: flex;
     flex: 0 1 auto;
+    /* or they get as tall as the role beside them */
+    align-items: flex-start;
     justify-content: center;
     gap: 8px;
     margin-top: calc(18 * var(--k));
