@@ -1,5 +1,7 @@
 import http, { type IncomingMessage, type Server, type ServerResponse } from "node:http"
 
+import type { PlayerRecord, Score, Stats } from "../../src/lib/stats"
+
 import { type Account, accountOf, deleteAccount, updateUser } from "./helpers"
 
 /**
@@ -18,6 +20,8 @@ import { type Account, accountOf, deleteAccount, updateUser } from "./helpers"
  *                  calls, answering after `delayMs`
  *   POST /__games  body [...]: the games getGamesForSelf returns
  *   POST /__publicGames  body [...]: the games getActivePublicGames returns
+ *   POST /__stats  body {"stats"?: {...}, "records"?: {"<player's id>": {...}}}: what getStats
+ *                  returns, and getPlayerStats, which refuses any other player
  *   POST /__mergePreview  body {...}: what previewMerge returns. Its outcome comes from the games,
  *                         and mergeAccounts follows it.
  */
@@ -91,6 +95,21 @@ export interface MergeGames {
   availableAt?: number
 }
 
+const NONE: Score = { won: 0, lost: 0 }
+const NO_STATS: Stats = {
+  record: {
+    liberal: NONE,
+    fascist: NONE,
+    hitler: NONE,
+    streak: 0,
+    bestStreak: 0,
+    electedAsHitler: 0,
+    executedHitler: 0,
+    timesExecuted: 0,
+  },
+  players: [],
+}
+
 const NO_GAMES: MergeGames = {
   sharedGames: 0,
   thisAccount: { games: 0, unfinishedGames: 0 },
@@ -118,6 +137,8 @@ export function startFakeApi(port: number): Promise<() => Promise<void>> {
   let failures: Record<string, Failure> = {}
   let games: unknown[] = []
   let publicGames: unknown[] = []
+  let stats: Stats = NO_STATS
+  let records: Record<string, PlayerRecord> = {}
   let mergeGames: MergeGames = NO_GAMES
   const mergeRecords: Map<string, MergeRecord> = new Map()
 
@@ -168,6 +189,8 @@ export function startFakeApi(port: number): Promise<() => Promise<void>> {
         failures = {}
         games = []
         publicGames = []
+        stats = NO_STATS
+        records = {}
         mergeGames = NO_GAMES
         return send(res, 200, {})
       case "__fail": {
@@ -180,6 +203,9 @@ export function startFakeApi(port: number): Promise<() => Promise<void>> {
         return send(res, 200, {})
       case "__publicGames":
         publicGames = await readBody(req)
+        return send(res, 200, {})
+      case "__stats":
+        ;({ stats = NO_STATS, records = {} } = await readBody(req))
         return send(res, 200, {})
       case "__mergePreview":
         mergeGames = { ...NO_GAMES, ...(await readBody(req)) }
@@ -215,6 +241,13 @@ export function startFakeApi(port: number): Promise<() => Promise<void>> {
         return send(res, 200, games)
       case "getActivePublicGames":
         return send(res, 200, publicGames)
+      case "getStats":
+        return send(res, 200, stats)
+      case "getPlayerStats": {
+        const record: PlayerRecord | undefined = records[body.playerId as string]
+        if (record !== undefined) return send(res, 200, { record })
+        return send(res, 403, { error: { code: "NOT_IN_GAME", message: "Never played together" } })
+      }
       case "newGame":
         return send(res, 200, { code: NEW_GAME_CODE })
       case "playAgain":

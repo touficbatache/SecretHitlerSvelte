@@ -8,6 +8,8 @@ export interface PlayerWins {
   /** Undefined while they load, and when they couldn't be loaded: a wrong number is never shown. */
   wins?: Wins
   isLoading: boolean
+  /** Whether their list has any game, finished or not. */
+  hasGames?: boolean
 }
 
 const store: Writable<PlayerWins> = writable({ isLoading: false })
@@ -22,12 +24,14 @@ export async function loadWins(): Promise<void> {
   const load: number = ++lastLoad
   store.set({ isLoading: true })
   let wins: Wins | undefined
+  let hasGames: boolean = false
   try {
     const { success }: GameInfoApiResponse = await ApiClient.getGamesForSelf()
     wins = success && winsIn(success)
+    hasGames = (success?.length ?? 0) > 0
   } catch (error) {
     console.error("Couldn't load the player's wins:", error)
   }
   // Another player may have signed in, or a game ended, in the meantime
-  if (load === lastLoad) store.set({ wins, isLoading: false })
+  if (load === lastLoad) store.set({ wins, isLoading: false, hasGames })
 }

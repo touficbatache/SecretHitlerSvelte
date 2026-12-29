@@ -1,5 +1,7 @@
 import { expect, type Locator, type Page, type Route, test } from "@playwright/test"
 
+import type * as PlayerStats from "../../src/lib/stats"
+
 import type { MergeGames } from "./fake-api"
 
 /** The emulators' project. The full games run in another one (see playwright.full.config.ts). */
@@ -657,6 +659,14 @@ export async function actionCalls(): Promise<{ body: any; uid: string | undefine
 
 export async function setGamesForSelf(games: unknown[]): Promise<void> {
   await fetch(`${FAKE_API}/__games`, { method: "POST", body: JSON.stringify(games) })
+}
+
+/** The player's statistics, and the records of those they played with, by id. None unless given. */
+export async function setStats(
+  stats: PlayerStats.Stats,
+  records: Record<string, PlayerStats.PlayerRecord> = {},
+): Promise<void> {
+  await fetch(`${FAKE_API}/__stats`, { method: "POST", body: JSON.stringify({ stats, records }) })
 }
 
 /** The games of two accounts to merge: /previewMerge answers from them. None unless given. */

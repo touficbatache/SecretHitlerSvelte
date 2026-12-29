@@ -14,6 +14,8 @@ declare global {
     interface PageState {
       /** Join game, in the new look: the list of public games that is shown whole. */
       publicGames?: "join" | "watch"
+      /** My profile: what was opened from it, and how many steps back My profile is. */
+      stats?: { view: "leaderboard" | "player"; playerId?: string; depth: number }
     }
     // interface Platform {}
   }

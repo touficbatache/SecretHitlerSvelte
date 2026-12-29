@@ -74,15 +74,26 @@ page's own menus are made with it too: "Menu" on a phone, "My account" on a comp
   [`WinsBox.svelte`](../src/lib/design/WinsBox.svelte)), faster and faster. From the very edge of the screen, it was so
   slow at first that it seemed to glide; and stopping dead was too brutal, so it sinks 5 px when it lands. The gold
   ribbon and the medal are drawings of their own, so that both can swing.
-- My profile (`/profile`) has the nickname, the wins and the way to the game history. Account settings (`/account`) has
+- My profile (`/profile`) has the nickname, the wins, the way to the game history and the statistics. Account settings (`/account`) has
   the email, the phone number and the Google account. Both are pages on a phone, and windows on a computer
   ([`AccountFrame.svelte`](../src/lib/design/AccountFrame.svelte)). Today's look has neither name: its My account is
   `/account`, and `/profile` goes there. A sentence that sends the player there uses `accountPageName` in
   [`new_look.ts`](../src/lib/new_look.ts).
+- The statistics, the leaderboard and the other players' records come from the server, which counts them
+  ([`player_stats.ts`](../src/lib/player_stats.ts); what is counted is in the server's `docs/stats.md`). The rankings
+  and the favourites are worked out from them in [`stats.ts`](../src/lib/stats.ts): with fewer than 5 games, a win rate
+  says more about luck than about the player, so nobody is ranked, a best teammate
+  or a toughest opponent before.
+- The leaderboard and a player's profile are steps in the browser's history without an address of their own
+  (`pushState`, `stats` in [`app.d.ts`](../src/app.d.ts)). Closing them goes back to My profile first, in one go, and
+  then home, so that the back button doesn't open them again.
+- Before the first finished game, My profile only leads to a new one. The way to the game history stays when the player
+  has a game that isn't finished.
 - The other steps of Account settings are windows, on a phone too.
   [`MyAccount.svelte`](../src/lib/components/MyAccount.svelte) has what it does, for both looks, and
   [`AccountSteps.svelte`](../src/lib/design/screens/AccountSteps.svelte) how the new look shows it.
-- `/design/home` and `/design/profile` take `?name=` and `?wins=7,5`, `loading` or `none`, and `/design/account` takes
+- `/design/home` and `/design/profile` take `?name=` and `?wins=7,5`, `loading` or `none`. `/design/profile` also takes
+  `?stats=few`, `none`, `loading` or `failed`, `?view=leaderboard`, and `?player=seif` with `&loading`, and `/design/account` takes
   `?streamer`.
 - In streamer mode, dots take the place of the player's emails and phone number, in both looks, and holding them shows
   what they hide ([`PrivateText.svelte`](../src/lib/components/PrivateText.svelte)). Any new sentence with one of them
