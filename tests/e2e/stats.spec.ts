@@ -80,6 +80,7 @@ for (const [device, viewport] of [
     else await page.getByRole("button", { name: /Open your profile$/ }).click()
 
     const own: Locator = profile(page, "My profile")
+    await expect(own.locator(".games-played b")).toHaveText("9")
     await expect(own.getByText("5 won, 2 lost")).toBeVisible()
     await expect(own.getByText("6 won, 3 lost")).toBeVisible()
     await expect(own.getByText("67%")).toBeVisible()
@@ -101,6 +102,7 @@ for (const [device, viewport] of [
     await expect(screen(page, "Player profile")).toBeFocused()
     const theirs: Locator = profile(page, "Player profile")
     await expect(theirs.getByText("You and bruno")).toBeVisible()
+    await expect(theirs.locator(".games-played b")).toHaveText("34")
     await expect(theirs.getByText("bruno won 2")).toBeVisible()
     await expect(theirs.getByText("24 won, 10 lost")).toBeVisible()
     await expect(theirs.getByText("times they were executed")).toBeVisible()
@@ -158,6 +160,7 @@ test("before the first finished game, My profile leads to one", async ({ browser
   await expect(playfulButton(page, "Create game")).toBeVisible()
   await expect(playfulButton(page, "Show game history")).toHaveCount(0)
   await expect(playfulButton(page, "Show leaderboard")).toHaveCount(0)
+  await expect(page.locator(".games-played")).toHaveCount(0)
 
   // A game that isn't finished is in the history
   await setGamesForSelf([

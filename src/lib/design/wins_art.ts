@@ -1,7 +1,8 @@
 /**
- * Draws the paper of the player's wins, at any width: the box at the top of the home page, the two
- * banners of My profile and the box of the nickname. Teeth and dots are counted for the width, so
- * they always end evenly, and the bend of the ribbon and the medal keep their size.
+ * Draws the paper of the player's wins, at any width: the box at the top of the home page, and the two
+ * banners of My profile, the box of the nickname and the one of the games played. Teeth and dots are
+ * counted for the width, so they always end evenly, and the bend of the ribbon and the medal keep
+ * their size.
  *
  * Each function returns the SVG and where the texts go. The texts are HTML, over the SVG.
  *
@@ -44,6 +45,11 @@ export interface BannersDrawing extends Drawing {
   medal: { x: number; y: number }
 }
 
+export interface GamesDrawing extends Drawing {
+  label: Place
+  count: Place
+}
+
 interface Options {
   /** From the left of the box to the right of the gold ribbon. */
   width: number
@@ -83,6 +89,10 @@ const BLUE_BACK: Paper = {
 const GOLD_CLOTH: Paper = {
   edges: ["#fff0bf", "#c6ab6f", "#fbe3a6", "#e1c37e", "#f7d68b"],
   sides: ["#8a6628", "#a8823c"],
+}
+const MINT: Paper = {
+  edges: ["#a5f7d8", "#4b9b7e", "#83dfbc", "#58b092", "#69cfab"],
+  sides: ["#26523e", "#30684f"],
 }
 
 /** How far the teeth go past the paper. */
@@ -856,5 +866,68 @@ export function drawNameBox({
       `</svg>`,
     width,
     height,
+  }
+}
+
+/** The paper of the number of games played: its label on black, and the number between two ornaments. */
+export function drawGamesPlayed({ width, id, grain }: Options): GamesDrawing {
+  const height: number = 52
+  const ink: string = "#27332e"
+  const corners: Point[] = rect(TEETH, TEETH, width - TEETH, height - 3)
+  const even: (by: number) => Point[] = (by: number): Point[] =>
+    inset(
+      corners,
+      corners.map(() => by),
+    )
+  const around: Point[] = even(DOTS)
+  const line: Point[] = even(LINE)
+  const [[left, top], , [right, bottom]]: Point[] = line
+  const split: number = left + 92
+  const [middle, low]: [number, number] = [(split + right) / 2, (top + bottom) / 2]
+  /** On the left of the number with -1, on its right with 1. */
+  const ornament: (way: number, end: number) => string = (way: number, end: number): string =>
+    `<path stroke="${ink}" stroke-width="1.5" d="${[-2.2, 2.2]
+      .map((y) => `M${n(end)} ${n(low + y)}H${n(middle + way * 45)}`)
+      .join("")}"/>` +
+    `<path fill="${ink}" d="M${n(middle + way * 36 - 4.4)} ${n(low)}l4.4-5.4l4.4 5.4l-4.4 5.4z"/>`
+  const place: (from: number, wide: number) => Place = (from: number, wide: number): Place => ({
+    left: from,
+    top,
+    width: wide,
+    height: bottom - top,
+  })
+  return {
+    svg:
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${n(
+        width,
+      )}" height="${height}" viewBox="0 0 ${n(
+        width,
+      )} ${height}" style="overflow:visible"><defs>${shared(id, grain)}</defs>` +
+      sheet(
+        id,
+        "games",
+        outline(
+          corners,
+          corners.map(() => "points"),
+        ),
+        MINT,
+        3,
+        dots(
+          around.flatMap((corner, i) => dotted(corner, around[(i + 1) % around.length])),
+          0.85,
+          ink,
+        ) +
+          `<path fill="url(#${id}-colour)" d="${path(rect(split, top, right, bottom))}"/>` +
+          `<path fill="none" stroke="${ink}" stroke-width="1.4" d="${path(line)}"/>` +
+          `<path fill="${ink}" d="${path(rect(left, top, split, bottom))}"/>` +
+          ornament(-1, split + 14) +
+          ornament(1, right - 14),
+        { grains: 2 },
+      ) +
+      `</svg>`,
+    width,
+    height,
+    label: place(left, split - left),
+    count: place(middle - 30, 60),
   }
 }

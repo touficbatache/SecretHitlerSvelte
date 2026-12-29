@@ -65,7 +65,6 @@
 <style>
   .banners {
     position: relative;
-    margin-block: 3px 17px;
   }
   .drawn {
     transform-origin: 0 0;

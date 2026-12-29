@@ -23,6 +23,13 @@
 .new-look .stats p {
   margin: 0;
 }
+/* the drawing of the banners has room of its own above and below them */
+.new-look .stats > .banners {
+  margin-block: -16px -17px;
+}
+.new-look .stats > .games-played + .btn {
+  margin-top: 2px;
+}
 .new-look .stats small {
   color: var(--mute);
   font-size: 14.5px;
@@ -56,6 +63,12 @@
 }
 .new-look .window .stats {
   gap: 16px;
+}
+.new-look .window .stats > .banners {
+  margin-block: -10px -11px;
+}
+.new-look .window .stats > .games-played + .btn {
+  margin-top: 7px;
 }
 .new-look .window .stats h2 {
   margin-bottom: 7px;

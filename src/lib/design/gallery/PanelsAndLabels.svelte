@@ -7,6 +7,7 @@
   import Tile from "$lib/design/gallery/Tile.svelte"
   import Variant from "$lib/design/gallery/Variant.svelte"
   import GameCode from "$lib/design/GameCode.svelte"
+  import GamesPlayed from "$lib/design/GamesPlayed.svelte"
   import GameTicket from "$lib/design/GameTicket.svelte"
   import HomeMenu from "$lib/design/HomeMenu.svelte"
   import Icon from "$lib/design/Icon.svelte"
@@ -228,6 +229,18 @@
     </Variant>
     <Variant name="loading: a blur that shimmers">
       <div class="w330"><WinsBanners isLoading wins={undefined} /></div>
+    </Variant>
+  </Tile>
+
+  <Tile id="games-played" on="quilt">
+    <Variant name="number of games">
+      <div class="w330"><GamesPlayed count={19} /></div>
+    </Variant>
+    <Variant name="from 1000 games">
+      <div class="w330"><GamesPlayed count={1234} /></div>
+    </Variant>
+    <Variant name="loading: a blur that shimmers">
+      <div class="w330"><GamesPlayed count={undefined} /></div>
     </Variant>
   </Tile>
 
