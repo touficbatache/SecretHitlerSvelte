@@ -3,6 +3,7 @@ import { expect, type Locator, type Page, test } from "@playwright/test"
 import {
   ACCOUNT_PAGE,
   ALICE,
+  atRest,
   BOB,
   createEmailUser,
   createPhoneUser,
@@ -36,6 +37,8 @@ interface Movement {
   isWaiting: boolean
   text: string
 }
+
+type Box = Awaited<ReturnType<Locator["boundingBox"]>>
 
 interface Recording {
   opened: Movement[]
@@ -399,5 +402,41 @@ test("the sign-in window doesn't stay over the page it leads to", async ({ brows
   await signIn(page, user, "/join/700191")
   await screen(page, "Add your email").waitFor()
   await expect(page.locator(".z-max")).toHaveCount(0)
+  await page.context().close()
+})
+
+test("a window glides to the middle of what a phone's keyboard leaves of the screen", async ({
+  browser,
+}) => {
+  test.skip(!isNewLook, "today's look leaves it to the browser")
+  const page: Page = await (
+    await browser.newContext({ viewport: { width: 390, height: 797 } })
+  ).newPage()
+  await page.goto("/login")
+  await atRest(page)
+  const window: Locator = page.locator(".over-page > .box")
+  /** Browsers for tests have no keyboard: this is all that a page knows about it. */
+  async function setHeightLeft(height: number): Promise<void> {
+    await page.evaluate((height) => {
+      Object.defineProperty(visualViewport, "height", { configurable: true, value: height })
+      visualViewport?.dispatchEvent(new Event("resize"))
+    }, height)
+  }
+  const before: Box = await window.boundingBox()
+
+  const field: Locator = window.locator("input").first()
+  await field.focus()
+  await setHeightLeft(438)
+  expect(await window.evaluate((box) => box.getAnimations().length)).toBe(1)
+  await atRest(page)
+  const moved: Box = await window.boundingBox()
+  expect(moved?.y).toBeLessThan(before?.y ?? 0)
+  const shown: Box = await field.boundingBox()
+  expect(shown?.y).toBeGreaterThan(0)
+  expect((shown?.y ?? 0) + (shown?.height ?? 0)).toBeLessThan(438)
+
+  await setHeightLeft(797)
+  await atRest(page)
+  expect(await window.boundingBox()).toEqual(before)
   await page.context().close()
 })

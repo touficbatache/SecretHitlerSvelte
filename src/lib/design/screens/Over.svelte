@@ -4,6 +4,7 @@
   import { createEventDispatcher, type EventDispatcher, onMount, tick } from "svelte"
 
   import Overlay from "$lib/components/Overlay.svelte"
+  import { stayAboveKeyboard } from "$lib/design/above_keyboard"
 
   /** What the window is, for people who can't see it. */
   export let label: string
@@ -23,7 +24,10 @@
   onMount(() => {
     // The keyboard goes to the window, then back to the button that opened it
     if (!box?.contains(document.activeElement)) box?.focus()
+    const place: HTMLElement | null | undefined = box?.parentElement
+    const letGo: (() => void) | undefined = box && place ? stayAboveKeyboard(place, box) : undefined
     return async () => {
+      letGo?.()
       // The page behind the sign-in window can only take the focus once it has been updated
       await tick()
       // Another window may have opened in the meantime: it keeps the keyboard

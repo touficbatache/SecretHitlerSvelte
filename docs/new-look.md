@@ -62,6 +62,9 @@ page's own menus are made with it too: "Menu" on a phone, "My account" on a comp
   [`page_groups.ts`](../src/lib/page_groups.ts)). On a phone, the last two are pages and change like the
   others. Nothing moves for people who asked their device to reduce motion.
 
+- When the keyboard of a phone opens, the window glides to the middle of what is left of the screen, and back
+  ([`above_keyboard.ts`](../src/lib/design/above_keyboard.ts), for every window made with `Over`). The keyboard is over the
+  page, whose height doesn't change: neither `dvh` nor `position: fixed` know about it, only `visualViewport`.
 
 ## The player's wins, My profile and Account settings
 
