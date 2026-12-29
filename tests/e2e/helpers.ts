@@ -506,7 +506,8 @@ export const homeNickname: (page: Page) => Locator = (page) =>
   page.locator(isNewLook ? ".wins .nick" : "#nickname")
 
 export async function expectNickname(page: Page, name: string): Promise<void> {
-  if (isNewLook) await expect(homeNickname(page)).toHaveText(name)
+  // Its box only falls once the app has opened, which can take a slow computer 5 seconds
+  if (isNewLook) await expect(homeNickname(page)).toHaveText(name, { timeout: 15_000 })
   else await expect(homeNickname(page)).toHaveValue(name)
 }
 
@@ -619,6 +620,8 @@ export async function expectFitsSmallPhones(page: Page, last?: Locator): Promise
     if (await shownLast.isEnabled()) await shownLast.click({ trial: true })
   }
   if (initialSize !== null) await page.setViewportSize(initialSize)
+  // The page hears of its new size in its next frame, and may then show other buttons
+  await page.evaluate(() => new Promise((seen) => requestAnimationFrame(() => setTimeout(seen))))
 }
 
 /** Makes `code` the player's current game, like joining or rejoining it, and opens `path`. */
