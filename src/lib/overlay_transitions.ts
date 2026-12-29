@@ -3,7 +3,7 @@ import { backInOut } from "svelte/easing"
 import { get } from "svelte/store"
 
 import { navigating } from "$app/stores"
-import { leavesPage } from "$lib/page_groups"
+import { changesPage } from "$lib/page_transition"
 
 /** How long a window takes to open, and to close. */
 const OVERLAY_MS: number = 200
@@ -15,7 +15,7 @@ const STEPS: number = 20
 /** The page itself changes, with its windows: only a window that comes or goes alone moves. */
 function isLeaving(): boolean {
   const navigation: Navigation | null = get(navigating)
-  return navigation !== null && leavesPage(navigation.from?.route.id, navigation.to?.route.id)
+  return navigation !== null && changesPage(navigation)
 }
 
 /** Whether a window that opens or closes now moves. */

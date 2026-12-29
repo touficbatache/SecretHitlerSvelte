@@ -72,7 +72,7 @@
       <h1 class="e ts">Game history</h1>
     </header>
     {#await list}
-      <div class="none"><Icon name="spinner" size={48} /></div>
+      <div class="none" data-loading><Icon name="spinner" size={48} /></div>
     {:then { games, failure }}
       {#if failure !== undefined}
         <div class="none">

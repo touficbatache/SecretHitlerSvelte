@@ -14,6 +14,7 @@
 {:else}
   <Icon
     class="text-5xl animate-[rotator_1.4s_step-end_infinite]"
+    data-loading=""
     icon="fa:spinner"
     style="color: {color}; stroke: black; stroke-width: 1em; stroke-linecap: round;"
   />

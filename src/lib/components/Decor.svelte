@@ -205,7 +205,7 @@
 
   <div
     class="relative w-full h-full flex flex-col justify-between md:justify-center"
-    transition:fade={{ delay: 500, duration: 500, easing: quartOut }}
+    transition:fade={isNewLook ? { duration: 0 } : { delay: 500, duration: 500, easing: quartOut }}
   >
     {#if !isNewLook}
       <div

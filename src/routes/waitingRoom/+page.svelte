@@ -80,6 +80,12 @@
     }
   }
 
+  // In the new look, the lobby stays until the next page takes its place (see page_transition.ts)
+  let lobby: GameData | undefined
+  $: if ($gameData?.status === "waiting" || $gameData?.status === "deleted" || !isNewLook) {
+    lobby = $gameData?.status === "waiting" ? $gameData : undefined
+  }
+
   $: isClosed = $gameData?.place === "closed"
 
   function copyGameCode(gameCode: string) {
@@ -146,7 +152,7 @@
   }
 </script>
 
-{#if $gameData?.status === "waiting"}
+{#if lobby !== undefined}
   {#if isNewLook}
     <!-- Loaded only then: nobody else downloads its pictures -->
     {#await import("$lib/design/screens/WaitingRoom.svelte") then { default: WaitingRoom }}
@@ -160,8 +166,8 @@
         isCodeCopied={copiedGameCode === gameCode}
         isCodeHidden={$page.data.streamerModeEnabled}
         isLeaving={showUnjoiningLoading}
-        isOwner={$gameData.isOwner}
-        isPublic={$gameData.visibility !== "private"}
+        isOwner={lobby.isOwner}
+        isPublic={lobby.visibility !== "private"}
         isSavingVisibility={modifyingGameVisibility}
         {isStarting}
         leaveError={unjoinError}
@@ -182,8 +188,8 @@
         on:share={shareLink}
         on:start={start}
         on:toggleVisibility={() => toggleGameVisibility()}
-        ownerName={$gameData.players?.owner?.name}
-        players={$gameData.players?.all ?? []}
+        ownerName={lobby.players?.owner?.name}
+        players={lobby.players?.all ?? []}
         startError={startingError}
       />
     {:catch}

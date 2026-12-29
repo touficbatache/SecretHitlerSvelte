@@ -23,6 +23,11 @@ export function setPageThere(isThere: boolean): void {
 /** A page that has nothing to show for this long is shown as it is: the app must never stay covered. */
 const EMPTY_MS: number = 10_000
 
+/** Its frame can come before what it holds, which has its own file. */
+function isFilled(page: HTMLElement): boolean {
+  return page.textContent?.trim() !== "" || page.querySelector("img, svg") !== null
+}
+
 /**
  * Resolves once there is a page to see: its own code comes after it. A page can also send the player to
  * another one, and there is nothing in between. The nickname window is next to the page, not in it.
@@ -31,11 +36,11 @@ export async function pageIsThere(): Promise<void> {
   let emptySince: number | undefined
   for (;;) {
     const main: HTMLElement | null = document.querySelector("main")
-    const hasContent: boolean = !!main && (main.childElementCount > 0 || !!main.nextElementSibling)
+    const hasContent: boolean = !!main && (isFilled(main) || !!main.nextElementSibling)
     if (isPageThere && hasContent) return
     if (main !== null) emptySince ??= performance.now()
     if (emptySince !== undefined && performance.now() - emptySince > EMPTY_MS) return
-    await new Promise((resolve) => setTimeout(resolve, 50))
+    await new Promise((resolve) => setTimeout(resolve, 10))
   }
 }
 

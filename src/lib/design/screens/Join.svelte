@@ -24,6 +24,8 @@
   export let watchable: PublicGame[] | undefined
   /** The public games couldn't be loaded. */
   export let isLoadFailed: boolean = false
+  /** New lists are on their way: those that are there stay until then. */
+  export let isRefreshing: boolean = false
   /** The list that is shown whole, in place of the page. */
   export let openList: ListName | undefined = undefined
 
@@ -76,8 +78,10 @@
         </button>
         <h1 class="e ts">{opened?.title ?? "Join game"}</h1>
         <button
+          aria-busy={isRefreshing}
           aria-label="Refresh"
           class="stamp"
+          class:refreshing={isRefreshing}
           on:click={() => dispatch("refresh")}
           type="button"
         >
@@ -89,7 +93,7 @@
         <div class="whole">
           {#if error !== ""}<p class="error" role="alert">Error: {error}</p>{/if}
           {#if opened.games === undefined}
-            <div aria-label="Loading the public games" class="wait" role="status">
+            <div aria-label="Loading the public games" class="wait" data-loading role="status">
               <Icon name="spinner" size={32} />
             </div>
           {:else if opened.games.length === 0}
@@ -181,7 +185,12 @@
               <section aria-labelledby="games-to-{name}" class="list" class:panel={$isDesktop}>
                 <h2 class="title" id="games-to-{name}"><span class="e ts">{title}</span></h2>
                 {#if games === undefined}
-                  <div aria-label="Loading the public games" class="wait" role="status">
+                  <div
+                    aria-label="Loading the public games"
+                    class="wait"
+                    data-loading
+                    role="status"
+                  >
                     <Icon name="spinner" size={32} />
                   </div>
                 {:else if games.length === 0}
@@ -343,6 +352,14 @@
   .rest:focus-visible {
     outline: 3px solid var(--focus);
     outline-offset: 3px;
+  }
+  .refreshing :global(.i) {
+    animation: turn 0.8s linear infinite;
+  }
+  @keyframes turn {
+    to {
+      rotate: 1turn;
+    }
   }
   .wait {
     display: grid;

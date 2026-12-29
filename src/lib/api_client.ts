@@ -14,6 +14,7 @@ import {
 import type { GameVisibility } from "$lib/game_data"
 import { readGameKey, rememberGameKey, writeGameCode } from "$lib/local_session"
 import type { GameStatus, GameSubStatus } from "$lib/phase"
+import { isGameRoute } from "$lib/routing"
 import type { PlayerRecord, Stats } from "$lib/stats"
 
 export interface CodeResponse {
@@ -234,7 +235,7 @@ export async function unJoinGame(code: string): Promise<GameplayApiResponse> {
     await request("unJoinGame", JSON.stringify({ code })),
   )
   if (response.error === undefined) {
-    await setGameCode("")
+    await leaveGame()
   }
   return response
 }
@@ -287,9 +288,9 @@ export async function syncView(code: string): Promise<GameplayApiResponse> {
 }
 
 export async function leaveGame(): Promise<void> {
-  await setGameCode("")
-
-  await invalidateAll()
+  // Otherwise the game's page would be empty for a moment, before the home page
+  if (isGameRoute(window.location.pathname)) await leaveGameFor("/")
+  else await setGameCode("")
 }
 
 /** @param otherToken an ID token of the other account, from a sign-in of the last few minutes */
