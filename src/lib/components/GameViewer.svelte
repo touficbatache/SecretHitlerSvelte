@@ -16,6 +16,7 @@
   import { executionText, type Moment, pauseMoment, recentEnactment } from "$lib/moments"
   import { usesNewLook } from "$lib/new_look"
   import type { Player } from "$lib/player"
+  import { NO_REACTIONS, type Reactions } from "$lib/reactions"
   import { statusText } from "$lib/status_text"
 
   /**
@@ -30,6 +31,8 @@
   export let store: Readable<GameData | null | undefined>
   export let leave: () => unknown
   export let leaveLabel: string | undefined = undefined
+  /** What the players of a live game say. Only the new look shows it. */
+  export let reactions: Reactions = NO_REACTIONS
 
   $: game = $store ?? undefined
   /** They weren't one of its players. */
@@ -82,6 +85,7 @@
           on:leave={askToLeave}
           on:result={() => (isEndingOpen = true)}
           {leaveLabel}
+          {reactions}
           title={pause?.text ?? (hasGameEnded ? undefined : $enacted?.text) ?? status}
           {watching}
         >

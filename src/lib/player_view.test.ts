@@ -181,3 +181,12 @@ test("in an archived game, nobody is offline, and it says when it ended", () => 
 test("a closed lobby isn't an archived game", () => {
   expect(isClosedLobby({ status: "deleted", reason: "inactive" })).toBe(true)
 })
+
+test("a player can only react during a live game, and when the server says so", () => {
+  const canReact: (stored: StoredView, place?: "archived") => unknown = (stored, place) =>
+    gameDataFromView(stored, undefined, "ann", place).canReact
+  expect(canReact(view())).toBeUndefined()
+  expect(canReact(view({ canReact: "all" }))).toBe("all")
+  expect(canReact(view({ canReact: "executed" }))).toBe("executed")
+  expect(canReact(view({ canReact: "all" }), "archived")).toBeUndefined()
+})

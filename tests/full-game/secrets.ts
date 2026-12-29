@@ -108,6 +108,8 @@ const VIEW_FIELDS: Record<"view" | "currentSession" | "policies" | "player", str
     "ownVote",
     "hand",
     "peekedPolicies",
+    // Which reactions the player may send. It follows from who is executed and who is in government
+    "canReact",
   ],
   currentSession: [
     "presidentId",
@@ -144,6 +146,8 @@ export function findLeaks(
       const [node, code, child] = path
       if (node === "ongoingGames" && child === "connected") continue
       if (node === "users" && code === viewer.id) continue
+      // Everybody at the table sees the reactions, and the database's rules check what is in them
+      if (node === "reactions") continue
       // A player also reads their own view of the archived game
       if (!["playerViews", "archivedViews"].includes(node) || child !== viewer.id) {
         const owner: string | undefined = players.find((player) => player.id === child)?.name

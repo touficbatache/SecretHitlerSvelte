@@ -9,6 +9,7 @@ import type {
 } from "$lib/game_data"
 import type { GameStatus, GameSubStatus } from "$lib/phase"
 import type { Player, PlayerMembership, PlayerRole, Vote } from "$lib/player"
+import type { AllowedReactions } from "$lib/reactions"
 
 /** Who is connected, by player id. Players who never opened the game are absent. */
 export type Connections = { readonly [playerId: string]: boolean }
@@ -58,6 +59,8 @@ export interface StoredView {
     enactedPolicy?: Policy
     executedPlayerId?: string
   }
+  /** Which reactions this player may send now. An older server doesn't say it: none. */
+  canReact?: AllowedReactions
   /** This player's own vote, while the vote is open. */
   ownVote?: boolean
   /** The policies in front of this player, separated by commas. */
@@ -129,6 +132,7 @@ export function gameDataFromView(
   const alive: Player[] = all.filter((player) => !player.isExecuted)
 
   return {
+    canReact: place === "live" ? view.canReact : undefined,
     connected: connections ?? {},
     currentSession: {
       presidentId: session.presidentId,

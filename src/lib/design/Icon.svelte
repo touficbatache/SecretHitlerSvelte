@@ -20,6 +20,7 @@
     | "open"
     | "players"
     | "public"
+    | "react"
     | "refresh"
     | "reopen"
     | "settings"

@@ -32,6 +32,24 @@
         }
       }
     },
+    "reactions": {
+      "$gameCode": {
+        ".read": "auth != null && (root.child('playerViews').child($gameCode).child(auth.uid).exists() || root.child('spectatorViews').child($gameCode).exists())",
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid && newData.exists() && root.child('playerViews').child($gameCode).child(auth.uid).child('canReact').exists() && (!data.exists() || data.child('at').val() + 2000 <= now)",
+          ".validate": "newData.hasChildren(['name', 'at']) && newData.getPriority() === null",
+          "name": {
+            ".validate": "newData.isString() && newData.getPriority() === null && (newData.val().matches(/^(bravo|what)$/) || (newData.val().matches(/^(trust-me|liar|not-me|no-choice|hmm|hurry-up)$/) && root.child('playerViews').child($gameCode).child(auth.uid).child('canReact').val() === 'all'))"
+          },
+          "at": {
+            ".validate": "newData.val() === now && newData.getPriority() === null"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
     "archivedViews": {
       "$game": {
         "$uid": {

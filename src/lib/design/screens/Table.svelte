@@ -38,6 +38,8 @@
   import Icon from "$lib/design/Icon.svelte"
   import { teamName } from "$lib/design/move_words"
   import Pile from "$lib/design/Pile.svelte"
+  import ReactButton from "$lib/design/ReactButton.svelte"
+  import Reaction from "$lib/design/Reaction.svelte"
   import type { ReconnectingWords } from "$lib/design/reconnecting"
   import RoleCard from "$lib/design/RoleCard.svelte"
   import Screen from "$lib/design/screens/Screen.svelte"
@@ -46,6 +48,13 @@
   import type { GameData } from "$lib/game_data"
   import { winningTeam } from "$lib/game_ending"
   import type { Player } from "$lib/player"
+  import {
+    betweenBoards,
+    NO_REACTIONS,
+    type ReactionName,
+    type Reactions,
+    type ShownReaction,
+  } from "$lib/reactions"
   import { teamPanelPlayers } from "$lib/teams"
 
   export let gameData: GameData
@@ -60,6 +69,7 @@
   /** The vote is on its way. */
   export let isSending: boolean = false
   export let watching: boolean = false
+  export let reactions: Reactions = NO_REACTIONS
   /** The name of the button to leave, if it isn't the usual one. */
   export let leaveLabel: string | undefined = undefined
 
@@ -131,6 +141,34 @@
   /** The bar takes the place of the players and of the bottom strip. */
   $: showsBar = hasBar || isElection
 
+  $: ({ shown, isOnline } = reactions)
+  // Everything is said once the game is over
+  let said: readonly ShownReaction[]
+  $: said = gameData.place === "live" && gameData.status !== "gameEnded" ? $shown : []
+  $: ownReaction = said.find(({ playerId }) => playerId === self?.id)
+  $: othersReactions = said.filter(({ playerId }) => playerId !== self?.id)
+  $: reactionOf = new Map(othersReactions.map((reaction) => [reaction.playerId, reaction]))
+  // The players aren't on the screen, except in the election's bar
+  $: isBetween = showsBar && !isElection
+  $: between = isBetween ? betweenBoards(othersReactions) : []
+
+  function react({ detail }: CustomEvent<ReactionName>) {
+    reactions.send(detail)
+  }
+
+  /** The line between the two boards: the space around them depends on the room there is. */
+  function putBetweenBoards(lanes: HTMLElement): { destroy: () => void } {
+    const stack: HTMLElement = lanes.parentElement as HTMLElement
+    function put() {
+      const [first, second] = [...stack.querySelectorAll<HTMLElement>(":scope > .open")]
+      lanes.style.top = `${(first.offsetTop + first.offsetHeight + second.offsetTop) / 2}px`
+    }
+    const observer: ResizeObserver = new ResizeObserver(put)
+    observer.observe(stack)
+    put()
+    return { destroy: () => observer.disconnect() }
+  }
+
   $: eligibleIds = players.eligibleForChancellor().map((player) => player.id)
   // On a phone you have no seat, so your label is on your role card
   $: ownPlate =
@@ -184,7 +222,9 @@
                 isReconnecting={!player.isConnected}
                 isSelf={player.self}
                 name={player.name}
+                isNameFirst={!isWide}
                 plate={winner === undefined ? plateOf(player, eligibleIds) : undefined}
+                reaction={reactionOf.get(player.id)}
                 size={seatSize}
               />
             </li>
@@ -230,7 +270,11 @@
           </p>
         {/if}
         {#if !isWide}
-          <div class="teams" class:between={hasPiles}>
+          <div
+            class="teams"
+            class:between={hasPiles}
+            class:beside={hasPiles && gameData.canReact !== undefined}
+          >
             {#if hasPiles}
               <Pile count={gameData.policies.drawPileCount} name="Draw" width="var(--pile)" />
             {/if}
@@ -241,13 +285,47 @@
             {/if}
           </div>
         {/if}
+        {#if between.length > 0}
+          <div class="lanes" use:putBetweenBoards>
+            {#each between as reaction (reaction.id)}
+              <span class={reaction.lane}>
+                <Reaction
+                  place="boards"
+                  {reaction}
+                  who={players.all.find(({ id }) => id === reaction.playerId)?.name}
+                />
+              </span>
+            {/each}
+          </div>
+        {/if}
       </div>
     </section>
+
+    {#if !isWide && gameData.canReact !== undefined}
+      <div class="reacts edge">
+        <ReactButton
+          allowed={gameData.canReact}
+          {colour}
+          isOnline={$isOnline}
+          on:react={react}
+          own={ownReaction}
+        />
+      </div>
+    {/if}
 
     <!-- Always there, so that what it holds keeps what it knows from one step to the next -->
     <div class="bar {showsBar && isWide ? `panel ${colour}` : ''}" class:on={showsBar}>
       {#if isElection}
-        <ElectionBar {gameData} {isSending} on:info on:leave on:vote {reconnecting} {watching} />
+        <ElectionBar
+          {gameData}
+          {isSending}
+          on:info
+          on:leave
+          on:vote
+          reactions={reactionOf}
+          {reconnecting}
+          {watching}
+        />
       {/if}
       <slot name="bar" />
     </div>
@@ -259,6 +337,17 @@
         class:dotted={!isWide && team === undefined}
       >
         <div class="keys">
+          {#if isWide && gameData.canReact !== undefined}
+            <div class="reacts">
+              <ReactButton
+                allowed={gameData.canReact}
+                {colour}
+                isOnline={$isOnline}
+                on:react={react}
+                own={ownReaction}
+              />
+            </div>
+          {/if}
           <button
             aria-label="Game info"
             class="stamp {colour}"
@@ -471,6 +560,85 @@
     margin-left: auto;
   }
 
+  /* ---------- reactions ---------- */
+  /* Between the boards, centred on the line between them: they only cover the borders */
+  .stack {
+    position: relative;
+  }
+  .lanes {
+    --scale: min(1px, 100vw / 390);
+    --drawing: calc(58 * var(--scale));
+    --words: calc(14 * var(--scale));
+    --aside: calc(126 * var(--scale));
+    position: absolute;
+    left: 50%;
+    width: 0;
+    height: 0;
+  }
+  .wide .lanes {
+    --drawing: 70px;
+    --words: 16px;
+    --aside: calc(var(--board) * 0.33);
+  }
+  .lanes > span {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    height: 0;
+  }
+  .lanes > .left {
+    left: calc(-1 * var(--aside));
+  }
+  .lanes > .right {
+    left: var(--aside);
+  }
+  /* The button is on the top edge of the bottom panel. Where the gaps are smaller, it goes down with
+     them, so that it doesn't cover the tracker */
+  .edge {
+    --low: calc((20px - var(--gap, 20px)) * 0.75);
+    --react-right: 12px;
+    --react-bottom: calc(-9px - var(--low));
+    --mine-right: 56px;
+    --mine-bottom: calc(42px - var(--low));
+    --picks-right: 9px;
+    --picks-bottom: calc(45px - var(--low));
+    --picks-width: min(100vw - 18px, 402px);
+    position: relative;
+    z-index: 5;
+    flex: none;
+    width: 100%;
+    height: 0;
+  }
+  .keys > .reacts {
+    --mine-right: 23px;
+    --mine-bottom: 88px;
+    --picks-right: -121px;
+    --picks-bottom: 80px;
+    --picks-width: min(var(--side) - 30px, 402px);
+    position: relative;
+    width: 46px;
+    height: 46px;
+  }
+  .wide .players {
+    --largest: 70px;
+    --words: 16px;
+  }
+  .crowd.wide .players {
+    --largest: 53px;
+    --words: 13px;
+  }
+  /* A reaction starts 8px above the coin, and ends before the next row, or before the status. 35px:
+     what the name and the words take */
+  .table:not(.wide) .players {
+    --height: min(
+      103px,
+      var(--coin) + 49px - var(--squeeze) * 0.4118,
+      var(--coin) + 37px + var(--gap)
+    );
+    --drawing: calc(var(--height) - 35px);
+    --words: clamp(12px, var(--drawing) * 0.206, 14px);
+  }
+
   /* ---------- on a phone, with the players: equal gaps ---------- */
   /* The status, the boards, the tracker and the team counts are one block, in the middle of what the
      players and the strip leave. Its gaps are the same, 20px at most, and nothing is smaller than it
@@ -613,15 +781,34 @@
     gap: 10px;
     min-height: calc(100 * var(--k));
   }
+  /* The button to react is at the right: the piles make room for it */
+  .teams.beside {
+    padding-right: 66px;
+  }
+  @media (max-width: 389px) {
+    .table:has(.beside) .stack {
+      --rest: 92px;
+    }
+    .teams.beside {
+      gap: 4px;
+      padding: 0 60px 0 8px;
+    }
+    .beside > :global([role="img"]),
+    .beside > :global([role="img"]:last-child) {
+      flex-direction: column;
+      gap: 3px;
+      font-size: 11px;
+    }
+  }
   @media (max-width: 359px) {
     .table:not(.wide, .picks) {
       --seal: 47px;
     }
-    .teams.between {
+    .teams.between:not(.beside) {
       gap: 4px;
       padding: 0 8px;
     }
-    .between > :global([role="img"]) {
+    .between:not(.beside) > :global([role="img"]) {
       gap: 4px;
       font-size: 11px;
     }

@@ -44,6 +44,9 @@
 .new-look .i-public {
   --i: url(art/icons/public.svg);
 }
+.new-look .i-react {
+  --i: url(art/icons/react.svg);
+}
 .new-look .i-refresh {
   --i: url(art/icons/refresh.svg);
 }

@@ -10,6 +10,7 @@
 
   import { page } from "$app/stores"
   import { previewGame } from "$lib/design/screens/previews/table_game"
+  import { previewReactions } from "$lib/design/screens/previews/table_reactions"
   import type { GameData } from "$lib/game_data"
   import type { GameSubStatus } from "$lib/phase"
   import { powerCacheKey, writePowerCache } from "$lib/power_cache"
@@ -29,6 +30,7 @@
 
   const shown: Writable<GameData> = writable(game)
   setContext("gameData", shown)
+  setContext("reactions", previewReactions(game, query))
 
   const STEPS: GameSubStatus[] = [
     "legislativeSession_presidentDiscardingPolicy",
