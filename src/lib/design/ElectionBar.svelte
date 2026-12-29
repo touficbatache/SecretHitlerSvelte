@@ -229,6 +229,7 @@
           classContainer="left"
           classNumber="seconds"
           from={PAUSE_SECONDS}
+          isStill
           until={gameData.pendingTransition.at}
         />
       {/if}

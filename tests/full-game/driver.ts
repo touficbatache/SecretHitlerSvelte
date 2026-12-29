@@ -136,7 +136,7 @@ export class FullGame {
       }),
     )
 
-    // The long intro lasts 30 seconds, and this one goes through the same steps
+    // The long intro lasts 37 seconds. The short one starts and ends in the same way
     await owner.page.getByText("Skip long intro").locator("visible=true").click()
     await button(owner.page, "Start game").click()
 

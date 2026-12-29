@@ -283,6 +283,10 @@
     opacity: 0.3;
   }
 }
+/* it flew there from the hand of the government */
+.new-look .board > i.new.landed {
+  animation: none;
+}
 @media (prefers-reduced-motion: reduce) {
   .new-look .board > i.new,
   .new-look .alert > span::after {

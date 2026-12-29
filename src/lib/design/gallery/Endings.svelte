@@ -4,9 +4,6 @@
   import Group from "$lib/design/gallery/Group.svelte"
   import Tile from "$lib/design/gallery/Tile.svelte"
   import Variant from "$lib/design/gallery/Variant.svelte"
-  import RoleBanner from "$lib/design/RoleBanner.svelte"
-
-  const ROLES: Character[] = ["liberal_6", "fascist_lizard", "hitler"]
 
   interface Loser {
     character: Character
@@ -60,14 +57,6 @@
       <div class="banner red win w346">Fascists win</div>
       <p class="ts why">Six fascist policies were enacted</p>
     </Variant>
-    <Variant
-      isWide
-      name="your role at the top of the intro: Liberal, Fascist or Hitler, with your two small cards"
-    >
-      <div class="roles">
-        {#each ROLES as character}<RoleBanner {character} />{/each}
-      </div>
-    </Variant>
   </Tile>
 
   <Tile id="defeated-panel" isWide>
@@ -106,7 +95,6 @@
     max-width: 100%;
   }
 
-  .roles,
   .panels {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 334px));

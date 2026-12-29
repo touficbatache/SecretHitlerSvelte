@@ -1,4 +1,4 @@
-/* The end screens and the top of the intro: banners and the panel of the team that lost. */
+/* The end screens: banners and the panel of the team that lost. */
 
 /* "Liberals win" */
 .new-look .banner.win {
@@ -14,28 +14,6 @@
   line-height: 1.25;
   text-align: center;
 }
-/* your role, next to your two cards */
-.new-look .banner.role {
-  gap: 20px;
-  min-height: 72px;
-  padding: 8px 18px 10px;
-  font-size: 40px;
-  line-height: 1;
-}
-.new-look .banner > .own-cards {
-  display: flex;
-  flex: none;
-  padding: 0 3px;
-}
-.new-look .own-cards > .card {
-  transform: rotate(-13deg);
-}
-.new-look .own-cards > .card + .card {
-  z-index: -1;
-  margin-left: -9px;
-  transform: rotate(13deg);
-}
-
 /* Up to four players in a row, five and six in two rows of three */
 .new-look .defeated {
   width: 100%;

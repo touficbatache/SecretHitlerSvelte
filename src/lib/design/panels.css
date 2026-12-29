@@ -85,12 +85,13 @@
 }
 .new-look .countdown > span {
   display: block;
-  animation: look-count 0.35s ease-out;
+  animation: look-count 0.26s ease-out;
 }
 @keyframes look-count {
   from {
-    transform: translateY(0.35em);
+    transform: scale(0.8);
     opacity: 0;
+    filter: blur(0.14em);
   }
 }
 
