@@ -62,6 +62,7 @@ page's own menus are made with it too: "Menu" on a phone, "My account" on a comp
   [`page_groups.ts`](../src/lib/page_groups.ts)). On a phone, the last two are pages and change like the
   others. Nothing moves for people who asked their device to reduce motion.
 
+
 ## The player's wins, My profile and Account settings
 
 - The wins are counted in the browser, from the player's list of games: each finished one has the team they were in
@@ -254,6 +255,15 @@ coins, the strips and the words). To change one, change the script and run `node
 Chrome tells the page when it can install the app, and the page then shows a button. iPhones and iPads
 have nothing of the kind: only the player can do it, with Share, then "Add to Home Screen". See
 [`src/lib/install.ts`](../src/lib/install.ts).
+
+## Zoom and long presses
+
+In both looks, the page can't be zoomed with two fingers or a trackpad, and a long press or a right click on a picture
+doesn't offer to save it, as in an app from a store. It takes several things, because no browser follows all of them:
+`touch-action` and `-webkit-touch-callout` in [`app.postcss`](../src/app.postcss), the `viewport` in
+[`app.html`](../src/app.html), and the events in [`like_an_app.ts`](../src/lib/like_an_app.ts). The browser's own
+zoom, with the keyboard or its menu, still works for who needs larger text. Whoever really wants a picture can still
+get it: this isn't a protection.
 
 ## The first moment of the installed app
 
