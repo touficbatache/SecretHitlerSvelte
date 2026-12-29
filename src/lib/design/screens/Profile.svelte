@@ -50,6 +50,8 @@
   $: isNew = known !== undefined && gamesIn(allGames(known.record)) === 0
   /** My profile without its statistics. */
   $: isShort = isNew || stats === "failed"
+  /** On a phone, the page waits a little for them (see page_transition.ts). */
+  $: isLoading = player !== undefined ? record === undefined : stats === undefined || areWinsLoading
   $: label = player !== undefined ? "Player profile" : isRanking ? "Leaderboard" : "My profile"
 
   let frame: ComponentType
@@ -94,7 +96,12 @@
 </script>
 
 <svelte:component this={frame} {...$isDesktop ? windowProps : {}} on:close={close}>
-  <div bind:this={contents} class:whole-page={!$isDesktop} inert={isEditing}>
+  <div
+    bind:this={contents}
+    class:whole-page={!$isDesktop}
+    data-loading={isLoading && !$isDesktop ? "" : undefined}
+    inert={isEditing}
+  >
     {#if player !== undefined}
       <PlayerWindow
         isPage={!$isDesktop}

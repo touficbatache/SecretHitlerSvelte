@@ -305,7 +305,8 @@ test("the policy that ends the game opens the end screen at once, and shows on t
 
 /** The banner that says what just happened in the game. */
 const moment: (page: Page) => Locator = (page) =>
-  page.getByRole("status").filter({ hasText: "enacted" })
+  // The rule on the loading screen can have the same word
+  page.locator('[role="status"]:not(.loading-screen)').filter({ hasText: "enacted" })
 
 /** Alice and Bob open a game, and have it on screen before the next move. */
 async function bothEnter(code: string, game: Record<string, unknown>): Promise<void> {

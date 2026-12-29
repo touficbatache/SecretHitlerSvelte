@@ -2,6 +2,7 @@
   import { afterNavigate, beforeNavigate } from "$app/navigation"
   import { page } from "$app/stores"
   import HomePage from "$lib/components/HomePage.svelte"
+  import { isDesktop } from "$lib/design/desktop"
   import { usesNewLook } from "$lib/new_look"
 
   /**
@@ -16,6 +17,8 @@
     routeId != null && WINDOWS.includes(routeId)
 
   $: isBehind = isWindow($page.route.id)
+  /** On a phone, the others are pages: nothing of this one is seen while they come. */
+  $: isHidden = isBehind && !$isDesktop && $page.route.id !== "/(home)/login"
 
   // Once the window is closed, the keyboard goes back to the button that opened it. Going to
   // another address takes the focus off it, so it's remembered here.
@@ -30,7 +33,12 @@
 </script>
 
 {#if isNewLook || !isBehind}
-  <div aria-hidden={isBehind ? "true" : undefined} class="contents" inert={isBehind}>
+  <div
+    aria-hidden={isBehind ? "true" : undefined}
+    class="contents"
+    class:invisible={isHidden}
+    inert={isBehind}
+  >
     <HomePage />
   </div>
 {/if}

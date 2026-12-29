@@ -6,7 +6,7 @@
   import type { LayoutData } from "./$types"
 
   import { browser } from "$app/environment"
-  import { goto } from "$app/navigation"
+  import { beforeNavigate, goto, onNavigate } from "$app/navigation"
   import { page } from "$app/stores"
   import { hasPhoneToConfirm, hasVerifiedEmail } from "$lib/account"
   import * as ApiClient from "$lib/api_client"
@@ -16,12 +16,14 @@
   import FloatingWindow from "$lib/components/FloatingWindow.svelte"
   import PlayfulButton from "$lib/components/PlayfulButton.svelte"
   import PlayfulTextField from "$lib/components/PlayfulTextField.svelte"
+  import Icon from "$lib/design/Icon.svelte"
   import { listenForAuthChanges, rtdb, setUserName } from "$lib/firebase"
   import { type GameData, gameDataStore } from "$lib/game_data"
   import { isVerifyingEmail, readPasswordResetEmail } from "$lib/local_session"
   import { hasNewLook, usesNewLook } from "$lib/new_look"
   import { cleanNickname, isComposing, nicknameProblem } from "$lib/nickname"
   import { setPageThere } from "$lib/opening"
+  import { fadeInWhatComesLate, isSlow, leavePage, whenGone } from "$lib/page_transition"
   import { trackPresence } from "$lib/presence"
   import {
     canAskForNickname,
@@ -141,6 +143,12 @@
   $: isGameShown = routeForPhase(data.gameCode, $gameData?.status) === $page.route.id
   $: setPageThere(isMounted && (!isGameRoute($page.route.id) || isGameShown))
 
+  if (browser && usesNewLook()) {
+    beforeNavigate(leavePage)
+    onNavigate(whenGone)
+    onDestroy(fadeInWhatComesLate())
+  }
+
   // Presence lives here rather than in each game page, so moving between the waiting room,
   // the intro and the gameplay keeps the player connected instead of briefly disconnecting.
   let presenceKey: string | undefined
@@ -190,6 +198,11 @@
   class:md:pl-96={$contentShiftRight && !isNewLookShown}
   class:md:pr-16={$contentShiftRight && !isNewLookShown}
 >
+  {#if $isSlow}
+    <div class="new-look absolute inset-0 grid place-items-center">
+      <span aria-label="Loading" role="status"><Icon name="spinner" size={48} /></span>
+    </div>
+  {/if}
   <main
     class="w-full h-full mx-auto flex justify-center items-center {isNewLookShown
       ? ''

@@ -18,6 +18,7 @@
   import type { HomeChoice } from "$lib/design/home_menu"
   import { rtdb, setUserName, signOut } from "$lib/firebase"
   import { install, isInstallable } from "$lib/install"
+  import { loginPath } from "$lib/join_link"
   import { setNewLook, usesNewLook } from "$lib/new_look"
   import { cleanNickname, isComposing } from "$lib/nickname"
   import { loadWins, playerWins } from "$lib/player_wins"
@@ -95,6 +96,11 @@
     signOut,
   }
 
+  /** Signed out, straight to the sign-in window, over this page: those pages would only send there. */
+  function openGame(path: "/createGame" | "/joinGame"): Promise<void> {
+    return goto(isSignedIn ? path : loginPath(path))
+  }
+
   function chooseInMenu({ detail }: CustomEvent<HomeChoice>) {
     MENU_ACTIONS[detail]()
   }
@@ -110,8 +116,8 @@
       isStreamer={$page.data.streamerModeEnabled}
       name={savedName}
       on:choose={chooseInMenu}
-      on:create={() => goto("/createGame")}
-      on:join={() => goto("/joinGame")}
+      on:create={() => openGame("/createGame")}
+      on:join={() => openGame("/joinGame")}
       on:toggleStreamer={toggleStreamerMode}
       wins={$playerWins.wins}
     />

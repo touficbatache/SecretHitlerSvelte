@@ -624,7 +624,8 @@ export async function expectFitsSmallPhones(page: Page, last?: Locator): Promise
 /** Makes `code` the player's current game, like joining or rejoining it, and opens `path`. */
 /** Resolves once the app is open and everything is in its place, to measure where things are. */
 export async function atRest(page: Page): Promise<void> {
-  await expect(page.locator("html.opening, .loading-screen")).toHaveCount(0)
+  // The first page of all waits for the test server, which has everything to prepare
+  await expect(page.locator("html.opening, .loading-screen")).toHaveCount(0, { timeout: 20_000 })
   await page.evaluate(async () => {
     const moves: Animation[] = document
       .getAnimations()

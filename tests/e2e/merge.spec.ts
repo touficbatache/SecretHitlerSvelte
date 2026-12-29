@@ -444,6 +444,8 @@ test("an unfinished game stops the merge until it is over", async ({ browser }) 
 
   await playfulButton(page, "Game history").click()
   await page.waitForURL("**/history")
+  // The address changes before the page: going back sooner wouldn't have left it
+  await screen(page, "One of your accounts is in a game").waitFor({ state: "detached" })
   await page.goBack()
   await typeEmail(page, email)
   await screen(page, "One of your accounts is in a game").waitFor()

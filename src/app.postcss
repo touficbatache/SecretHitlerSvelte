@@ -60,3 +60,10 @@
     @apply shadow-frame border-2 border-[rgba(255,255,255,.03)] rounded-xl;
   }
 }
+
+/* From one page to another in the new look (see page_transition.ts) */
+html.changing main *,
+html.changing main *::before,
+html.changing main *::after {
+  animation-play-state: paused !important;
+}

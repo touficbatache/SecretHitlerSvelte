@@ -57,9 +57,10 @@ page's own menus are made with it too: "Menu" on a phone, "My account" on a comp
   game. With `|global` they are always played, but Svelte then keeps the whole page until they end. When something
   else changes meanwhile, Svelte 4 can lose track of that page, and it stays on the screen for good, over the
   next one: "Play again" and the sign-in window did that when this was tried.
-- Nothing moves when the page changes, except between the home page and the windows with an address of their own,
+- No window moves when the page changes (the whole page fades, see below), except between the home page and the windows with an address of their own,
   the sign-in, My profile and Account settings, which share its layout (see
-  [`page_groups.ts`](../src/lib/page_groups.ts)), nor for people who asked their device to reduce motion.
+  [`page_groups.ts`](../src/lib/page_groups.ts)). On a phone, the last two are pages and change like the
+  others. Nothing moves for people who asked their device to reduce motion.
 
 ## The player's wins, My profile and Account settings
 
@@ -143,6 +144,26 @@ page's own menus are made with it too: "Menu" on a phone, "My account" on a comp
   answer 404, not the app's page, which the browser would keep in its place for a year.
 - To see it: `/design/loading`, or `?at=0.5` to stop there.
 - The browser tests start as on a second visit (`loaded` in the browser), where the loading screen only shows if the page takes a while.
+
+## From one page to another
+
+- The page fades out as soon as the player asks for another one, whatever the connection: waiting on the same screen after a
+  tap was worse than an empty one. The screen is black for a moment, then the next page fades in, whole. All of it is in
+  [`page_transition.ts`](../src/lib/page_transition.ts), called by the main layout for every page.
+- "Whole" is with its game, its pictures and nothing marked `data-loading`. After half a second the page shows anyway, and what comes
+  later fades in by itself in the place of what was marked (`fadeInWhatComesLate`). Put `data-loading` on what holds the place of
+  something that is loading: nothing else is needed.
+- On a phone, My profile and Account settings are pages, although the home page stays behind them
+  (`WINDOWS_ON_COMPUTERS` in [`page_groups.ts`](../src/lib/page_groups.ts)). The leaderboard and a player's profile open
+  without a navigation, so My profile asks for the change itself, with `changePage`.
+- A page that only leads to another one, such as `/reconnect`, isn't seen. If the next page itself takes long, a wheel shows.
+- The old page has to stay as it was until it is gone: the lobby keeps its last players when the game starts, and
+  `leaveGame` forgets the game and goes home in one go.
+- Don't give a page a fade of its own when it opens: there would be two, one after the other.
+- CSS animations of the next page are paused until it shows. The home page and the windows over it keep their own movement: signed out, Create
+  game and Join game go straight to the sign-in window, since a page in between would make the home page blink.
+- Nothing fades for people who reduce motion, nor after a swipe back on an iPhone, where Safari has moved the pages.
+- The browser's View Transitions were tried first: they keep the old page on the screen until the next one is ready.
 
 ## A page that couldn't load
 

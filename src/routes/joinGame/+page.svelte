@@ -66,12 +66,18 @@
   let latestResponse: PageData["response"] | undefined
   $: if ($page.data.response !== latestResponse) showPublicGames($page.data.response)
 
+  /** While the list is refreshed, the one before stays. */
+  let isRefreshing: boolean = false
+
   async function showPublicGames(response: PageData["response"]) {
     latestResponse = response
-    publicGames = undefined
+    if (publicGames?.loadFailed) publicGames = undefined
+    isRefreshing = publicGames !== undefined
     const games: Awaited<PageData["response"]> = await response
     // Unless the list was refreshed in the meantime: a newer answer is on its way
-    if (response === latestResponse) publicGames = games
+    if (response !== latestResponse) return
+    publicGames = games
+    isRefreshing = false
   }
 
   async function join(gameCode: string) {
@@ -102,6 +108,7 @@
       isCodeHidden={$page.data.streamerModeEnabled === true}
       isLoadFailed={publicGames?.loadFailed}
       {isJoining}
+      {isRefreshing}
       joinable={publicGames?.joinableGames.map(toJoin)}
       on:back={() => window.history.back()}
       on:create={() => goto("/createGame")}

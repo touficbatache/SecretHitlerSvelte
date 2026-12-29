@@ -4,8 +4,10 @@
   import { goto, pushState } from "$app/navigation"
   import { page } from "$app/stores"
   import LoadFailed from "$lib/components/LoadFailed.svelte"
+  import { isDesktop } from "$lib/design/desktop"
   import { setUserName } from "$lib/firebase"
   import { cleanNickname, nicknameProblem } from "$lib/nickname"
+  import { changePage } from "$lib/page_transition"
   import { loadRecord, loadStats, playerStats } from "$lib/player_stats"
   import { playerWins } from "$lib/player_wins"
 
@@ -17,8 +19,19 @@
   /** What is open stays on the screen until the home page has replaced it. */
   let isClosing: boolean = false
   // What opens from My profile is a step in the browser's history, without an address of its own
-  let step: (typeof $page)["state"]["stats"]
-  $: if (!isClosing) step = $page.state.stats
+  type Step = (typeof $page)["state"]["stats"]
+  let step: Step = $page.state.stats
+  /** Where the player is: on a phone, it only shows once the page before has faded out. */
+  let nextStep: Step = step
+  $: if (!isClosing) goTo($page.state.stats)
+
+  function goTo(next: Step) {
+    if (next === nextStep) return
+    nextStep = next
+    if ($isDesktop) step = next
+    else changePage(() => (step = nextStep))
+  }
+
   $: own = $playerStats.uid === uid ? $playerStats : undefined
   $: playerId = step?.playerId
   // The statistics come first: they say whether these two have played together
@@ -26,11 +39,11 @@
   $: if (playerId !== undefined && hasStats) loadRecord(playerId)
 
   function open(view: "leaderboard" | "player", playerId?: string) {
-    pushState("", { stats: { view, playerId, depth: (step?.depth ?? 0) + 1 } })
+    pushState("", { stats: { view, playerId, depth: (nextStep?.depth ?? 0) + 1 } })
   }
 
   async function close() {
-    const depth: number = step?.depth ?? 0
+    const depth: number = nextStep?.depth ?? 0
     isClosing = true
     if (depth > 0) {
       const isBack: Promise<void> = new Promise((resolve) =>
@@ -64,7 +77,9 @@
 </script>
 
 {#if data.user !== undefined}
-  {#await import("$lib/design/screens/Profile.svelte") then { default: Profile }}
+  {#await import("$lib/design/screens/Profile.svelte")}
+    {#if !$isDesktop}<div data-loading />{/if}
+  {:then { default: Profile }}
     <Profile
       areWinsLoading={$playerWins.isLoading}
       hasGames={$playerWins.hasGames}
