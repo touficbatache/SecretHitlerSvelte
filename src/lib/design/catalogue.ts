@@ -768,6 +768,15 @@ const CATALOGUE = [
     screens: ["My profile", "Player profile"],
   },
   {
+    id: "games-played",
+    group: "Panels and labels",
+    name: "Games played",
+    format: "SVG drawn for its size",
+    files: ["art/grain.webp"],
+    variants: ["number of games", "from 1000 games", "loading: a blur that shimmers"],
+    screens: ["My profile", "Player profile"],
+  },
+  {
     id: "profile-window",
     group: "Panels and labels",
     name: "My profile",

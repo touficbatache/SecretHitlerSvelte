@@ -7,6 +7,7 @@
 
   import "$lib/design/stats.css"
   import AccountFrame from "$lib/design/AccountFrame.svelte"
+  import GamesPlayed from "$lib/design/GamesPlayed.svelte"
   import MomentsPanel from "$lib/design/MomentsPanel.svelte"
   import NicknameBox from "$lib/design/NicknameBox.svelte"
   import PersonRow from "$lib/design/PersonRow.svelte"
@@ -91,6 +92,9 @@
   <div class="stats">
     <NicknameBox {name} on:click={() => dispatch("choose", "editName")} />
     <WinsBanners isLoading={areWinsLoading} {wins} />
+    {#if !isNew && stats !== "failed"}
+      <GamesPlayed count={known && gamesIn(allGames(known.record))} />
+    {/if}
     {#if isNew}
       <p class="lead ts">Your wins, losses and best moments show up here after your first game.</p>
       <button class="btn" on:click={() => dispatch("choose", "create")} type="button">

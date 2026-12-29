@@ -4,12 +4,13 @@
 
   import "$lib/design/stats.css"
   import AccountFrame from "$lib/design/AccountFrame.svelte"
+  import GamesPlayed from "$lib/design/GamesPlayed.svelte"
   import MomentsPanel from "$lib/design/MomentsPanel.svelte"
   import NicknameBox from "$lib/design/NicknameBox.svelte"
   import RecordPanel from "$lib/design/RecordPanel.svelte"
   import WinsBanners from "$lib/design/WinsBanners.svelte"
   import { nameInText } from "$lib/nickname"
-  import { type Companion, type PlayerRecord, winRate, winsOf } from "$lib/stats"
+  import { allGames, type Companion, gamesIn, type PlayerRecord, winRate, winsOf } from "$lib/stats"
 
   export let isPage: boolean = false
   export let player: Companion
@@ -29,6 +30,7 @@
   <div class="stats">
     <NicknameBox canEdit={false} name={player.name} />
     <WinsBanners isLoading={record === undefined} wins={known && winsOf(known)} />
+    {#if record !== "failed"}<GamesPlayed count={known && gamesIn(allGames(known))} />{/if}
     <div class="us">
       <h2 class="e ts"><span>You and {name}</span></h2>
       <div class="box panel slim">
