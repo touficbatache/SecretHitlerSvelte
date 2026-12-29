@@ -105,7 +105,7 @@
   flex: none;
 }
 .new-look .window .stats .one-line > .rate {
-  width: 56px;
+  width: 63px;
 }
 @media (prefers-reduced-motion: reduce) {
   .new-look .stats .bar > i {
