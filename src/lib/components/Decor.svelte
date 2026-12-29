@@ -22,6 +22,7 @@
   import type { GameData } from "$lib/game_data"
   import { createHold, type Hold } from "$lib/hold"
   import type { Player } from "$lib/player"
+  import { PUBLIC_ICON } from "$lib/public_icon"
   import { teamPanelPlayers } from "$lib/teams"
   import { createTimers, type Timers } from "$lib/timers"
 
@@ -380,7 +381,7 @@
             <PlayfulButton
               colors={gameData.visibility === "private" ? DIMMED_BUTTON : ORANGE_BUTTON}
               enabled={!modifyingGameVisibility}
-              icon="fa6-solid:tower-broadcast"
+              icon={PUBLIC_ICON}
               on:click={() => toggleGameVisibility()}
               size="small"
             >
@@ -399,7 +400,7 @@
                 : 'text-[#fbe1c0] bg-[#ea6148]'}"
               weight="black"
             >
-              <Icon class="my-auto text-base" icon="fa6-solid:tower-broadcast" />
+              <Icon class="my-auto text-base" icon={PUBLIC_ICON} />
 
               Game is
               {#if gameData.visibility === "private"}
