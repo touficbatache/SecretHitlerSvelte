@@ -26,13 +26,22 @@
 @layer base {
   html {
     @apply select-none text-white text-opacity-80 font-semibold;
+    /* It scrolls, but two fingers don't zoom (see like_an_app.ts) */
+    touch-action: pan-x pan-y;
+  }
+
+  /* A long press doesn't offer to save it, nor lift it off the page */
+  img,
+  svg {
+    -webkit-touch-callout: none;
+    -webkit-user-drag: none;
   }
 
   body {
     @apply overflow-y-hidden;
   }
 
-  /* The page can be zoomed with two fingers, but tapping a button twice quickly doesn't zoom */
+  /* Tapping a button twice quickly doesn't zoom */
   button,
   [role="button"] {
     touch-action: manipulation;

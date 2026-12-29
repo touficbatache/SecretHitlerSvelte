@@ -89,7 +89,12 @@
       Safari's bottom bar -->
     <meta name="theme-color" content="#0d0d0d" />
 
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- No zoom, also when a field takes the focus on an iPhone: see "Zoom and long presses" in
+      docs/new-look.md -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"
+    />
 
     <!-- The browser can offer to install the app before the app has started, and only says so
       once: this keeps its event for install.ts. Without preventDefault, Chrome shows a banner of
