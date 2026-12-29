@@ -20,6 +20,7 @@
 
   // [What the list says, its address]
   const SCREENS: [string, string][] = [
+    ["Loading", "loading"],
     ["Home", "home"],
     ["Home, signed out", "home?out"],
     ["Install app, on an iPhone", "install"],

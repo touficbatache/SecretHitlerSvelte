@@ -594,6 +594,8 @@ const SMALL_SCREENS: { width: number; height: number }[] = [
  */
 export async function expectFitsSmallPhones(page: Page, last?: Locator): Promise<void> {
   const initialSize: { width: number; height: number } | null = page.viewportSize()
+  // Nothing scrolls under the loading screen
+  await expect(page.locator("html.opening")).toHaveCount(0)
   // In the new look, Account settings stays behind its other steps on a phone: the last ones are on top
   const title: Locator = page.getByRole("heading", { level: 1 }).last()
   const back: Locator = playfulButton(page, "Back").or(playfulButton(page, "Close")).last()
@@ -620,6 +622,18 @@ export async function expectFitsSmallPhones(page: Page, last?: Locator): Promise
 }
 
 /** Makes `code` the player's current game, like joining or rejoining it, and opens `path`. */
+/** Resolves once the app is open and everything is in its place, to measure where things are. */
+export async function atRest(page: Page): Promise<void> {
+  await expect(page.locator("html.opening, .loading-screen")).toHaveCount(0)
+  await page.evaluate(async () => {
+    const moves: Animation[] = document
+      .getAnimations()
+      // Not those that never end
+      .filter((move) => move.effect?.getComputedTiming().iterations !== Infinity)
+    await Promise.allSettled(moves.map((move) => move.finished))
+  })
+}
+
 export async function enterGame(page: Page, code: string, path: string): Promise<void> {
   // Where the app remembers the current game (see src/lib/local_session.ts)
   await page.evaluate((code) => localStorage.setItem("gameCode", code), code)

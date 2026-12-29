@@ -1,6 +1,6 @@
 <script lang="ts">
   import "../app.postcss"
-  import { onDestroy, setContext } from "svelte"
+  import { onDestroy, onMount, setContext } from "svelte"
   import { type Readable, writable, type Writable } from "svelte/store"
 
   import type { LayoutData } from "./$types"
@@ -21,6 +21,7 @@
   import { isVerifyingEmail, readPasswordResetEmail } from "$lib/local_session"
   import { hasNewLook, usesNewLook } from "$lib/new_look"
   import { cleanNickname, isComposing, nicknameProblem } from "$lib/nickname"
+  import { setPageThere } from "$lib/opening"
   import { trackPresence } from "$lib/presence"
   import {
     canAskForNickname,
@@ -133,6 +134,12 @@
       goto(target, { replaceState: true })
     }
   }
+
+  // The loading screen waits for this. On a game's page there is nothing to see before the game
+  let isMounted: boolean = false
+  onMount(() => (isMounted = true))
+  $: isGameShown = routeForPhase(data.gameCode, $gameData?.status) === $page.route.id
+  $: setPageThere(isMounted && (!isGameRoute($page.route.id) || isGameShown))
 
   // Presence lives here rather than in each game page, so moving between the waiting room,
   // the intro and the gameplay keeps the player connected instead of briefly disconnecting.

@@ -25,6 +25,7 @@
   import { room } from "$lib/design/room"
   import Shimmer from "$lib/design/Shimmer.svelte"
   import { drawWinsBox, type Place, type WinsBoxDrawing } from "$lib/design/wins_art"
+  import { whenOpened } from "$lib/opening"
   import type { Wins } from "$lib/wins"
 
   export let name: string
@@ -40,13 +41,13 @@
 
   const SMALLEST: Record<typeof size, number> = { phone: 130, desktop: 200 }
 
-  // It waits above the screen for its pictures, and for the first frame: Safari counts the time that it
+  // It waits above the screen for its pictures, for the loading screen to go, and for the first frame: Safari counts the time that it
   // takes to draw the page, which can be as long as the whole fall
   let button: HTMLButtonElement
   let isWaiting: boolean = falls
   onMount(async () => {
     if (!falls) return
-    await picturesLoaded(button)
+    await Promise.all([picturesLoaded(button), whenOpened()])
     requestAnimationFrame(() => requestAnimationFrame(() => (isWaiting = false)))
   })
 

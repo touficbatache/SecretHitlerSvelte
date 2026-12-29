@@ -31,11 +31,20 @@ export default defineConfig({
   use: {
     baseURL: APP_URL,
     viewport: { width: 1280, height: 800 },
-    // What "New design (beta)" in the menu leaves in the browser
+    // What "New design (beta)" in the menu and an earlier visit leave in the browser (see
+    // src/lib/design/open_app.ts)
     storageState: isNewLook
       ? {
           cookies: [],
-          origins: [{ origin: APP_URL, localStorage: [{ name: "design", value: "new" }] }],
+          origins: [
+            {
+              origin: APP_URL,
+              localStorage: [
+                { name: "design", value: "new" },
+                { name: "loaded", value: "yes" },
+              ],
+            },
+          ],
         }
       : undefined,
   },

@@ -7,6 +7,21 @@ export function isGameRoute(routeId: string | null | undefined): boolean {
   return routeId != null && GAME_ROUTE_IDS.includes(routeId)
 }
 
+/** Whether this address leads into a game: the player's own, one to join from a link, or one to watch. */
+export function isGameAddress(path: string): boolean {
+  return isGameRoute(path) || /^\/(join|reconnect|watch)(\/|$)/.test(path)
+}
+
+/** The address of a page from its file: groups like (home) aren't in it, and any code will do. */
+export function addressOf(file: string): string {
+  const path: string = file
+    .replace("/src/routes", "")
+    .replace("/+page.svelte", "")
+    .replace(/\/\([^)]+\)/g, "")
+    .replace(/\[[^\]]+\]/g, "0")
+  return path || "/"
+}
+
 /** Whether a page needs neither an account nor the server: the previews of the new look. */
 export function isStandalonePage(routeId: string | null | undefined): boolean {
   return routeId === "/design" || routeId === "/design/[screen]"

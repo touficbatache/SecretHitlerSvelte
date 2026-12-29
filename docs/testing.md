@@ -39,6 +39,8 @@ API's repository has the same one: change both together.
   GitHub's machines are sometimes slow, and the test then fails by chance. Use `expect.poll`, or measure the time
   in the page itself.
 
+- In the new look, the loading screen can be in front of the page just after `goto` or `reload`. Playwright waits for it
+  before a click, but not before the mouse's wheel, the keyboard or a screenshot: wait for `html.opening` to be gone.
 - The emulators need Java.
 - The tests of one folder share the emulators and a fake API, so they run one at a time. Two runs at once
   need two copies of the repository with different ports.

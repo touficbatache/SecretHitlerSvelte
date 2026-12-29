@@ -5,8 +5,11 @@
 export async function picturesLoaded(element: HTMLElement): Promise<void> {
   const styles: string[] = [...element.querySelectorAll("*")].flatMap((piece) =>
     [undefined, "::before", "::after"].map((part) => {
-      const { backgroundImage, content }: CSSStyleDeclaration = getComputedStyle(piece, part)
-      return backgroundImage + content
+      const { backgroundImage, content, maskImage }: CSSStyleDeclaration = getComputedStyle(
+        piece,
+        part,
+      )
+      return backgroundImage + content + maskImage
     }),
   )
   const images: string[] = [...element.querySelectorAll("img")].map(({ src }) => src)

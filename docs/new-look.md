@@ -114,6 +114,36 @@ page's own menus are made with it too: "Menu" on a phone, "My account" on a comp
   `refreshAll`: `invalidateAll` would close it too.
 - `/design/join` takes `?games=none`, `no-join`, `no-watch`, `loading` or `failed`, and `?streamer`.
 
+## Opening the app
+
+- The app downloads everything on one screen when it opens, so that nothing comes bit by bit afterwards.
+  [`hooks.client.ts`](../src/hooks.client.ts) covers the page before it exists,
+  [`load_all.ts`](../src/lib/design/load_all.ts) downloads, and
+  [`open_app.ts`](../src/lib/design/open_app.ts) shows
+  [`Loading.svelte`](../src/lib/design/screens/Loading.svelte) if it takes long enough to be seen, and has all the durations.
+- The lists of pages, screens and pictures build themselves: a new file needs nothing here. A font does (`FONTS`).
+- `app.html` draws what needs no download: the two halves, the seam, the strip and the empty bar. The cards and the sentences come
+  as soon as they are there, in `Loading.svelte`, which has the same pieces and goes on from the same moment. The styles
+  of these pieces are only in `app.html`. Their names must not be ones that `.new-look` styles already use, or
+  the picture jumps when `Loading.svelte` takes over.
+- A first visit shows it at once. The next ones usually open before it starts (`--after`): most of the app is on the device.
+  The development server doesn't let the browser keep its files, so there it shows each time.
+- Nobody waits for it: once the page is ready, it only finishes to come in (about a second) and fills its bar.
+- On a phone, the logo is where the home page has it: the sizes follow those of `Home.svelte`. At the end, the screen opens in
+  the middle and the logo goes to its place on the page, wherever that is. On a page without a logo, it fades.
+- The bar shows what is really downloaded. After 5 seconds, the page only waits for what it
+  shows itself, and the rest goes on behind it.
+- On the way to a game, the screen goes as soon as the game is there.
+- CSS animations are paused under the cover ([`app.html`](../src/app.html)), or they would be over before anybody sees
+  them. A movement started by code has to wait for `whenOpened` in [`opening.ts`](../src/lib/opening.ts), as the box with
+  the wins does.
+- Its sentences are those of How to play, word for word: `tips.test.ts` checks it.
+- Firebase tells browsers to keep the files of `_app/immutable` and the fonts for a year (`firebase.json`). The first ones get
+  another name when they change; a font that changes needs a new name too. A file of an older version isn't there any more: it must
+  answer 404, not the app's page, which the browser would keep in its place for a year.
+- To see it: `/design/loading`, or `?at=0.5` to stop there.
+- The browser tests start as on a second visit (`loaded` in the browser), where the loading screen only shows if the page takes a while.
+
 ## A page that couldn't load
 
 [`LoadFailed.svelte`](../src/lib/components/LoadFailed.svelte) takes the place of any page of the new look whose files

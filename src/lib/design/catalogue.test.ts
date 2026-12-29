@@ -52,6 +52,13 @@ test("every file in art/ is used by the styles or by a component", () => {
   expect(art.filter((file) => !code.includes(`art/${file}`))).toEqual([])
 })
 
+test("the logo that shows before anything is downloaded is the same one", () => {
+  const [first, logo]: string[] = ["static/logo.svg", join(DESIGN, "art/logo.svg")].map((file) =>
+    readFileSync(file, "utf8"),
+  )
+  expect(first).toBe(logo)
+})
+
 test("every component is used by another one or by the page", () => {
   const code: Map<string, string> = new Map(
     filesIn("src")
