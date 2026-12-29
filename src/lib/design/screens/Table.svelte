@@ -88,7 +88,9 @@
 
   $: isCrowded = seated.length > (isWide ? 6 : 5)
 
-  $: seatSize = isWide ? (isCrowded ? 50 : 62) : (isCrowded ? 44 : 54) - (innerWidth < 360 ? 7 : 0)
+  // On a phone, the styles give the seals their size: with two rows it depends on the room there is
+  $: seatSize = isWide ? (isCrowded ? 50 : 62) : "var(--coin)"
+  let titleHeight: number | undefined
 
   $: liberals = teamPanelPlayers(gameData.pictures, "liberal").length
   $: fascists = teamPanelPlayers(gameData.pictures, "fascist").length
@@ -166,6 +168,8 @@
     class:picks={showsBar}
     class:piles={hasPiles}
     class:wide={isWide}
+    class:warn={isHitlerDangerous}
+    style:--line={titleHeight === undefined ? undefined : `${titleHeight}px`}
   >
     {#if !showsBar}
       <section aria-label="Players" class="top" class:panel={isWide}>
@@ -186,7 +190,7 @@
             </li>
           {/each}
         </ul>
-        <h1 class="title e ts" role="status">
+        <h1 bind:clientHeight={titleHeight} class="title e ts" role="status">
           {#if reconnecting !== undefined}<Icon name="spinner" size={21} />{/if}
           <span
             >{reconnecting !== undefined ? reconnecting.who + reconnecting.rest : title ?? ""}</span
@@ -318,6 +322,7 @@
   /* --k: 1px on a normal phone, a little less when the window is low */
   .table {
     --k: clamp(0.8px, 1px - (740px - 100vh) * 0.0016, 1px);
+    --high: max(480px, 100vh);
     position: relative;
     box-sizing: border-box;
     display: flex;
@@ -331,6 +336,7 @@
   @supports (height: 100dvh) {
     .table {
       --k: clamp(0.8px, 1px - (740px - 100dvh) * 0.0016, 1px);
+      --high: max(480px, 100dvh);
       height: 100dvh;
     }
   }
@@ -345,19 +351,12 @@
 
   /* ---------- the players and what happens now ---------- */
   .top {
-    flex: none;
     box-sizing: border-box;
-    width: min(100%, 480px);
-    padding-top: calc(env(safe-area-inset-top, 0px) + 10px);
   }
   .players {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: calc(12 * var(--k)) 0;
-  }
-  .table .players {
-    padding: 0 8px;
   }
   .players > li {
     flex: 0 0 20%;
@@ -367,6 +366,7 @@
   }
   .title {
     display: flex;
+    box-sizing: border-box;
     color: var(--amber);
     align-items: center;
     justify-content: center;
@@ -377,7 +377,6 @@
     text-wrap: balance;
   }
   .table .title {
-    margin-top: calc(9 * var(--k));
     padding: 0 8px;
   }
   .title :global(.count) {
@@ -472,6 +471,68 @@
     margin-left: auto;
   }
 
+  /* ---------- on a phone, with the players: equal gaps ---------- */
+  /* The status, the boards, the tracker and the team counts are one block, in the middle of what the
+     players and the strip leave. Its gaps are the same, 20px at most, and nothing is smaller than it
+     has to be: the gaps shrink first, down to 8px, then the two rows of players, then the boards. */
+  .table:not(.wide, .picks) {
+    --rows: 1;
+    /* The seals at their full size: 54px, and 26px below for the name */
+    --seal: 54px;
+    --full: min(100vw - 16px, 620px);
+    /* The same as in .stack. --gaps: those of the block, and one above and below it */
+    --pieces: 0.911;
+    --gaps: 6;
+    --strip-height: calc(
+      39 * var(--k) + max(111 * var(--k), 88px + 11 * var(--k)) +
+        max(0px, env(safe-area-inset-bottom, 0px) - 10px)
+    );
+    /* What is left for the boards and the gaps. The last two: the status and the team counts */
+    --left: calc(
+      var(--high) - var(--strip-height) - env(safe-area-inset-top, 0px) - 10px - var(--rows) *
+        (var(--seal) + 26px) - (var(--rows) - 1) * 26px - var(--line, 26px) - 17px
+    );
+    --gap: clamp(8px, (var(--left) - var(--pieces) * var(--full)) / var(--gaps), 20px);
+    /* What two rows of players give back: 10px for each seal, and 14px between them */
+    --squeeze: calc(
+      (var(--rows) - 1) *
+        clamp(0px, var(--pieces) * var(--full) + 8px * var(--gaps) - var(--left), 34px)
+    );
+    --coin: calc(var(--seal) - var(--squeeze) * 0.2941);
+  }
+  .table.crowd:not(.wide, .picks) {
+    --rows: 2;
+  }
+  .table.warn:not(.wide, .picks) {
+    --pieces: 1.01;
+    --gaps: 7;
+  }
+  .table:not(.wide) > .top {
+    display: contents;
+  }
+  .table:not(.wide) > .top > .players {
+    box-sizing: border-box;
+    flex: none;
+    width: min(100%, 480px);
+    padding: calc(env(safe-area-inset-top, 0px) + 10px) 8px 0;
+    row-gap: calc(26px - var(--squeeze) * 0.4118);
+  }
+  .table:not(.wide) > .top > .title {
+    flex: none;
+    width: min(100%, 480px);
+    margin: auto 0 var(--gap);
+  }
+  .table:not(.wide, .picks) > .boards {
+    flex: none;
+    margin-bottom: auto;
+    container-type: normal;
+  }
+  .table:not(.wide, .picks) .stack {
+    --board: min(var(--full), (var(--left) + var(--squeeze) - 8px * var(--gaps)) / var(--pieces));
+    height: auto;
+    gap: var(--gap);
+  }
+
   /* ---------- what is yours ---------- */
   .bar:not(.on) {
     display: contents;
@@ -553,6 +614,9 @@
     min-height: calc(100 * var(--k));
   }
   @media (max-width: 359px) {
+    .table:not(.wide, .picks) {
+      --seal: 47px;
+    }
     .teams.between {
       gap: 4px;
       padding: 0 8px;

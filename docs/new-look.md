@@ -34,6 +34,14 @@ A screen adapts with one unit that grows with the room it has (`--g`, `--k`, `--
 in it is a multiple of that unit. Fixed steps ("under 600 px, use this size") leave heights between two steps
 where something overlaps or scrolls.
 
+## The game on a phone
+
+Outside a vote, the status, the boards, the tracker and the team counts are one block in the middle of what the
+players and the bottom strip leave, with equal gaps of 20 px at most. On a shorter phone, the gaps shrink first
+(down to 8 px), then the seals of two rows of players and the space between these rows, then the boards. All of it
+is worked out in the styles of [`Table.svelte`](../src/lib/design/screens/Table.svelte), from the height of the
+window: what is in the block has to be counted there (`--left`, `--pieces`, `--gaps`), or it isn't in the middle.
+
 ## Windows
 
 Every window over a page, in both looks, is made with
