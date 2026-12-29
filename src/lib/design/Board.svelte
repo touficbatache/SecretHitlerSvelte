@@ -47,7 +47,7 @@
   }))
 </script>
 
-<button aria-label="{label}. Enlarge" class="open" on:click={enlarge} type="button">
+<button aria-label="{label}. Enlarge" class="open" data-glide on:click={enlarge} type="button">
   <span class="board {look}" data-board={team}>
     {#each cards as card (card.key)}<i class:landed={isLanded} class:new={card.isNew} />{/each}
   </span>

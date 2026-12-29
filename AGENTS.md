@@ -48,8 +48,9 @@ Don't change any file before the user's OK. If the plan has to change along the 
    finished: `npm run dev -- --host 127.0.0.1`, then <http://127.0.0.1:5173> (Vite prints another port if
    that one is taken). Link the page that changes, not only the home page. Never open this server to the
    network.
-3. Do the work, then run the tests of the plan. Whatever changes on the screen is tested in both
-   looks (see [`docs/testing.md`](docs/testing.md)).
+3. Do the work, then run the tests of the plan: the ones the change touches. GitHub runs all of them (see
+   [`docs/testing.md`](docs/testing.md)). Whatever is new on the game's table gets `data-glide`, and every
+   movement uses the speeds of `easing.ts` (see [`docs/new-look.md`](docs/new-look.md)).
 4. **Always keep the tests up to date with the change**, in the same commit. Before every push, search
    the tests for everything the change touches: texts, labels, names, the order of lines, what a screen
    shows, for example with `grep -rn "the old text" tests src`. Update what expects the old version, add

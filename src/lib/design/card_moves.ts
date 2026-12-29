@@ -1,4 +1,11 @@
+import { hasElectionSucceeded } from "$lib/ballots"
 import type { GameData, Policy } from "$lib/game_data"
+
+function enactedBetween(before: GameData, after: GameData): Policy | undefined {
+  return (["liberal", "fascist"] as const).find(
+    (policy) => (after.policies.board?.[policy] ?? 0) > (before.policies.board?.[policy] ?? 0),
+  )
+}
 
 /** The policies that leave the hand of the government from one state of the game to the next. */
 export interface CardMoves {
@@ -14,9 +21,7 @@ export function cardMoves(
   if (before?.place !== "live" || after?.place !== "live") return undefined
   if (after.rev !== before.rev + 1) return undefined
 
-  const enacted: Policy | undefined = (["liberal", "fascist"] as const).find(
-    (policy) => (after.policies.board?.[policy] ?? 0) > (before.policies.board?.[policy] ?? 0),
-  )
+  const enacted: Policy | undefined = enactedBetween(before, after)
   switch (before.subStatus) {
     case "legislativeSession_presidentDiscardingPolicy":
       return after.subStatus === "legislativeSession_chancellorDiscardingPolicy"
@@ -33,6 +38,33 @@ export function cardMoves(
     default:
       return undefined
   }
+}
+
+/** The pause after a government that failed: rejected by the vote, or with a veto. */
+export function isFailurePause(game: GameData): boolean {
+  if (game.subStatus === "legislativeSession_sessionEndedWithVeto") return true
+  return (
+    game.subStatus === "election_votingEnded" &&
+    !hasElectionSucceeded(game.currentSession, game.players.alive().length)
+  )
+}
+
+/** What a failed government leads to: after the third one in a row, the top policy is enacted. */
+export interface Failure {
+  topPolicy?: Policy
+}
+
+/** Undefined when no government has just failed, or when it can't be told: this screen missed some states. */
+export function failure(
+  before: GameData | undefined,
+  after: GameData | undefined,
+): Failure | undefined {
+  if (before?.place !== "live" || after?.place !== "live") return undefined
+  if (after.rev !== before.rev + 1 || !isFailurePause(before)) return undefined
+  const topPolicy: Policy | undefined = enactedBetween(before, after)
+  // The game can also end because somebody left
+  if (after.subStatus === before.subStatus) return undefined
+  return after.status === "gameEnded" && topPolicy === undefined ? undefined : { topPolicy }
 }
 
 /**

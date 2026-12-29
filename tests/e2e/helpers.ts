@@ -452,11 +452,14 @@ export const shownBallots: (page: Page, side: "ja" | "nein" | "back") => Locator
     ? ballotsIn(page.getByRole("region", { name: "Election" }).locator(".seat"), side)
     : page.locator(`[data-ballot="${side}"]`)
 
-/** The new look's ballots in a part of the page. */
+/** The new look's ballots in a part of the page. They have two sides, and the hidden one doesn't count. */
 export const ballotsIn: (within: Locator, side: "ja" | "nein" | "back") => Locator = (
   within,
   side,
-) => within.getByLabel({ ja: "Ja", nein: "Nein", back: "Ballot, face down" }[side], { exact: true })
+) =>
+  within
+    .locator('.turning > [aria-hidden="false"]')
+    .getByLabel({ ja: "Ja", nein: "Nein", back: "Ballot, face down" }[side], { exact: true })
 
 /** The players shown as executed. The new look has a label on them. */
 export const executedPlayers: (page: Page) => Locator = (page) =>

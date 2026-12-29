@@ -766,7 +766,7 @@ function recordShownRevisions(viewer: { ownName: string; isNewLook: boolean }): 
   }
 
   /** The new look draws the boards in the page: the pictures have to say the same as the words. */
-  function boardIn(words: string): string {
+  function boardIn(words: string, phase: string): string {
     if (!viewer.isNewLook) return words
     const [liberal, fascist]: number[] = ["Liberal", "Fascist"].map(
       (team) => document.querySelectorAll(`button[aria-label^="${team} board"] .board > i`).length,
@@ -775,6 +775,11 @@ function recordShownRevisions(viewer: { ownName: string; isNewLook: boolean }): 
       .querySelector("[data-fails]")
       ?.getAttribute("data-fails")
     const drawn: string = `Liberal policies ${liberal} of 5, fascist policies ${fascist} of 6, failed governments ${fails} of 3`
+    // While the players read that a government failed, the token hasn't moved yet. It does at the end of
+    // this pause, and after the third failure it goes back to 0 too
+    const isPause: boolean = /votingEnded|sessionEndedWithVeto/.test(phase)
+    const policiesOf: (text: string) => string = (text) => text.split(", failed")[0]
+    if (isPause && policiesOf(drawn) === policiesOf(words)) return words
     return drawn === words ? words : `${words}, but drawn as: ${drawn}`
   }
 
@@ -783,7 +788,7 @@ function recordShownRevisions(viewer: { ownName: string; isNewLook: boolean }): 
     if (board === null) return
     revisions[board.getAttribute("data-rev") ?? ""] = {
       phase: board.getAttribute("data-phase") ?? "",
-      board: boardIn(board.textContent?.trim() ?? ""),
+      board: boardIn(board.textContent?.trim() ?? "", board.getAttribute("data-phase") ?? ""),
       ...(viewer.isNewLook ? readNewLook() : readToday()),
     }
   }).observe(document, {

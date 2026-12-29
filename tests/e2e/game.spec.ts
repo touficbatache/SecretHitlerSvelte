@@ -247,7 +247,7 @@ test("an executed player who minimized still sees the end screen", async () => {
   await expect(endScreen(alice)).toBeVisible({ timeout: 5000 })
 })
 
-test("the policy that ends the game opens the end screen at once, and shows on the board", async () => {
+test("the policy that ends the game opens the end screen, and shows on the board", async () => {
   const code: string = "700051"
   // Three governments failed in a row: the last vote's result is on screen
   await db(
@@ -281,7 +281,8 @@ test("the policy that ends the game opens the end screen at once, and shows on t
     policies: { drawPile: "liberal,liberal", board: { liberal: 2, fascist: 6 } },
   })
   for (const page of [alice, bob]) {
-    await expect(endScreen(page)).toBeVisible({ timeout: 2000 })
+    // The new look turns the card over in front of everybody first
+    await expect(endScreen(page)).toBeVisible({ timeout: isNewLook ? 10_000 : 2000 })
     await expect(page.getByText("Six fascist policies were enacted")).toBeVisible()
     await expect(board(page)).toHaveText(
       "Liberal policies 2 of 5, fascist policies 6 of 6, failed governments 0 of 3",
@@ -374,6 +375,7 @@ test("after 3 failed governments, both screens say which policy was enacted, ove
   for (const page of [alice, bob]) await expect(moment(page)).toHaveCount(0, { timeout: 10_000 })
   await db("PUT", `ongoingGames/${code}/connected/carol`, true)
   await sleep(500)
+  // The new look only says it to a screen reader: everybody else saw the card
   for (const moments of recorded) {
     expect(await moments()).toEqual(["After 3 failed governments, a fascist policy was enacted"])
   }
