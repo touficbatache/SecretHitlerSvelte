@@ -103,6 +103,12 @@ page's own menus are made with it too: "Menu" on a phone, "My account" on a comp
 - The logo also exists without its slant, for a later change: `isStraight` in
   [`Logo.svelte`](../src/lib/design/Logo.svelte). Nothing uses it yet.
 
+## The background
+
+The quilt stays where it is while a page scrolls over it. For that, `.quilt` goes on the element that scrolls, not on
+what is inside it: `Screen`, `FullPage` and `AccountScreen` do it, so a new page only has to use one of them. Don't use
+`background-attachment: fixed`, which iPhones don't follow.
+
 ## Join game
 
 - The codes of the public games always show, in streamer mode too: only the code that the player types is hidden.

@@ -5,11 +5,11 @@
    * the home page goes from one step to the other. On a phone, Account settings is a page, and each
    * step a window over it.
    */
-  import "$lib/design/new_look.css"
   import { type ComponentProps, createEventDispatcher, type EventDispatcher } from "svelte"
 
   import AccountWindow from "$lib/design/AccountWindow.svelte"
   import { isDesktop } from "$lib/design/desktop"
+  import FullPage from "$lib/design/screens/FullPage.svelte"
   import SignInWindow from "$lib/design/screens/SignInWindow.svelte"
 
   /** Whether it shows the settings themselves, and not one of the steps in the slot. */
@@ -27,14 +27,16 @@
 </script>
 
 {#if !$isDesktop}
-  <div class="new-look page" inert={!isFirst}>
-    <AccountWindow
-      {...account}
-      error={isFirst ? account.error : ""}
-      isPage
-      on:choose={choose}
-      takesFocus
-    />
+  <div inert={!isFirst}>
+    <FullPage>
+      <AccountWindow
+        {...account}
+        error={isFirst ? account.error : ""}
+        isPage
+        on:choose={choose}
+        takesFocus
+      />
+    </FullPage>
   </div>
 {/if}
 <!-- The same window in both layouts: a tablet that is turned must not start the step again -->
@@ -47,13 +49,3 @@
     {/if}
   </SignInWindow>
 {/if}
-
-<style>
-  .page {
-    position: fixed;
-    inset: 0;
-    overflow: hidden auto;
-    overscroll-behavior: contain;
-    background: var(--page);
-  }
-</style>

@@ -87,35 +87,37 @@
   {/if}
 {:else if isNewLook}
   <div class="new-look account-page" class:unstyled={!isStyled}>
-    <div class="quilt page">
-      {#if hasBack}
-        <button
-          aria-label="Back"
-          class="stamp back"
-          disabled={!isBackEnabled}
-          on:click={() => dispatch("back")}
-          type="button"
-        >
-          <Icon name="back" size={22} />
-        </button>
-      {/if}
-      <div class="sides" class:under-back={hasBack}>
-        <img class="logo" alt="Secret Hitler" height="308" src={logo} width="438" />
-        <form class="panel" novalidate on:submit|preventDefault>
-          {#key title}
-            <h1 class="e ts" tabindex="-1" use:takeFocus>{title}</h1>
-          {/key}
-          <hr class="dots" />
-          <div class="says">
-            <slot />
-            {#if error.length > 0}
-              <p class="error" role="alert">Error: {error}</p>
-            {/if}
-          </div>
-          <div class="choices">
-            <slot name="buttons" />
-          </div>
-        </form>
+    <div class="quilt scroller">
+      <div class="page">
+        {#if hasBack}
+          <button
+            aria-label="Back"
+            class="stamp back"
+            disabled={!isBackEnabled}
+            on:click={() => dispatch("back")}
+            type="button"
+          >
+            <Icon name="back" size={22} />
+          </button>
+        {/if}
+        <div class="sides" class:under-back={hasBack}>
+          <img class="logo" alt="Secret Hitler" height="308" src={logo} width="438" />
+          <form class="panel" novalidate on:submit|preventDefault>
+            {#key title}
+              <h1 class="e ts" tabindex="-1" use:takeFocus>{title}</h1>
+            {/key}
+            <hr class="dots" />
+            <div class="says">
+              <slot />
+              {#if error.length > 0}
+                <p class="error" role="alert">Error: {error}</p>
+              {/if}
+            </div>
+            <div class="choices">
+              <slot name="buttons" />
+            </div>
+          </form>
+        </div>
       </div>
     </div>
   </div>
@@ -198,8 +200,11 @@
     width: 100%;
     height: 100%;
     max-height: 100dvh;
+  }
+  /* The quilt stays where it is while the page scrolls over it */
+  .scroller {
+    height: 100%;
     overflow: hidden auto;
-    background: var(--page);
   }
   .unstyled {
     opacity: 0;
