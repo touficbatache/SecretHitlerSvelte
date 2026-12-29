@@ -4,13 +4,14 @@
 </script>
 
 <script lang="ts">
-  /** The nickname in My profile, on its paper, with the button that changes it. */
+  /** A nickname on its paper: the player's own, with the button that changes it, or somebody else's. */
   import grain from "$lib/design/art/grain.webp"
   import Icon from "$lib/design/Icon.svelte"
   import { room } from "$lib/design/room"
   import { drawNameBox } from "$lib/design/wins_art"
 
   export let name: string
+  export let canEdit: boolean = true
 
   const id: string = `nickname-box-${count++}`
   let available: number = 0
@@ -20,10 +21,12 @@
 <div class="nick-box" style:height="{drawing.height}px" use:room={(width) => (available = width)}>
   <!-- eslint-disable-next-line svelte/no-at-html-tags -->
   <span aria-hidden="true" class="art">{@html drawing.svg}</span>
-  <span class="nick" dir="auto">{name}</span>
-  <button aria-label="Edit your nickname" class="stamp" on:click type="button">
-    <Icon name="edit" size={21} />
-  </button>
+  <span class="nick" class:whole={!canEdit} dir="auto">{name}</span>
+  {#if canEdit}
+    <button aria-label="Edit your nickname" class="stamp" on:click type="button">
+      <Icon name="edit" size={21} />
+    </button>
+  {/if}
 </div>
 
 <style>
@@ -51,6 +54,9 @@
     font-family: "New Look Title", serif;
     font-size: 29px;
     line-height: 1.3;
+  }
+  .whole {
+    right: 20px;
   }
   .stamp {
     position: absolute;

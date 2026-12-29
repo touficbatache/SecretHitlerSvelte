@@ -19,6 +19,7 @@ import {
   playfulButton,
   resetApi,
   screen,
+  setGamesForSelf,
   signIn,
   type TestUser,
 } from "./helpers"
@@ -297,6 +298,17 @@ test("nothing moves for people who reduce motion", async () => {
 })
 
 test("a page that goes takes its window with it: two pages are never there at once", async () => {
+  // Without any game, My profile doesn't lead to the history
+  await setGamesForSelf([
+    {
+      code: "700404",
+      createdAt: Date.now(),
+      startedAt: Date.now(),
+      playerCount: 5,
+      visibility: "private",
+      status: "election",
+    },
+  ])
   await alice.evaluate(() => localStorage.removeItem("gameCode"))
   await alice.goto("/")
   if (isNewLook) await openProfile(alice)

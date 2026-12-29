@@ -771,6 +771,7 @@ test("the home menu has every line of the account, and no nickname", async ({ br
 test("My profile leads to the game history, and only exists in the new look", async ({
   browser,
 }) => {
+  await setGamesForSelf([recentGame()])
   const { page } = await start(browser, "wade")
   await page.goto("/profile")
   if (!isNewLook) {

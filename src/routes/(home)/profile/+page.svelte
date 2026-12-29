@@ -1,17 +1,56 @@
 <script lang="ts">
   import type { PageData } from "./$types"
 
-  import { goto } from "$app/navigation"
+  import { goto, pushState } from "$app/navigation"
+  import { page } from "$app/stores"
   import LoadFailed from "$lib/components/LoadFailed.svelte"
   import { setUserName } from "$lib/firebase"
   import { cleanNickname, nicknameProblem } from "$lib/nickname"
+  import { loadRecord, loadStats, playerStats } from "$lib/player_stats"
   import { playerWins } from "$lib/player_wins"
 
   export let data: PageData
 
-  function close() {
+  $: uid = data.user?.uid
+  $: if (uid !== undefined) loadStats(uid)
+
+  /** What is open stays on the screen until the home page has replaced it. */
+  let isClosing: boolean = false
+  // What opens from My profile is a step in the browser's history, without an address of its own
+  let step: (typeof $page)["state"]["stats"]
+  $: if (!isClosing) step = $page.state.stats
+  $: own = $playerStats.uid === uid ? $playerStats : undefined
+  $: playerId = step?.playerId
+  // The statistics come first: they say whether these two have played together
+  $: hasStats = own?.stats !== undefined
+  $: if (playerId !== undefined && hasStats) loadRecord(playerId)
+
+  function open(view: "leaderboard" | "player", playerId?: string) {
+    pushState("", { stats: { view, playerId, depth: (step?.depth ?? 0) + 1 } })
+  }
+
+  async function close() {
+    const depth: number = step?.depth ?? 0
+    isClosing = true
+    if (depth > 0) {
+      const isBack: Promise<void> = new Promise((resolve) =>
+        window.addEventListener("popstate", () => resolve(), { once: true }),
+      )
+      history.go(-depth)
+      await isBack
+    }
     // Going back from the home page doesn't open this again
     goto("/", { replaceState: true })
+  }
+
+  function choose({
+    detail,
+  }: CustomEvent<"history" | "leaderboard" | "create" | "retry" | "close">) {
+    if (detail === "close") close()
+    else if (detail === "leaderboard") open("leaderboard")
+    else if (detail === "retry" && uid !== undefined) loadStats(uid)
+    else if (detail === "history") goto("/history")
+    else if (detail === "create") goto("/createGame")
   }
 
   /** Saves the nickname, and resolves to why it couldn't, or to "". */
@@ -28,10 +67,17 @@
   {#await import("$lib/design/screens/Profile.svelte") then { default: Profile }}
     <Profile
       areWinsLoading={$playerWins.isLoading}
+      hasGames={$playerWins.hasGames}
       name={data.user.name ?? ""}
-      on:close={close}
-      on:history={() => goto("/history")}
+      on:back={() => history.back()}
+      on:choose={choose}
+      on:player={({ detail }) => open("player", detail)}
+      on:retryPlayer={() => playerId !== undefined && loadRecord(playerId)}
+      {playerId}
+      record={playerId === undefined ? undefined : own?.records[playerId]}
       {saveName}
+      stats={own?.stats ?? (own?.isFailed ? "failed" : undefined)}
+      view={step?.view}
       wins={$playerWins.wins}
     />
   {:catch}

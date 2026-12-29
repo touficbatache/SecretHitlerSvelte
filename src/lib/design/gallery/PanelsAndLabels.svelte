@@ -10,14 +10,22 @@
   import GameTicket from "$lib/design/GameTicket.svelte"
   import HomeMenu from "$lib/design/HomeMenu.svelte"
   import Icon from "$lib/design/Icon.svelte"
+  import Leaderboard from "$lib/design/Leaderboard.svelte"
   import MenuRow from "$lib/design/MenuRow.svelte"
   import Message from "$lib/design/Message.svelte"
   import NicknameBox from "$lib/design/NicknameBox.svelte"
   import PickBar from "$lib/design/PickBar.svelte"
   import type { Candidate } from "$lib/design/picking"
+  import PlayerWindow from "$lib/design/PlayerWindow.svelte"
   import ProfileWindow from "$lib/design/ProfileWindow.svelte"
   import PublicGameTicket from "$lib/design/PublicGameTicket.svelte"
   import { somebody } from "$lib/design/screens/previews/players"
+  import {
+    FIRST_GAMES,
+    MANY_GAMES,
+    NO_GAMES,
+    THEIR_RECORD,
+  } from "$lib/design/screens/previews/stats"
   import RulesDrawing from "$lib/design/screens/RulesDrawing.svelte"
   import Seat from "$lib/design/Seat.svelte"
   import TeamRow from "$lib/design/TeamRow.svelte"
@@ -25,6 +33,7 @@
   import Window from "$lib/design/Window.svelte"
   import WinsBanners from "$lib/design/WinsBanners.svelte"
   import WinsBox from "$lib/design/WinsBox.svelte"
+  import { type Stats, winsOf } from "$lib/stats"
   import type { Wins } from "$lib/wins"
 
   // A closed window comes straight back: there is nothing behind it to go to on this page
@@ -39,7 +48,11 @@
 
   const EMAIL: string = "player@example.com"
   const PHONE: string = "+12025550143"
-  const PLAYER: { name: string; wins: Wins } = { name: "vivi", wins: { liberal: 7, fascist: 5 } }
+  const PLAYER: { name: string; wins: Wins; stats: Stats } = {
+    name: "vivi",
+    wins: { liberal: 7, fascist: 5 },
+    stats: MANY_GAMES,
+  }
 
   const FIVE: Candidate[] = [
     { id: "phishman", name: "phishman", obstacle: "Last term" },
@@ -204,6 +217,9 @@
     <Variant name="nickname and its button">
       <div class="w330 room"><NicknameBox name="vivi" /></div>
     </Variant>
+    <Variant name="of another player">
+      <div class="w330"><NicknameBox canEdit={false} name="seif" /></div>
+    </Variant>
   </Tile>
 
   <Tile id="wins-banners" isWide on="quilt">
@@ -217,10 +233,60 @@
 
   <Tile id="profile-window" isWide on="quilt">
     <Variant name="window, on a computer">
-      <div class="w330"><ProfileWindow {...PLAYER} /></div>
+      <div class="w1000"><ProfileWindow {...PLAYER} /></div>
     </Variant>
     <Variant name="page, on a phone">
       <div class="phone"><ProfileWindow {...PLAYER} isPage /></div>
+    </Variant>
+    <Variant name="after the first games">
+      <div class="phone">
+        <ProfileWindow isPage name="vivi" stats={FIRST_GAMES} wins={winsOf(FIRST_GAMES.record)} />
+      </div>
+    </Variant>
+    <Variant name="without any game">
+      <div class="phone">
+        <ProfileWindow isPage name="vivi" stats={NO_GAMES} wins={winsOf(NO_GAMES.record)} />
+      </div>
+    </Variant>
+    <Variant name="loading">
+      <div class="phone">
+        <ProfileWindow areWinsLoading isPage name="vivi" stats={undefined} wins={undefined} />
+      </div>
+    </Variant>
+    <Variant name="couldn't load">
+      <div class="phone"><ProfileWindow {...PLAYER} isPage stats="failed" /></div>
+    </Variant>
+  </Tile>
+
+  <Tile id="leaderboard" isWide on="quilt">
+    <Variant name="window, on a computer">
+      <div class="w560"><Leaderboard name="vivi" stats={MANY_GAMES} /></div>
+    </Variant>
+    <Variant name="page, on a phone">
+      <div class="phone"><Leaderboard isPage name="vivi" stats={MANY_GAMES} /></div>
+    </Variant>
+  </Tile>
+
+  <Tile id="player-window" isWide on="quilt">
+    <Variant name="window, on a computer">
+      <div class="w1000">
+        <PlayerWindow player={MANY_GAMES.players[0]} record={THEIR_RECORD} />
+      </div>
+    </Variant>
+    <Variant name="page, on a phone">
+      <div class="phone">
+        <PlayerWindow isPage player={MANY_GAMES.players[0]} record={THEIR_RECORD} />
+      </div>
+    </Variant>
+    <Variant name="loading">
+      <div class="phone">
+        <PlayerWindow isPage player={MANY_GAMES.players[0]} record={undefined} />
+      </div>
+    </Variant>
+    <Variant name="couldn't load">
+      <div class="phone">
+        <PlayerWindow isPage player={MANY_GAMES.players[0]} record="failed" />
+      </div>
     </Variant>
   </Tile>
 
@@ -650,6 +716,11 @@
 <style>
   .w330 {
     width: 330px;
+    max-width: 100%;
+  }
+
+  .w1000 {
+    width: 1000px;
     max-width: 100%;
   }
 

@@ -1,0 +1,113 @@
+/* What My profile, a player's profile and the leaderboard have in common. */
+.new-look .stats {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 22px;
+}
+.new-look .stats h2 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 4px 10px;
+  color: var(--amber);
+  font-size: 25px;
+  line-height: 1.15;
+}
+.new-look .stats h2 > small {
+  flex: none;
+  margin-right: 18px;
+  font-family: var(--text-font);
+}
+.new-look .stats p {
+  margin: 0;
+}
+.new-look .stats small {
+  color: var(--mute);
+  font-size: 14.5px;
+}
+.new-look .stats .panel.box {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  padding: 6px 21px;
+}
+/* a share of the games */
+.new-look .stats .bar {
+  display: block;
+  height: 7px;
+  border-radius: 4px;
+  background: rgba(243, 232, 204, 0.16);
+  overflow: hidden;
+}
+.new-look .stats .bar > i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--amber);
+  transition: width 0.4s ease-out;
+}
+.new-look .stats .rate {
+  color: #fff3d6;
+  font-size: 23px;
+  line-height: 1;
+  text-align: right;
+}
+.new-look .window .stats {
+  gap: 16px;
+}
+.new-look .window .stats h2 {
+  margin-bottom: 7px;
+  font-size: 23px;
+}
+.new-look .window .stats .btn {
+  min-height: 48px;
+  font-size: 22px;
+}
+.new-look .window .stats .record > li {
+  gap: 7px 10px;
+  padding-block: 7px 8px;
+}
+.new-look .window .stats .panel.box.moments {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.new-look .window .stats.whole-width {
+  grid-column: 1 / -1;
+  margin-top: 18px;
+}
+.new-look .window .stats .one-line {
+  padding-block: 5px;
+}
+.new-look .window .stats .one-line > .seat {
+  zoom: 0.8;
+}
+.new-look .window .stats .one-line > .who {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.new-look .window .stats .one-line > .who > span {
+  flex: none;
+}
+.new-look .window .stats .one-line > .rate {
+  width: 56px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .new-look .stats .bar > i {
+    transition: none;
+  }
+}
+/* a list of players */
+.new-look .stats .panel.people {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  margin: 0;
+  padding: 8px 12px;
+  list-style: none;
+}
+.new-look .stats .people > li + li {
+  border-top: 2px dotted rgba(205, 191, 152, 0.28);
+}

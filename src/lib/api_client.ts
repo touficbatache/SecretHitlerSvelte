@@ -14,6 +14,7 @@ import {
 import type { GameVisibility } from "$lib/game_data"
 import { readGameKey, rememberGameKey, writeGameCode } from "$lib/local_session"
 import type { GameStatus, GameSubStatus } from "$lib/phase"
+import type { PlayerRecord, Stats } from "$lib/stats"
 
 export interface CodeResponse {
   code: string
@@ -74,6 +75,14 @@ export interface MergePreview {
 
 export interface MergePreviewApiResponse extends ApiResponse {
   success: MergePreview | undefined
+}
+
+export interface StatsApiResponse extends ApiResponse {
+  success: Stats | undefined
+}
+
+export interface PlayerRecordApiResponse extends ApiResponse {
+  success: { record: PlayerRecord } | undefined
 }
 
 /** Both accounts put together, or only one of them: the other one is then deleted. */
@@ -327,4 +336,14 @@ export async function getGamesForSelf(baseURL?: string): Promise<GameInfoApiResp
 /** @param baseURL where the API is: this is called by a page load, which may run before init() */
 export async function getActivePublicGames(baseURL?: string): Promise<GameInfoApiResponse> {
   return logged(await request("getActivePublicGames", undefined, baseURL))
+}
+
+/** The statistics of the player signed in, and their games with everyone they finished one with. */
+export async function getStats(): Promise<StatsApiResponse> {
+  return logged(await request("getStats", "{}"))
+}
+
+/** The record of another player, whom the one signed in must have finished a game with. */
+export async function getPlayerStats(playerId: string): Promise<PlayerRecordApiResponse> {
+  return logged(await request("getPlayerStats", JSON.stringify({ playerId })))
 }

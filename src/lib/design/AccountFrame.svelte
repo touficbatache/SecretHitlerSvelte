@@ -1,5 +1,8 @@
 <script lang="ts">
-  /** What My profile and Account settings are in: a window on a computer, and a whole page on a phone. */
+  /**
+   * What My profile, what opens from it and Account settings are in: a window on a computer, and a
+   * whole page on a phone.
+   */
   import { createEventDispatcher, type EventDispatcher } from "svelte"
 
   import Icon from "$lib/design/Icon.svelte"
@@ -9,7 +12,15 @@
   /** Whether screen readers start from its title. Not in the gallery, which has several. */
   export let takesFocus: boolean = false
 
-  const dispatch: EventDispatcher<{ close: null }> = createEventDispatcher<{ close: null }>()
+  /** Opened from another window: a button goes back to it. On a phone, the page always has one. */
+  export let hasBack: boolean = false
+  /** On a computer, what is in it is side by side. */
+  export let isWide: boolean = false
+
+  const dispatch: EventDispatcher<{ back: null; close: null }> = createEventDispatcher<{
+    back: null
+    close: null
+  }>()
 
   function takeFocus(heading: HTMLElement) {
     if (takesFocus) heading.focus()
@@ -19,7 +30,12 @@
 <section aria-label={title} class={isPage ? "quilt whole" : "panel window"}>
   {#if isPage}
     <header>
-      <button aria-label="Back" class="stamp" on:click={() => dispatch("close")} type="button">
+      <button
+        aria-label="Back"
+        class="stamp"
+        on:click={() => dispatch(hasBack ? "back" : "close")}
+        type="button"
+      >
         <Icon name="back" size={24} />
       </button>
       <h1 class="e ts" tabindex="-1" use:takeFocus>{title}</h1>
@@ -28,8 +44,13 @@
     <h1 class="e ts" tabindex="-1" use:takeFocus>{title}</h1>
     <hr class="dots" />
   {/if}
-  <div class="mine"><slot /></div>
+  <div class="mine" class:side-by-side={isWide && !isPage}><slot /></div>
   {#if !isPage}
+    {#if hasBack}
+      <button aria-label="Back" class="stamp to" on:click={() => dispatch("back")} type="button">
+        <Icon name="back" size={22} />
+      </button>
+    {/if}
     <button aria-label="Close" class="stamp close" on:click={() => dispatch("close")} type="button">
       <Icon name="close" size={22} />
     </button>
@@ -88,6 +109,18 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--gap, 16px);
+  }
+  @media (min-width: 900px) {
+    .side-by-side {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0 36px;
+      padding: 4px 14px 0;
+    }
+  }
+  .to {
+    position: absolute;
+    left: 14px;
+    top: 10px;
   }
   .mine :global(.btn) {
     min-height: 54px;
