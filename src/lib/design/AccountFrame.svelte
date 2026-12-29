@@ -27,7 +27,7 @@
   }
 </script>
 
-<section aria-label={title} class={isPage ? "quilt whole" : "panel window"}>
+<section aria-label={title} class={isPage ? "whole" : "panel window"}>
   {#if isPage}
     <header>
       <button

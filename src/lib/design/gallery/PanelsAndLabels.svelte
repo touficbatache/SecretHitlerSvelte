@@ -249,25 +249,25 @@
       <div class="w1000"><ProfileWindow {...PLAYER} /></div>
     </Variant>
     <Variant name="page, on a phone">
-      <div class="phone"><ProfileWindow {...PLAYER} isPage /></div>
+      <div class="quilt phone"><ProfileWindow {...PLAYER} isPage /></div>
     </Variant>
     <Variant name="after the first games">
-      <div class="phone">
+      <div class="quilt phone">
         <ProfileWindow isPage name="vivi" stats={FIRST_GAMES} wins={winsOf(FIRST_GAMES.record)} />
       </div>
     </Variant>
     <Variant name="without any game">
-      <div class="phone">
+      <div class="quilt phone">
         <ProfileWindow isPage name="vivi" stats={NO_GAMES} wins={winsOf(NO_GAMES.record)} />
       </div>
     </Variant>
     <Variant name="loading">
-      <div class="phone">
+      <div class="quilt phone">
         <ProfileWindow areWinsLoading isPage name="vivi" stats={undefined} wins={undefined} />
       </div>
     </Variant>
     <Variant name="couldn't load">
-      <div class="phone"><ProfileWindow {...PLAYER} isPage stats="failed" /></div>
+      <div class="quilt phone"><ProfileWindow {...PLAYER} isPage stats="failed" /></div>
     </Variant>
   </Tile>
 
@@ -276,7 +276,7 @@
       <div class="w560"><Leaderboard name="vivi" stats={MANY_GAMES} /></div>
     </Variant>
     <Variant name="page, on a phone">
-      <div class="phone"><Leaderboard isPage name="vivi" stats={MANY_GAMES} /></div>
+      <div class="quilt phone"><Leaderboard isPage name="vivi" stats={MANY_GAMES} /></div>
     </Variant>
   </Tile>
 
@@ -287,17 +287,17 @@
       </div>
     </Variant>
     <Variant name="page, on a phone">
-      <div class="phone">
+      <div class="quilt phone">
         <PlayerWindow isPage player={MANY_GAMES.players[0]} record={THEIR_RECORD} />
       </div>
     </Variant>
     <Variant name="loading">
-      <div class="phone">
+      <div class="quilt phone">
         <PlayerWindow isPage player={MANY_GAMES.players[0]} record={undefined} />
       </div>
     </Variant>
     <Variant name="couldn't load">
-      <div class="phone">
+      <div class="quilt phone">
         <PlayerWindow isPage player={MANY_GAMES.players[0]} record="failed" />
       </div>
     </Variant>
@@ -333,7 +333,7 @@
       </div>
     </Variant>
     <Variant name="full page, on a phone">
-      <div class="phone"><AccountWindow email={EMAIL} isPage phone={PHONE} /></div>
+      <div class="quilt phone"><AccountWindow email={EMAIL} isPage phone={PHONE} /></div>
     </Variant>
   </Tile>
 
