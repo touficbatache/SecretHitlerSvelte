@@ -15,6 +15,7 @@
   import NicknameBox from "$lib/design/NicknameBox.svelte"
   import PickBar from "$lib/design/PickBar.svelte"
   import type { Candidate } from "$lib/design/picking"
+  import ProfileWindow from "$lib/design/ProfileWindow.svelte"
   import PublicGameTicket from "$lib/design/PublicGameTicket.svelte"
   import { somebody } from "$lib/design/screens/previews/players"
   import RulesDrawing from "$lib/design/screens/RulesDrawing.svelte"
@@ -214,25 +215,27 @@
     </Variant>
   </Tile>
 
+  <Tile id="profile-window" isWide on="quilt">
+    <Variant name="window, on a computer">
+      <div class="w330"><ProfileWindow {...PLAYER} /></div>
+    </Variant>
+    <Variant name="page, on a phone">
+      <div class="phone"><ProfileWindow {...PLAYER} isPage /></div>
+    </Variant>
+  </Tile>
+
   <Tile id="account-window" isWide on="quilt">
     <Variant name="phone number, Google not added">
-      <div class="w330"><AccountWindow {...PLAYER} email={EMAIL} phone={PHONE} /></div>
+      <div class="w330"><AccountWindow email={EMAIL} phone={PHONE} /></div>
     </Variant>
     <Variant name={["with a password", "Google added"]}>
       <div class="w330">
-        <AccountWindow
-          {...PLAYER}
-          email={EMAIL}
-          google={EMAIL}
-          hasPassword
-          notice="Google added."
-        />
+        <AccountWindow email={EMAIL} google={EMAIL} hasPassword notice="Google added." />
       </div>
     </Variant>
     <Variant name={["everything at once", "error"]}>
       <div class="w330">
         <AccountWindow
-          {...PLAYER}
           email={EMAIL}
           error="Couldn't connect. Check your connection."
           hasPassword
@@ -242,16 +245,16 @@
     </Variant>
     <Variant name="busy">
       <div class="w330">
-        <AccountWindow {...PLAYER} doing="addGoogle" email={EMAIL} hasPassword phone={PHONE} />
+        <AccountWindow doing="addGoogle" email={EMAIL} hasPassword phone={PHONE} />
       </div>
     </Variant>
     <Variant name="streamer mode">
       <div class="w330">
-        <AccountWindow {...PLAYER} email={EMAIL} google={EMAIL} isStreaming phone={PHONE} />
+        <AccountWindow email={EMAIL} google={EMAIL} isStreaming phone={PHONE} />
       </div>
     </Variant>
     <Variant name="full page, on a phone">
-      <div class="phone"><AccountWindow {...PLAYER} email={EMAIL} isPage phone={PHONE} /></div>
+      <div class="phone"><AccountWindow email={EMAIL} isPage phone={PHONE} /></div>
     </Variant>
   </Tile>
 

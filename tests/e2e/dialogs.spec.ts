@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test"
 
 import {
+  ACCOUNT_PAGE,
   ALICE,
   BOB,
   createEmailUser,
@@ -13,6 +14,7 @@ import {
   isNewLook,
   openAccount,
   openMenu,
+  openProfile,
   phoneLink,
   playfulButton,
   resetApi,
@@ -181,12 +183,12 @@ test("the home page's menu moves like the windows, on a computer and on a phone"
       await button.click()
       await expect(alice.getByRole("group", { name })).toBeVisible()
       await alice.keyboard.press("Escape")
-      await expect(windowWith(alice, "Game history")).toHaveCount(0)
+      await expect(windowWith(alice, "My profile")).toHaveCount(0)
     })
     const menu: Record<string, unknown> = {
       ms: MS,
       isWaiting: true,
-      text: expect.stringContaining("Game history"),
+      text: expect.stringContaining("My profile"),
     }
     expect(opened).toEqual([menu])
     expect(closed).toEqual([{ ...menu, lastText: menu.text }])
@@ -297,10 +299,15 @@ test("nothing moves for people who reduce motion", async () => {
 test("a page that goes takes its window with it: two pages are never there at once", async () => {
   await alice.evaluate(() => localStorage.removeItem("gameCode"))
   await alice.goto("/")
-  await openMenu(alice)
-  await playfulButton(alice, "Game history").click()
+  if (isNewLook) await openProfile(alice)
+  else await openMenu(alice)
+  await playfulButton(alice, isNewLook ? "Show game history" : "Game history").click()
   await alice.waitForURL("**/history")
   await alice.goBack()
+  if (isNewLook) {
+    await playfulButton(alice, "Close").click()
+    await expect(screen(alice, "My profile")).toHaveCount(0)
+  }
   await openRules(alice)
   const { frames } = await record(alice, async () => {
     // The browser's own button, with the window open
@@ -339,7 +346,7 @@ test("the sign-in window closes the same way over the home page, and only once",
   await page.context().close()
 })
 
-test("My account is a window over the home page, and moves like the others", async ({
+test("Account settings is a window over the home page, and moves like the others", async ({
   browser,
 }) => {
   test.skip(!isNewLook, "it is a page of its own in today's look")
@@ -348,7 +355,7 @@ test("My account is a window over the home page, and moves like the others", asy
   await signIn(page, user)
   await page.goto("/")
   await homeNickname(page).waitFor()
-  const title: Locator = screen(page, "My account")
+  const title: Locator = screen(page, ACCOUNT_PAGE)
   for (const leave of [
     () => page.keyboard.press("Escape"),
     () => playfulButton(page, "Close").click(),
@@ -360,7 +367,7 @@ test("My account is a window over the home page, and moves like the others", asy
       await expect(title).toHaveCount(0)
     })
     expect(opened.at(-1)).toMatchObject({ ms: MS, isWaiting: true })
-    expect(closed.at(-1)?.text).toContain("My account")
+    expect(closed.at(-1)?.text).toContain(ACCOUNT_PAGE)
     expect(closed.at(-1)).toMatchObject({ ms: MS, isWaiting: true })
     // The home page is behind it all along
     expect(frames.every(({ isHome }) => isHome)).toBe(true)

@@ -6,7 +6,7 @@
 <script lang="ts">
   /**
    * The player's wins at the top of the home page: the nickname, the ribbon of the two teams around
-   * it, and the medal with the total. It opens My account.
+   * it, and the medal with the total. It opens My profile.
    *
    * It is drawn for the width it has (see wins_art.ts): give the element around it a width, or `width`.
    * --unit is the size of 1 px of the drawing: var(--u) in the layout for computers.
@@ -89,7 +89,7 @@
 >
   <button
     bind:this={button}
-    aria-label="{label}. Open your account"
+    aria-label="{label}. Open your profile"
     class="wins"
     class:falls
     class:waiting={isWaiting}

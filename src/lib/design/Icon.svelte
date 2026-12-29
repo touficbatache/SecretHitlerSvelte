@@ -22,6 +22,7 @@
     | "public"
     | "refresh"
     | "reopen"
+    | "settings"
     | "skip-intro"
     | "spinner"
     | "streamer"

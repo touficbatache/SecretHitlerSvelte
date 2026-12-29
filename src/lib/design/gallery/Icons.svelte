@@ -42,6 +42,7 @@
     </Variant>
   </Tile>
   <Tile id="icon-account"><IconLooks of="icon-account" /></Tile>
+  <Tile id="icon-settings"><IconLooks of="icon-settings" /></Tile>
   <Tile id="google-logo">
     <Variant name="its four colours">
       <span class="logos">

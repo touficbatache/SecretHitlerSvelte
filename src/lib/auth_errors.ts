@@ -1,9 +1,11 @@
+import { accountPageName } from "$lib/new_look"
+
 /** Firebase doesn't say whether the email or the password is wrong, or if there is no password. */
 const WRONG_PASSWORD: string =
   "Wrong email or password. If you used Google with this email, continue with Google."
 
 /** Firebase's error codes for signing in, and what to tell the player. */
-const TEXTS: Record<string, string> = {
+const TEXTS: Record<string, string | (() => string)> = {
   // Phone
   "auth/invalid-phone-number": "Please enter a valid phone number",
   "auth/invalid-verification-code": "Invalid OTP",
@@ -18,8 +20,8 @@ const TEXTS: Record<string, string> = {
   "auth/weak-password": "Choose a longer password.",
 
   // Google
-  "auth/account-exists-with-different-credential":
-    "This email already has an account. Sign in the way you did before, then add Google in My account.",
+  "auth/account-exists-with-different-credential": () =>
+    `This email already has an account. Sign in the way you did before, then add Google in ${accountPageName()}.`,
   "auth/credential-already-in-use":
     "This Google account already has its own Secret Hitler account.",
   "auth/popup-blocked": "Your browser blocked the Google window. Try again.",
@@ -42,5 +44,7 @@ export function authErrorCode(error: unknown): string | undefined {
 
 /** What to tell the player when signing in failed with this error. Empty for nothing. */
 export function signInErrorText(error: unknown): string {
-  return TEXTS[authErrorCode(error) ?? ""] ?? "Something went wrong. Try again."
+  const text: string | (() => string) =
+    TEXTS[authErrorCode(error) ?? ""] ?? "Something went wrong. Try again."
+  return typeof text === "string" ? text : text()
 }

@@ -1,5 +1,5 @@
 <script lang="ts">
-  /** The window over My account that changes the nickname. How it is saved is in MyAccount.svelte. */
+  /** The window over My profile that changes the nickname. How it is saved is in routes/(home)/profile. */
   import { createEventDispatcher, type EventDispatcher, onMount } from "svelte"
 
   import Icon from "$lib/design/Icon.svelte"

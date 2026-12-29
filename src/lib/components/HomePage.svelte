@@ -34,7 +34,7 @@
   $: uid = $page.data.user?.uid
   $: if (isNewLook && uid !== undefined) loadWins()
 
-  // The new look changes the nickname in My account: what follows about it is for today's
+  // The new look changes the nickname in My profile: what follows about it is for today's
   let btnMenu: HTMLButtonElement
   let inputName: string | undefined
   let nameError: string = ""
@@ -88,6 +88,7 @@
   const MENU_ACTIONS: Record<HomeChoice, () => unknown> = {
     signIn: () => goto("/login"),
     rules: () => (isRulesOpen = true),
+    profile: () => goto("/profile"),
     history: () => goto("/history"),
     account: () => goto("/account"),
     install: () => ($isInstallable ? install() : (isInstallStepsOpen = true)),

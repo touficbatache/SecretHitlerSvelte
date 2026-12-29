@@ -275,7 +275,7 @@ const CATALOGUE = [
     format: "SVG",
     files: ["art/icons/list.svg"],
     variants: ["gold"],
-    screens: ["Home menu: Game history"],
+    screens: ["Drawn, not used yet"],
   },
   {
     id: "icon-streamer",
@@ -302,7 +302,7 @@ const CATALOGUE = [
     format: "SVG",
     files: ["art/icons/edit.svg"],
     variants: ["cream"],
-    screens: ["My account: edit your nickname"],
+    screens: ["My profile: edit your nickname"],
   },
   {
     id: "icon-leave",
@@ -509,7 +509,16 @@ const CATALOGUE = [
     format: "SVG",
     files: ["art/icons/account.svg"],
     variants: ["gold"],
-    screens: ["Home menu: My account, Sign in"],
+    screens: ["Home menu: My profile, Sign in", "Home menu of a computer: My account"],
+  },
+  {
+    id: "icon-settings",
+    group: "Icons",
+    name: "Cog",
+    format: "SVG",
+    files: ["art/icons/settings.svg"],
+    variants: ["gold"],
+    screens: ["Home menu: Account settings"],
   },
   {
     id: "google-logo",
@@ -518,7 +527,7 @@ const CATALOGUE = [
     format: "SVG",
     files: ["art/google.svg"],
     variants: ["its four colours"],
-    screens: ["Sign-in", "My account"],
+    screens: ["Sign-in", "Account settings"],
   },
   {
     id: "button",
@@ -564,7 +573,8 @@ const CATALOGUE = [
       "Confirm windows",
       "End screens",
       "Sign-in",
-      "My account",
+      "My profile",
+      "Account settings",
     ],
   },
   {
@@ -649,7 +659,7 @@ const CATALOGUE = [
       "email and password, with a line of help",
     ],
     screens: [
-      "My account: edit your nickname",
+      "My profile: edit your nickname",
       "Nickname window on other pages",
       "Sign-in: phone number, email and password",
       "Forgot password",
@@ -744,7 +754,7 @@ const CATALOGUE = [
     format: "SVG drawn for its size",
     files: ["art/grain.webp"],
     variants: ["nickname and its button"],
-    screens: ["My account"],
+    screens: ["My profile"],
   },
   {
     id: "wins-banners",
@@ -753,12 +763,21 @@ const CATALOGUE = [
     format: "SVG drawn for its size, and WebP",
     files: ["art/wins-dove.webp", "art/wins-skull.webp", "art/grain.webp"],
     variants: ["wins of each team, and the total", "loading: a blur that shimmers"],
-    screens: ["My account"],
+    screens: ["My profile"],
+  },
+  {
+    id: "profile-window",
+    group: "Panels and labels",
+    name: "My profile",
+    format: "CSS with SVG edges",
+    files: ["art/frames/panel.svg"],
+    variants: ["window, on a computer", "page, on a phone"],
+    screens: ["My profile"],
   },
   {
     id: "account-window",
     group: "Panels and labels",
-    name: "My account",
+    name: "Account settings",
     format: "CSS with SVG edges",
     files: ["art/frames/panel.svg", "art/google.svg"],
     variants: [
@@ -771,7 +790,7 @@ const CATALOGUE = [
       "streamer mode",
       "full page, on a phone",
     ],
-    screens: ["My account"],
+    screens: ["Account settings"],
   },
   {
     id: "side-panel",

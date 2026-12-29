@@ -145,10 +145,10 @@
       {#if isAccountOpen}
         <Overlay classes="contents" windowClasses="dropped">
           <div aria-label="My account" class="panel drop" role="group">
-            <MenuRow class="plain" icon="list" on:click={() => choose("history")}>
-              Game history
+            <MenuRow class="plain" icon="account" on:click={() => choose("profile")}>
+              My profile
             </MenuRow>
-            <MenuRow class="plain" icon="account" on:click={() => choose("account")}>
+            <MenuRow class="plain" icon="settings" on:click={() => choose("account")}>
               Account settings
             </MenuRow>
             <hr class="dots" />
@@ -174,7 +174,7 @@
         falls
         isLoading={areWinsLoading}
         {name}
-        on:click={() => choose("account")}
+        on:click={() => choose("profile")}
         size="desktop"
         width={257}
         {wins}

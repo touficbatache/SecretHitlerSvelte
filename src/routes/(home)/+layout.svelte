@@ -5,13 +5,15 @@
   import { usesNewLook } from "$lib/new_look"
 
   /**
-   * The home page, at / and in the new look behind the sign-in window (/login) and My account too. It
-   * is the same one: it doesn't start again when they open or close. In today's look, they are pages.
+   * The home page, at / and in the new look behind the sign-in window (/login), My profile and Account settings
+   * too. It is the same one: it doesn't start again when they open or close. In today's look, they are
+   * pages, and My profile doesn't exist.
    */
   const isNewLook: boolean = usesNewLook()
 
+  const WINDOWS: string[] = ["/(home)/login", "/(home)/account", "/(home)/profile"]
   const isWindow: (routeId: string | null | undefined) => boolean = (routeId) =>
-    routeId === "/(home)/login" || routeId === "/(home)/account"
+    routeId != null && WINDOWS.includes(routeId)
 
   $: isBehind = isWindow($page.route.id)
 

@@ -142,7 +142,14 @@ test("signed out, the menu has nothing of an account", async ({ browser }) => {
     await expect(playfulButton(page, "Sign in")).toBeVisible()
     await expect(playfulButton(page, "How to play")).toBeVisible()
     await expect(streamerMode(page, "off").or(streamerMode(page, "on"))).toHaveCount(0)
-    for (const line of ["Game history", "My account", "Sign out", "About"]) {
+    for (const line of [
+      "Game history",
+      "My profile",
+      "My account",
+      "Account settings",
+      "Sign out",
+      "About",
+    ]) {
       await expect(playfulButton(page, line)).toHaveCount(0)
     }
     await page.context().close()
@@ -216,7 +223,7 @@ test("the wins fall from the top and their ribbon and medal swing, but not for p
   }
 })
 
-test("the wins at the top of the home page come from the finished games, and open My account", async ({
+test("the wins at the top of the home page come from the finished games, and open My profile", async ({
   browser,
 }) => {
   test.skip(!isNewLook, "only the new look has them")
@@ -242,13 +249,13 @@ test("the wins at the top of the home page come from the finished games, and ope
   ]) {
     const page: Page = await (await browser.newContext({ viewport })).newPage()
     await signIn(page, ALICE)
-    const wins: Locator = page.getByRole("button", { name: /Open your account$/ })
+    const wins: Locator = page.getByRole("button", { name: /Open your profile$/ })
     await expect(wins).toHaveAccessibleName(
-      "alice, 3 wins: 2 as liberal, 1 as fascist. Open your account",
+      "alice, 3 wins: 2 as liberal, 1 as fascist. Open your profile",
     )
     await wins.click()
-    await expect(screen(page, "My account")).toBeFocused()
-    expect(pathOf(page)).toBe("/account")
+    await expect(screen(page, "My profile")).toBeFocused()
+    expect(pathOf(page)).toBe("/profile")
     await expect(page.getByText(/^2\s*wins\s*as liberal$/)).toBeVisible()
     await expect(page.getByText(/^1\s*win\s*as fascist$/)).toBeVisible()
     await page.context().close()
@@ -265,7 +272,7 @@ test("the wins shimmer while they load, and stay empty when they can't be loaded
   const wins: Locator = page.locator(".wins")
   await expect(wins.locator(".shimmer")).toHaveCount(3)
   await expect(wins.locator(".shimmer")).toHaveCount(0, { timeout: 15_000 })
-  await expect(wins).toHaveAccessibleName("alice. Open your account")
+  await expect(wins).toHaveAccessibleName("alice. Open your profile")
   await expect(wins.locator(".count")).toHaveText(["", ""])
   await page.context().close()
 })

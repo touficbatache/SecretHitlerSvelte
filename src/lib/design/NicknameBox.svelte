@@ -4,7 +4,7 @@
 </script>
 
 <script lang="ts">
-  /** The nickname in My account, on its paper, with the button that changes it. */
+  /** The nickname in My profile, on its paper, with the button that changes it. */
   import grain from "$lib/design/art/grain.webp"
   import Icon from "$lib/design/Icon.svelte"
   import { room } from "$lib/design/room"

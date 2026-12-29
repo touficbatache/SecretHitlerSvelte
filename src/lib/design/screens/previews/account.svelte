@@ -1,7 +1,6 @@
 <script lang="ts">
   /**
-   * My account: /design/account, with ?wins= and ?name= like /design/home, and ?streamer. What its other steps are
-   * made of: ?step=code, ?step=checking or ?step=merge.
+   * Account settings: /design/account, and ?streamer. What its other steps are made of: ?step=code, ?step=checking or ?step=merge.
    */
   import AccountScreen from "$lib/components/AccountScreen.svelte"
   import PinInput from "$lib/components/PinInput.svelte"
@@ -12,31 +11,16 @@
   import AccountSteps from "$lib/design/screens/AccountSteps.svelte"
   import Home from "$lib/design/screens/previews/home.svelte"
   import { openPreview } from "$lib/design/screens/previews/open"
-  import { cleanNickname, nicknameProblem } from "$lib/nickname"
 
   const query: URLSearchParams = new URLSearchParams(window.location.search)
   const step: string | null = query.get("step")
   const isStreaming: boolean = query.has("streamer")
-  const wins: string = query.get("wins") ?? "7,5"
-  const [liberal, fascist]: number[] = wins.split(",").map(Number)
-  let name: string = query.get("name") ?? "vivi"
-
-  /** With the texts of the app: "x" is refused, as too short. */
-  async function saveName(nickname: string): Promise<string> {
-    const problem: string | undefined = nicknameProblem(cleanNickname(nickname), undefined)
-    if (problem === undefined) name = cleanNickname(nickname)
-    return problem ?? ""
-  }
-
   let pin: string = "281"
 </script>
 
 <div class="contents" inert><Home /></div>
 <AccountSteps
   account={{
-    name,
-    wins: wins.includes(",") ? { liberal, fascist } : undefined,
-    areWinsLoading: wins === "loading",
     email: "vivi@example.com",
     phone: "+1 555 010 0199",
     hasPassword: true,
@@ -44,9 +28,7 @@
   }}
   isFirst={step === null}
   on:back={() => openPreview("account")}
-  on:choose={({ detail }) => detail === "history" && openPreview("history")}
   on:close={() => openPreview("home")}
-  {saveName}
 >
   {#if step === "code"}
     <AccountScreen

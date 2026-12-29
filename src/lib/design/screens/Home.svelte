@@ -107,7 +107,7 @@
           falls
           isLoading={areWinsLoading}
           {name}
-          on:click={() => dispatch("choose", "account")}
+          on:click={() => dispatch("choose", "profile")}
           {wins}
         />
       </div>

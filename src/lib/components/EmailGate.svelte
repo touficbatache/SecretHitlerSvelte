@@ -64,6 +64,7 @@
     rememberPasswordReset,
     rememberVerifyingEmail,
   } from "$lib/local_session"
+  import { accountPageName } from "$lib/new_look"
   import { openOtherAccount } from "$lib/other_account"
   import { HIDDEN_TEXT } from "$lib/private_text"
   import { setSignOutReason } from "$lib/sign_out_reason"
@@ -862,7 +863,7 @@
       </PlayfulButton>
       {#if step === "verified"}
         <TextButton disabled={isBusy} on:click={changeWrongAddress}>
-          Not your address? Change it in My account.
+          Not your address? Change it in {accountPageName()}.
         </TextButton>
       {/if}
     </svelte:fragment>

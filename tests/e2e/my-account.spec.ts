@@ -3,6 +3,7 @@ import { type Browser, expect, type Locator, type Page, type Route, test } from 
 import type { MergeGames } from "./fake-api"
 import {
   type Account,
+  ACCOUNT_PAGE,
   accountLine,
   accountOf,
   accountWithEmail,
@@ -54,12 +55,12 @@ import {
  * emulator.
  */
 
-const TITLE: string = "My account"
+const TITLE: string = ACCOUNT_PAGE
 const PATH: string = "/account"
 
 const link: (page: Page, name: string) => Locator = (page, name) =>
   page.getByRole("button", { name, exact: true })
-/** Back to the home page. In the new look, My account is a window over it, or a page on a phone. */
+/** Back to the home page. In the new look, the page about the account is a window over it, or a page on a phone. */
 async function leaveAccount(page: Page): Promise<void> {
   await playfulButton(page, hasMenuBar(page) ? "Close" : "Back").click()
   // Until then, nothing can be typed in the page behind
@@ -200,7 +201,7 @@ test("the name of the added Google account is refused as a nickname", async ({ b
   await page.context().close()
 })
 
-test("the nickname is changed in a window over My account, which gets the focus back", async ({
+test("the nickname is changed in a window over My profile, which gets the focus back", async ({
   browser,
 }) => {
   test.skip(!isNewLook, "it is changed on the home page in today's look")
@@ -210,6 +211,7 @@ test("the nickname is changed in a window over My account, which gets the focus 
   ] as const) {
     const { page, user } = await start(browser, name, { hasPhone: false })
     await page.setViewportSize(size)
+    await leaveAccount(page)
     const field: Locator = await openNickname(page)
     await expect(field).toBeFocused()
     await expect(field).toHaveValue(name)
@@ -220,7 +222,7 @@ test("the nickname is changed in a window over My account, which gets the focus 
     // Only the window on top closes
     await page.keyboard.press("Escape")
     await expect(field).toHaveCount(0)
-    await expect(screen(page, TITLE)).toBeVisible()
+    await expect(screen(page, "My profile")).toBeVisible()
     await expect(playfulButton(page, "Edit your nickname")).toBeFocused()
 
     await (await openNickname(page)).fill(newName)
@@ -228,13 +230,14 @@ test("the nickname is changed in a window over My account, which gets the focus 
     await expect(field).toHaveCount(0)
     await expect(page.locator(".nick-box")).toHaveText(newName)
     expect((await accountOf(user.uid))?.displayName).toBe(newName)
-    await leaveAccount(page)
+    await playfulButton(page, hasMenuBar(page) ? "Close" : "Back").click()
+    await expect(screen(page, "My profile")).toHaveCount(0)
     await expectNickname(page, newName)
     await page.context().close()
   }
 })
 
-test("a step of My account goes on when a tablet is turned", async ({ browser }) => {
+test("a step of the account's page goes on when a tablet is turned", async ({ browser }) => {
   const { page } = await start(browser, "tess")
   await playfulButton(page, "Change email").click()
   const newEmail: Locator = page.getByLabel("New email", { exact: true })
@@ -553,7 +556,7 @@ test("a wrong address noticed after its verification can be changed at once", as
   await playfulButton(page, "I've verified my email").click()
   await confirmEmail(page, emailOf(user))
   await screen(page, "Email verified").waitFor()
-  const change: Locator = link(page, "Not your address? Change it in My account.")
+  const change: Locator = link(page, `Not your address? Change it in ${ACCOUNT_PAGE}.`)
   await expectFitsSmallPhones(page, change)
   await change.click()
   await screen(page, TITLE).waitFor()
@@ -742,13 +745,13 @@ test("the home menu has every line of the account, and no nickname", async ({ br
   await expect(menu.locator("> *")).toHaveText(
     isNewLook
       ? [
-          "Game history",
-          "How to play",
+          "My profile",
           "",
           "Streamer mode",
           "New design (beta)",
           "",
-          "My account",
+          "How to play",
+          "Account settings",
           "Sign out",
         ]
       : [
@@ -762,6 +765,31 @@ test("the home menu has every line of the account, and no nickname", async ({ br
           /Sign out/,
         ],
   )
+  await page.context().close()
+})
+
+test("My profile leads to the game history, and only exists in the new look", async ({
+  browser,
+}) => {
+  const { page } = await start(browser, "wade")
+  await page.goto("/profile")
+  if (!isNewLook) {
+    await page.waitForURL("**/account")
+    await screen(page, TITLE).waitFor()
+  } else {
+    for (const size of [
+      { width: 390, height: 797 },
+      { width: 1280, height: 800 },
+    ]) {
+      await page.goto("/profile")
+      await page.setViewportSize(size)
+      await expect(screen(page, "My profile")).toBeVisible()
+      // The email and what goes with it are in the other page
+      await expect(accountLine(page, "Email")).toHaveCount(0)
+      await playfulButton(page, "Show game history").click()
+      await page.waitForURL("**/history")
+    }
+  }
   await page.context().close()
 })
 
@@ -781,9 +809,7 @@ test("on small phones, the page and the home menu show their last button", async
     await page.setViewportSize({ width, height })
     await playfulButton(page, "How to play").hover()
     await page.mouse.wheel(0, -5000)
-    const first: Locator = isNewLook
-      ? playfulButton(page, "How to play")
-      : streamerMode(page, "off")
+    const first: Locator = isNewLook ? playfulButton(page, "My profile") : streamerMode(page, "off")
     await expect(first).toBeInViewport({ ratio: 1 })
     await page.mouse.wheel(0, 5000)
     await expect(playfulButton(page, "Sign out")).toBeInViewport({ ratio: 1 })

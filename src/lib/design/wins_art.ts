@@ -1,6 +1,6 @@
 /**
  * Draws the paper of the player's wins, at any width: the box at the top of the home page, the two
- * banners of My account and the box of the nickname. Teeth and dots are counted for the width, so
+ * banners of My profile and the box of the nickname. Teeth and dots are counted for the width, so
  * they always end evenly, and the bend of the ribbon and the medal keep their size.
  *
  * Each function returns the SVG and where the texts go. The texts are HTML, over the SVG.
@@ -751,7 +751,7 @@ interface Banner {
   inner: number
 }
 
-/** The two banners of My account, with the medal between them. From 335 px wide, or the texts don't fit. */
+/** The two banners of My profile, with the medal between them. From 335 px wide, or the texts don't fit. */
 export function drawBanners({ width, id, grain }: Options): BannersDrawing {
   const isWide: boolean = width >= 380
   const radius: number = isWide ? 49 : 45
@@ -838,7 +838,7 @@ export function drawBanners({ width, id, grain }: Options): BannersDrawing {
   }
 }
 
-/** The paper box of the nickname in My account. */
+/** The paper box of the nickname in My profile. */
 export function drawNameBox({
   width,
   id,
