@@ -136,7 +136,7 @@ ballots ([`ElectionBar.svelte`](../src/lib/design/ElectionBar.svelte)). Two thin
 - After a vote that fails, the server has already counted it in `electionTracker`: at 1, two more fails are left.
 - The bar keeps its height when a card is tapped. The boards take the height that is left, so a text that gets one
   line longer would move them under the player's finger.
-- The two piles show on a phone only while a government holds policies. The cards come from one and go to the other.
+- The two piles show on a phone only while a government holds policies, or while the President looks at the next three.
 - What the bar says is in [`move_words.ts`](../src/lib/design/move_words.ts). Its texts are the new look's own:
   today's look keeps its question and its "Are you sure?".
 - The Chancellor taps the policy to **enact**. The server is still told which one is **discarded**, the other one.
@@ -144,6 +144,31 @@ ballots ([`ElectionBar.svelte`](../src/lib/design/ElectionBar.svelte)). Two thin
   "Reconnecting…" takes the place of the text. The hidden text keeps its room, so the boards don't move. Without a
   bar, it is in place of the title over the boards. To see it with made-up players:
   `/design/gameplay?phase=election_presidentChoosingChancellor&offline=phishman`.
+
+## The cards that move
+
+[`moves.ts`](../src/lib/design/moves.ts) moves them, and [`card_moves.ts`](../src/lib/design/card_moves.ts) says which ones
+go from one state of the game to the next.
+
+- The server doesn't wait for a card to land. In the new look, the page shows each state of the game only once
+  the cards that lead to it are there ([`in_step.ts`](../src/lib/in_step.ts)): about half a second per card. None is skipped.
+- A discard is secret. The other players see one of the backs leave, chosen at random by their own browser, and the
+  copy that flies has no face at all. Never send, or guess, the real one.
+- A player who sees the faces but didn't make the move, as with the game open in two tabs, sees no card leave when
+  the page can't know which one it was.
+- The player who discards sees their card leave before the server answers. It stays on the pile until the next state is
+  on the screen. If the server refuses, it is back in the hand.
+- The enacted card turns over on its way to the board, and doesn't drop there a second time. A policy enacted from the
+  pile after three failed governments still drops, since it was in nobody's hand.
+- Nothing flies with "Reduce motion" on, nor in a tab that isn't in front: the game must never wait for a movement that
+  the browser doesn't play.
+
+## The intro
+
+The server gives 37 seconds, or 8 without the explanations. [`intro.ts`](../src/lib/intro.ts) shares what the server gives between
+the pages, up to the last 3 seconds, so another length needs no change here and a reload comes back to the same page.
+Today's look has its own pages in the same time. To see it: `/design/intro?role=fascist`, `hitler`, or `hitler-alone` for
+a Hitler who doesn't know the fascists, with `&page=1` to `5` or `count` to stop there, and `&short`.
 
 ## The stamped frames
 

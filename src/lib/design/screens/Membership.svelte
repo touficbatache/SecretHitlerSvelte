@@ -109,7 +109,7 @@
           <span class="e">I got it</span>
         </button>
       {:else}
-        <CountDown classContainer="pause" classNumber="number" until={pauseEndsAt} />
+        <CountDown classContainer="pause" classNumber="number" isStill until={pauseEndsAt} />
       {/if}
     </section>
   </div>

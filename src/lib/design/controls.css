@@ -195,20 +195,9 @@
   inset: 0;
   transform: rotateY(180deg);
 }
-/* the lines of the intro, each after its own --wait */
-.new-look .appearing {
-  animation: look-appear 1s var(--wait, 0s) both;
-}
-@keyframes look-appear {
-  from {
-    opacity: 0;
-  }
-}
-
 /* moves.ts checks this setting too */
 @media (prefers-reduced-motion: reduce) {
-  .new-look .i-spinner,
-  .new-look .appearing {
+  .new-look .i-spinner {
     animation: none;
   }
   .new-look .turning {

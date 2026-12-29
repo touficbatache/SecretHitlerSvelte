@@ -101,6 +101,8 @@
     white-space: nowrap;
   }
   .why {
+    display: grid;
+    gap: calc(6px + 5 * var(--k));
     margin-top: calc(8px + 15 * var(--k));
     max-width: 380px;
     color: #cdbf98;

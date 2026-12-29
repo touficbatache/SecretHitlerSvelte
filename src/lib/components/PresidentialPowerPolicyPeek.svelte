@@ -116,6 +116,7 @@
       this={cardBar}
       actor={isPresident ? undefined : president}
       actorCharacter={knownCharacter(president, players)}
+      areBack={presidentialPower === "done"}
       captions={isPresident ? PEEK_CAPTIONS : []}
       {cards}
       error={isPresident ? error : undefined}

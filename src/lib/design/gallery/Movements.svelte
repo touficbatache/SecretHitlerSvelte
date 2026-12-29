@@ -9,18 +9,14 @@
   import Countdown from "$lib/design/Countdown.svelte"
   import Variant from "$lib/design/gallery/Variant.svelte"
   import Message from "$lib/design/Message.svelte"
-  import { deal, discard } from "$lib/design/moves"
+  import { deal, discard, flyToBoard, putBack, sweep } from "$lib/design/moves"
   import Pile from "$lib/design/Pile.svelte"
+  import RulesDrawing from "$lib/design/screens/RulesDrawing.svelte"
   import Tracker from "$lib/design/Tracker.svelte"
   import TurningCard from "$lib/design/TurningCard.svelte"
   import Window from "$lib/design/Window.svelte"
 
   const HAND: CardKind[] = ["policy-fascist", "policy-liberal", "policy-fascist"]
-  const INTRO_LINES: string[] = [
-    "Hitler plays for your team",
-    "To win, enact 6 fascist policies",
-    "Or elect Hitler as Chancellor after 3+ Fascist policies are on the board",
-  ]
 
   // These play again when their number changes
   let messageRound: number = 0
@@ -66,6 +62,49 @@
     await discard(discarded, discardPile.querySelector(".pile") as HTMLElement)
     isDiscarded = true
     isDiscarding = false
+  }
+
+  let enactScene: HTMLElement
+  let enacted: HTMLElement | undefined
+  let isEnacting: boolean = false
+  let isEnacted: boolean = false
+
+  async function enactAgain() {
+    if (isEnacted || enacted === undefined) {
+      isEnacted = false
+      return
+    }
+    isEnacting = true
+    const flight: Promise<void> = flyToBoard(
+      enacted,
+      enactScene.querySelector("[data-board]") as HTMLElement,
+      "liberal",
+    )
+    enacted.style.visibility = "hidden"
+    await flight
+    isEnacted = true
+    isEnacting = false
+    await tick()
+    sweep()
+  }
+
+  let isReturning: boolean = false
+  let areBack: boolean = false
+  let peekPile: HTMLElement
+  let peeked: (HTMLElement | undefined)[] = []
+
+  async function putBackAgain() {
+    if (areBack) {
+      areBack = false
+      return
+    }
+    isReturning = true
+    await putBack(
+      peeked.filter((card): card is HTMLElement => !!card),
+      peekPile.querySelector(".pile") as HTMLElement,
+    )
+    areBack = true
+    isReturning = false
   }
 
   function countAgain() {
@@ -129,6 +168,36 @@
   </button>
 </Variant>
 
+<Variant name="enacted card flies to its board">
+  <div bind:this={enactScene} class="scene table">
+    <Board isLanded isNew={isEnacted} policies={isEnacted ? 3 : 2} team="liberal" />
+    <div class="hand">
+      {#if !isEnacted}
+        <TurningCard bind:element={enacted} kind="policy-back" width="66px" />
+      {/if}
+    </div>
+  </div>
+  <button class="btn dark small" disabled={isEnacting} on:click={enactAgain}>
+    <span class="e">{isEnacted ? "Take it back" : "Play"}</span>
+  </button>
+</Variant>
+
+<Variant name="cards go back to the pile">
+  <div class="scene table">
+    <div class="hand">
+      {#if !areBack}
+        {#each HAND as kind, index}
+          <TurningCard bind:element={peeked[index]} {kind} width="66px" />
+        {/each}
+      {/if}
+    </div>
+    <div bind:this={peekPile}><Pile count={areBack ? 8 : 5} name="Draw" width="40px" /></div>
+  </div>
+  <button class="btn dark small" disabled={isReturning} on:click={putBackAgain}>
+    <span class="e">{areBack ? "Take them" : "Play"}</span>
+  </button>
+</Variant>
+
 <Variant name="new policy drops onto the board">
   <div class="scene"><Board isNew {policies} team="liberal" /></div>
   <button class="btn dark small" on:click={() => (policies = (policies % 5) + 1)}>
@@ -158,15 +227,9 @@
   >
 </Variant>
 
-<Variant name="intro lines fade in one by one">
+<Variant name="the drawings of the intro come in the order they are read">
   <div class="scene">
-    {#key introRound}
-      <div class="intro">
-        {#each INTRO_LINES as line, index}
-          <p class="appearing ts" style="--wait: {index}s">{line}</p>
-        {/each}
-      </div>
-    {/key}
+    {#key introRound}<RulesDrawing comesIn name="legislation" />{/key}
   </div>
   <button class="btn dark small" on:click={() => introRound++}><span class="e">Play</span></button>
 </Variant>
@@ -224,12 +287,6 @@
 
   .hello {
     margin-top: 14px;
-    text-align: center;
-  }
-
-  .intro {
-    display: grid;
-    gap: 16px;
     text-align: center;
   }
 

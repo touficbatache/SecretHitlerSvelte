@@ -55,6 +55,8 @@
   export let reconnecting: ReconnectingWords | undefined = undefined
   /** The slot "bar" is shown: the President picks a player, or the government holds policies. */
   export let hasBar: boolean = false
+  /** How many policies there were once the last one flew to its board, unless none did. */
+  export let flownPolicies: number | undefined = undefined
   /** The vote is on its way. */
   export let isSending: boolean = false
   export let watching: boolean = false
@@ -113,7 +115,11 @@
     previous = { liberal, fascist }
   }
 
-  $: hasPiles = hasBar && gameData.status === "legislativeSession"
+  $: hasPiles =
+    hasBar &&
+    (gameData.status === "legislativeSession" ||
+      gameData.subStatus === "presidentialPower_policyPeek")
+  $: isLanded = flownPolicies === liberalPolicies + fascistPolicies
 
   // Nobody votes any more in an old game
   $: isElection =
@@ -193,6 +199,7 @@
             <CountDown
               classContainer="count"
               classNumber="number"
+              isStill
               until={gameData.pendingTransition.at}
             />
           {/if}
@@ -202,8 +209,9 @@
 
     <section aria-label="Boards" class="boards">
       <div class="stack" class:warn={isHitlerDangerous}>
-        <Board isNew={news === "liberal"} policies={liberalPolicies} team="liberal" />
+        <Board {isLanded} isNew={news === "liberal"} policies={liberalPolicies} team="liberal" />
         <Board
+          {isLanded}
           isNew={news === "fascist"}
           players={players.all.length}
           policies={fascistPolicies}

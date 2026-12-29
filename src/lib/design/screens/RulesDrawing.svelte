@@ -39,6 +39,8 @@
   import Tracker from "$lib/design/Tracker.svelte"
 
   export let name: RulesDrawingName
+  /** What it shows comes in the order it is read, as in the intro. */
+  export let comesIn: boolean = false
 
   $: [width, height] = SIZES[name]
   $: isBare = width < 318
@@ -70,6 +72,7 @@
 <div
   aria-hidden="true"
   class="drawing of-{name}"
+  class:comes-in={comesIn}
   style="--width: {width}; --height: {height}"
   use:scaled
 >
@@ -438,6 +441,59 @@
     left: 12px;
     top: 8px;
     width: 277px;
+  }
+
+  @keyframes come-in {
+    from {
+      opacity: 0;
+      translate: 0 -6px;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .comes-in > .paper > *,
+    .comes-in > .paper > :first-child :global(.board > i) {
+      animation: come-in 0.35s ease-out var(--when, 0s) backwards;
+    }
+  }
+  .comes-in > .paper > :first-child :global(.board > i:nth-child(1)) {
+    --when: 0.47s;
+  }
+  .comes-in > .paper > :first-child :global(.board > i:nth-child(2)) {
+    --when: 0.64s;
+  }
+  .comes-in > .paper > :first-child :global(.board > i:nth-child(3)) {
+    --when: 0.81s;
+  }
+  .comes-in > .paper > :first-child :global(.board > i:nth-child(4)) {
+    --when: 0.98s;
+  }
+  .comes-in > .paper > :first-child :global(.board > i:nth-child(5)) {
+    --when: 1.15s;
+  }
+  .comes-in > .paper > :first-child :global(.board > i:nth-child(6)) {
+    --when: 1.32s;
+  }
+  .comes-in:is(.of-liberals-win, .of-fascists-win) > .paper > :nth-child(n + 2) {
+    --when: 2s;
+  }
+  .comes-in.of-fascists-win > .paper > :is(.plus, .plus ~ *) {
+    --when: 2.8s;
+  }
+  .comes-in.of-government > .paper > :nth-child(n + 2) {
+    --when: 0.8s;
+  }
+  /* After the other drawing of the same page */
+  .comes-in.of-votes > .paper {
+    animation: come-in 0.35s ease-out 2s backwards;
+  }
+  .comes-in.of-votes > .paper > * {
+    animation: none;
+  }
+  .comes-in.of-legislation > .paper > :nth-child(n + 5) {
+    --when: 1.8s;
+  }
+  .comes-in.of-legislation > .paper > :nth-child(n + 7) {
+    --when: 2.6s;
   }
 
   .of-liberals-win .or {

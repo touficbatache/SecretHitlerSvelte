@@ -102,6 +102,10 @@
     inset: 0;
   }
 
+  /* The cards that fly in the movements are placed in it */
+  main {
+    position: relative;
+  }
   header,
   main {
     max-width: 1240px;

@@ -1,7 +1,7 @@
 <script lang="ts">
   import Icon from "@iconify/svelte"
   import { Canvas } from "@threlte/core"
-  import { getContext, onDestroy } from "svelte"
+  import { getContext, onDestroy, tick } from "svelte"
   import type { Readable } from "svelte/store"
   import { v4 as uuidV4 } from "uuid"
 
@@ -25,6 +25,8 @@
   import PresidentReviewingVeto from "$lib/components/PresidentReviewingVeto.svelte"
   import VoteView from "$lib/components/VoteView.svelte"
   import WaitingForReconnect from "$lib/components/WaitingForReconnect.svelte"
+  import { type CardMoves, cardMoves } from "$lib/design/card_moves"
+  import { playMoves, sweep } from "$lib/design/moves"
   import {
     provideReconnecting,
     type ReconnectingWords,
@@ -34,6 +36,7 @@
   import { type ActionResult, describeFailure, type GameAction } from "$lib/game_action"
   import type { GameData } from "$lib/game_data"
   import { winningTeam } from "$lib/game_ending"
+  import { inStep } from "$lib/in_step"
   import { executionText, type Moment, pauseMoment, recentEnactment } from "$lib/moments"
   import { usesNewLook } from "$lib/new_look"
   import { nameInText } from "$lib/nickname"
@@ -45,9 +48,39 @@
   import { ownTurnText, playersToWaitFor } from "$lib/turn"
 
   const gameCode: string = $page.data.gameCode
-  const gameData: Readable<GameData | undefined> = getContext("gameData") as Readable<
+  const live: Readable<GameData | undefined> = getContext("gameData") as Readable<
     GameData | undefined
   >
+
+  const isNewLook: boolean = usesNewLook()
+
+  /** In the new look, a card reaches its pile or its board before the screen changes. */
+  const gameData: Readable<GameData | undefined> = isNewLook ? inStep(live, playCards) : live
+  let flownPolicies: number | undefined
+
+  function countPolicies(game: GameData | undefined): number {
+    return (game?.policies.board?.liberal ?? 0) + (game?.policies.board?.fascist ?? 0)
+  }
+
+  function playCards(
+    before: GameData | undefined,
+    after: GameData | undefined,
+  ): Promise<void> | undefined {
+    const moves: CardMoves | undefined = cardMoves(before, after)
+    if (moves === undefined) return undefined
+    return playMoves(moves).then((hasFlown) => {
+      if (hasFlown) flownPolicies = countPolicies(after)
+    })
+  }
+
+  // The pile and the board have their own card then
+  $: $gameData?.subStatus, sweepTable()
+
+  async function sweepTable() {
+    if (!isNewLook) return
+    await tick()
+    sweep()
+  }
 
   const timers: Timers = createTimers()
 
@@ -70,8 +103,7 @@
   }
 
   // Changes once per enacted policy, so it identifies the presidential power being used
-  $: enactedPolicyCount =
-    ($gameData?.policies.board?.liberal ?? 0) + ($gameData?.policies.board?.fascist ?? 0)
+  $: enactedPolicyCount = countPolicies($gameData)
 
   let executedPlayer: Player | undefined
   $: executedPlayer = $gameData?.players.all.find(
@@ -110,6 +142,10 @@
 
   // A move is on its way: the windows disable their buttons until the server answers
   let isSending: boolean = false
+  // The server took the discard, and the next step isn't on the screen yet: the card that left the hand
+  // must not come back meanwhile
+  let isSettling: boolean = false
+  const SETTLING_MS: number = 2000
   let sendCount: number = 0
   // Shown when the answer is slow to come
   let sendingText: string | undefined
@@ -117,13 +153,18 @@
 
   // What the game is asking of this player: it changes as soon as a move of theirs shows in the
   // game, or the game moves on without it
-  $: turn = [
-    $gameData?.subStatus,
-    $gameData?.presidentialPower,
-    $gameData?.pendingTransition?.at,
-    $gameData?.players.self?.vote(),
-    $gameData?.currentSession?.isVetoRefused,
-  ].join("|")
+  $: turn = turnOf($gameData)
+  $: turn, (isSettling = false)
+
+  function turnOf(game: GameData | undefined): string {
+    return [
+      game?.subStatus,
+      game?.presidentialPower,
+      game?.pendingTransition?.at,
+      game?.players.self?.vote(),
+      game?.currentSession?.isVetoRefused,
+    ].join("|")
+  }
 
   // The failed move was for an earlier question: its message no longer applies
   $: if (failedMove !== undefined && failedMove.turn !== turn) {
@@ -136,7 +177,7 @@
    * again, from the window or from the message.
    */
   async function play(action: GameAction, actionId?: string) {
-    if (isSending) return
+    if (isSending || isSettling) return
 
     // The same move as the one that failed keeps its id: if the server did take it and only the
     // answer was lost, it answers again instead of refusing a second move
@@ -158,18 +199,22 @@
       onRetry: () => (sendingText = "Trouble reaching the game. Trying again…"),
     })
 
+    if (result.ok && isNewLook && action.type === "discard" && turn === sentDuring) {
+      isSettling = true
+      timers.setTimeout(() => {
+        if (count === sendCount) isSettling = false
+      }, SETTLING_MS)
+    }
     isSending = false
     sendingText = undefined
     // Refused because the game moved on while the move was on its way, as after a double tap:
     // the new phase is already showing
-    if (result.ok || turn !== sentDuring) return
+    if (result.ok || turnOf($live) !== sentDuring) return
 
     failedMove = { action, actionId: id, turn: sentDuring, ...describeFailure(result.error) }
     // The window is where the player can fix the move or send it again
     isMinimized = false
   }
-
-  const isNewLook: boolean = usesNewLook()
 
   // The new look asks the President to pick a player in a bar under the boards, not in a window
   $: isPicking =
@@ -246,6 +291,7 @@
         <svelte:component
           this={look.default}
           gameData={$gameData}
+          {flownPolicies}
           {hasBar}
           {isSending}
           reconnecting={ownTurn === undefined ? reconnectWords : undefined}
@@ -333,7 +379,7 @@
               on:leave={askToLeave}
               open={$gameData?.subStatus === "legislativeSession_presidentDiscardingPolicy"}
               players={$gameData?.players}
-              sending={isSending}
+              sending={isSending || isSettling}
               cardBar={look.CardBar}
             />
 
@@ -347,7 +393,7 @@
               on:leave={askToLeave}
               open={$gameData?.subStatus === "legislativeSession_chancellorDiscardingPolicy"}
               players={$gameData?.players}
-              sending={isSending}
+              sending={isSending || isSettling}
               cardBar={look.CardBar}
             />
 

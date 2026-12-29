@@ -12,6 +12,8 @@
   export let players: number = 5
   /** The last card was just played: it drops onto the board and keeps a golden edge. */
   export let isNew: boolean = false
+  /** It flew there from the hand of the government (see moves.ts): it doesn't drop too. */
+  export let isLanded: boolean = false
 
   // The browser puts it over everything, wherever the board is, keeps the keyboard in it, and gives
   // it back to the button that opened it
@@ -46,8 +48,8 @@
 </script>
 
 <button aria-label="{label}. Enlarge" class="open" on:click={enlarge} type="button">
-  <span class="board {look}">
-    {#each cards as card (card.key)}<i class:new={card.isNew} />{/each}
+  <span class="board {look}" data-board={team}>
+    {#each cards as card (card.key)}<i class:landed={isLanded} class:new={card.isNew} />{/each}
   </span>
 </button>
 

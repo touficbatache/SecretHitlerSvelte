@@ -14,7 +14,7 @@
   import type { Character } from "$lib/design/characters"
   import Icon from "$lib/design/Icon.svelte"
   import type { MoveWords, OwnMoveWords } from "$lib/design/move_words"
-  import { deal, flyToPile, turnOver } from "$lib/design/moves"
+  import { deal, flyToPile, putBack, sweep, turnOver } from "$lib/design/moves"
   import TurningCard from "$lib/design/TurningCard.svelte"
   import { cardCaptions } from "$lib/discard"
   import { fitWidth } from "$lib/fit_width"
@@ -45,6 +45,8 @@
   export let error: string | undefined = undefined
   /** When the pause after this move ends (server time), if the game is in it. */
   export let pauseEndsAt: number | undefined = undefined
+  /** The cards go back to the draw pile. */
+  export let areBack: boolean = false
   /** The move is on its way. */
   export let isSending: boolean = false
 
@@ -57,6 +59,7 @@
   let isMounted: boolean = false
   /** The card on its way to the pile: it isn't in the hand any more. It is back if the move fails. */
   let flown: number | undefined
+  let isEmpty: boolean = false
 
   $: ownMove = "picks" in says ? says : undefined
   $: places = cardCaptions(cards.length)
@@ -66,8 +69,9 @@
     (isGone) => isVeto || (discarded !== undefined && isGone === (ownMove?.picks === "discard")),
   )
   $: colour = team === undefined ? "" : team === "liberal" ? "blue" : "red"
-  $: if (!isSending) flown = undefined
+  $: if (!isSending && flown !== undefined) takeBack()
   $: if (isMounted && !hasDealt && cards.length > 0) dealCards()
+  $: if (isMounted && areBack && !isEmpty) returnCards()
 
   onMount(() => {
     isMounted = true
@@ -77,13 +81,29 @@
     return bar.closest("main")?.querySelector<HTMLElement>(`[data-pile="${name}"]`) ?? null
   }
 
+  /** The move failed: the card is in the hand again. */
+  function takeBack() {
+    flown = undefined
+    sweep()
+  }
+
+  function cardsInHand(): HTMLElement[] {
+    return turningCards.filter((card): card is HTMLElement => card !== undefined)
+  }
+
+  async function returnCards() {
+    const to: HTMLElement | null = pile("Draw")
+    // Those who come once it is done don't see it
+    if (hasDealt && to !== null) await putBack(cardsInHand(), to)
+    isEmpty = true
+  }
+
   /** The President draws from the pile. The Chancellor's cards come from the President. */
   function dealCards() {
+    if (areBack) return
     hasDealt = true
     const from: HTMLElement | null = pile("Draw")
-    const dealt: HTMLElement[] = turningCards.filter(
-      (card): card is HTMLElement => card !== undefined,
-    )
+    const dealt: HTMLElement[] = cardsInHand()
     if (from !== null && cards.length === 3) deal(dealt, from)
     else if (ownMove === undefined && !isVeto && !kindOf(cards[0]).endsWith("back")) turnOver(dealt)
   }
@@ -152,13 +172,17 @@
 
   {#if cards.length === 0}
     <div class="empty">
-      {#if error === undefined}<Icon name="spinner" size={44} />{/if}
+      {#if error === undefined && !areBack}<Icon name="spinner" size={44} />{/if}
     </div>
   {:else}
     <!-- Safari doesn't call a list without bullets a list -->
     <ol class="hand" class:chosen={discarded !== undefined} role="list">
       {#each cards as card, index}
-        <li class:flown={index === flown} class:gone={gone[index]} class:kept={!gone[index]}>
+        <li
+          class:flown={isEmpty || index === flown}
+          class:gone={gone[index]}
+          class:kept={!gone[index]}
+        >
           <div class="place">
             {#if ownMove !== undefined}
               <button
@@ -206,7 +230,7 @@
       {#if pauseEndsAt === undefined || actor !== undefined}
         <slot name="actions" />
       {:else}
-        <CountDown classContainer="pause" classNumber="number" until={pauseEndsAt} />
+        <CountDown classContainer="pause" classNumber="number" isStill until={pauseEndsAt} />
       {/if}
       {#if ownMove !== undefined}
         <button
@@ -222,7 +246,7 @@
     </div>
   {/if}
   {#if pauseEndsAt !== undefined && actor !== undefined}
-    <CountDown classContainer="pause aside" classNumber="number" until={pauseEndsAt} />
+    <CountDown classContainer="pause aside" classNumber="number" isStill until={pauseEndsAt} />
   {/if}
 </section>
 

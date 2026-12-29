@@ -1,7 +1,10 @@
 <script lang="ts">
-  /** The game's real page, with a made-up game: /design/gameplay?phase=election_voting */
-  import { setContext } from "svelte"
-  import { readable, writable } from "svelte/store"
+  /**
+   * The game's real page, with a made-up game: /design/gameplay?phase=election_voting. With ?moves,
+   * the government discards and enacts its policies, again and again.
+   */
+  import { onDestroy, setContext } from "svelte"
+  import { type Writable, writable } from "svelte/store"
 
   import Gameplay from "../../../../routes/gameplay/+page.svelte"
 
@@ -24,7 +27,40 @@
     "fascist,fascist,liberal",
   )
 
-  setContext("gameData", readable(game))
+  const shown: Writable<GameData> = writable(game)
+  setContext("gameData", shown)
+
+  const STEPS: GameSubStatus[] = [
+    "legislativeSession_presidentDiscardingPolicy",
+    "legislativeSession_chancellorDiscardingPolicy",
+    "legislativeSession_sessionEndedWithPolicyEnactment",
+  ]
+  const STEP_MS: number = 3000
+  let step: number = 0
+
+  function showStep() {
+    const { policies, currentSession, ...rest }: GameData = previewGame(
+      STEPS[step % STEPS.length],
+      query,
+    )
+    const isEnacted: boolean = step % STEPS.length === STEPS.length - 1
+    const board: { liberal: number; fascist: number } = {
+      liberal,
+      fascist: fascist + (isEnacted ? 1 : 0),
+    }
+    shown.set({
+      ...rest,
+      currentSession: currentSession && { ...currentSession, enactedPolicy: "fascist" },
+      policies: { ...policies, board },
+      rev: step++,
+    })
+  }
+  if (query.has("moves")) {
+    showStep()
+    const mover: ReturnType<typeof setInterval> = setInterval(showStep, STEP_MS)
+    onDestroy(() => clearInterval(mover))
+  }
+
   setContext("contentOverflow", writable(false))
   setContext("contentShiftRight", writable(false))
 </script>
