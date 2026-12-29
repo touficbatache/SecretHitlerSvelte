@@ -24,6 +24,7 @@
   import type { GameData } from "$lib/game_data"
   import { joinLink } from "$lib/join_link"
   import { usesNewLook } from "$lib/new_look"
+  import { PUBLIC_ICON } from "$lib/public_icon"
   import { createTimers, type Timers } from "$lib/timers"
   import { saveUserSetting, type UserSettings } from "$lib/user_settings"
 
@@ -349,7 +350,7 @@
             colors={$gameData.visibility === "private" ? DIMMED_BUTTON : ORANGE_BUTTON}
             enabled={!modifyingGameVisibility}
             extraClasses="w-full hidden md:inline-block"
-            icon="fa6-solid:tower-broadcast"
+            icon={PUBLIC_ICON}
             on:click={() => toggleGameVisibility()}
             size="small"
           >
@@ -384,7 +385,7 @@
               : 'text-[#fbe1c0] bg-[#ea6148]'}"
             weight="black"
           >
-            <Icon class="my-auto text-base" icon="fa6-solid:tower-broadcast" />
+            <Icon class="my-auto text-base" icon={PUBLIC_ICON} />
 
             Game is
             {#if $gameData.visibility === "private"}
@@ -421,7 +422,7 @@
             colors={$gameData.visibility === "private" ? DIMMED_BUTTON : ORANGE_BUTTON}
             enabled={!modifyingGameVisibility}
             extraClasses="w-full md:hidden"
-            icon="fa6-solid:tower-broadcast"
+            icon={PUBLIC_ICON}
             on:click={() => toggleGameVisibility()}
             size="small"
           >
@@ -455,7 +456,7 @@
               ? 'text-neutral-300 bg-neutral-800'
               : 'text-[#fbe1c0] bg-[#ea6148]'}"
           >
-            <Icon class="my-auto text-base" icon="fa6-solid:tower-broadcast" />
+            <Icon class="my-auto text-base" icon={PUBLIC_ICON} />
 
             Game is
             {#if $gameData.visibility === "private"}

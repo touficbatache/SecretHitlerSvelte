@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Icon from "@iconify/svelte"
+  import Icon, { type IconifyIcon } from "@iconify/svelte"
   import { createEventDispatcher, type EventDispatcher } from "svelte"
 
   import { DARK_BUTTON, ORANGE_BUTTON, type PlayfulButtonColors } from "$lib/buttons"
@@ -10,7 +10,7 @@
   export let colors: PlayfulButtonColors | undefined = undefined
   export let enabled: boolean = true
   export let extraClasses: string | undefined = undefined
-  export let icon: string | undefined = undefined
+  export let icon: IconifyIcon | string | undefined = undefined
   export let size: "extra-small" | "small" | "normal" = "normal"
 
   const isNewLook: boolean = isInNewAccountScreen()
@@ -71,7 +71,7 @@
         <Icon
           class="{size === 'normal' ? 'text-xl' : 'text-base'} overflow-visible text-black my-auto"
           {icon}
-          style="stroke: black; stroke-width: 16%; stroke-linecap: round;"
+          style="stroke: black; stroke-width: 16%; stroke-linecap: round; --icon-outline: 3.2px;"
         />
       {/if}
 

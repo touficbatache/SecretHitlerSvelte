@@ -19,6 +19,7 @@
   import { createHold, type Hold } from "$lib/hold"
   import { usesNewLook } from "$lib/new_look"
   import type { GameSubStatus } from "$lib/phase"
+  import { PUBLIC_ICON } from "$lib/public_icon"
   import { createTimers, type Timers } from "$lib/timers"
 
   const isNewLook: boolean = usesNewLook()
@@ -211,7 +212,7 @@
                     <div class="!hidden md:!flex gap-1 rounded-l-lg">
                       {#if visibility === "public"}
                         <div class="mr-2 p-2 bg-green-800 rounded-full">
-                          <Icon icon="fa6-solid:tower-broadcast" />
+                          <Icon icon={PUBLIC_ICON} />
                         </div>
                       {/if}
                       <div class="col-span-2 justify-self-center flex gap-0.5 md:gap-1">
@@ -256,7 +257,7 @@
                       <div class="flex gap-2">
                         {#if visibility === "public"}
                           <div class="justify-self-center p-1.5 bg-green-800 rounded-full">
-                            <Icon icon="fa6-solid:tower-broadcast" />
+                            <Icon icon={PUBLIC_ICON} />
                           </div>
                         {/if}
                         {#if !archived}
