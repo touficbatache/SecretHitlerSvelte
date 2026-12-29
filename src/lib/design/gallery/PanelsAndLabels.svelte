@@ -2,6 +2,9 @@
   import { onDestroy } from "svelte"
 
   import AccountWindow from "$lib/design/AccountWindow.svelte"
+  import couldntJoin from "$lib/design/art/notices/couldnt-join.svg"
+  import nothingHere from "$lib/design/art/notices/nothing-here.svg"
+  import question from "$lib/design/art/notices/question.svg"
   import Countdown from "$lib/design/Countdown.svelte"
   import Group from "$lib/design/gallery/Group.svelte"
   import Tile from "$lib/design/gallery/Tile.svelte"
@@ -591,6 +594,12 @@
   <Tile id="torn-ticket" isWide on="quilt">
     <Variant name="phone, 236 px"><TornTicket width={236} /></Variant>
     <Variant name="computer, 264 px"><TornTicket width={264} /></Variant>
+  </Tile>
+
+  <Tile id="notice-drawings" isWide on="quilt">
+    <Variant name="yours and another one"><img alt="" src={question} width="236" /></Variant>
+    <Variant name="comes back out"><img alt="" src={couldntJoin} width="236" /></Variant>
+    <Variant name="carried away"><img alt="" src={nothingHere} width="236" /></Variant>
   </Tile>
 
   <Tile id="game-ticket" isWide on="quilt">

@@ -7,9 +7,11 @@
   import GameViewer from "$lib/components/GameViewer.svelte"
   import NothingHere from "$lib/components/NothingHere.svelte"
   import PlayfulSpinner from "$lib/components/PlayfulSpinner.svelte"
+  import Waiting from "$lib/design/screens/Waiting.svelte"
   import { rtdb } from "$lib/firebase"
   import { type GameData, watchedGameStore } from "$lib/game_data"
   import { liveReactions } from "$lib/live_reactions"
+  import { usesNewLook } from "$lib/new_look"
   import type { Reactions } from "$lib/reactions"
 
   // A public game, for someone who isn't playing in it. This isn't one of the game routes (see
@@ -30,7 +32,13 @@
 {#if $watchedGame && code !== undefined}
   <GameViewer {code} leave={() => goto("/")} {reactions} store={watchedGame} />
 {:else if $watchedGame === undefined}
-  <PlayfulSpinner color="#fff" />
+  {#if usesNewLook()}
+    <Waiting />
+    <!-- OLD LOOK -->
+  {:else}
+    <PlayfulSpinner color="#fff" />
+    <!-- END OF OLD LOOK -->
+  {/if}
 {:else}
-  <NothingHere>This game isn't open to spectators</NothingHere>
+  <NothingHere title="This game isn't open to spectators" />
 {/if}

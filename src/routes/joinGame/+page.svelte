@@ -100,28 +100,32 @@
   })
 </script>
 
-{#if $page.data.gameCode === undefined && usesNewLook()}
-  {#await import("$lib/design/screens/Join.svelte") then { default: Join }}
-    <Join
-      bind:code={gameCode}
-      {error}
-      isCodeHidden={$page.data.streamerModeEnabled === true}
-      isLoadFailed={publicGames?.loadFailed}
-      {isJoining}
-      {isRefreshing}
-      joinable={publicGames?.joinableGames.map(toJoin)}
-      on:back={() => window.history.back()}
-      on:create={() => goto("/createGame")}
-      on:join={({ detail }) => join(detail)}
-      on:open={({ detail }) => openList(detail)}
-      on:refresh={() => refreshAll()}
-      on:watch={({ detail }) => goto(`/watch/${detail}`)}
-      openList={$page.state.publicGames}
-      watchable={publicGames?.watchableGames.map(toWatch)}
-    />
-  {:catch}
-    <LoadFailed />
-  {/await}
+{#if usesNewLook()}
+  <!-- With a game already, the page only leads to it -->
+  {#if $page.data.gameCode === undefined}
+    {#await import("$lib/design/screens/Join.svelte") then { default: Join }}
+      <Join
+        bind:code={gameCode}
+        {error}
+        isCodeHidden={$page.data.streamerModeEnabled === true}
+        isLoadFailed={publicGames?.loadFailed}
+        {isJoining}
+        {isRefreshing}
+        joinable={publicGames?.joinableGames.map(toJoin)}
+        on:back={() => window.history.back()}
+        on:create={() => goto("/createGame")}
+        on:join={({ detail }) => join(detail)}
+        on:open={({ detail }) => openList(detail)}
+        on:refresh={() => refreshAll()}
+        on:watch={({ detail }) => goto(`/watch/${detail}`)}
+        openList={$page.state.publicGames}
+        watchable={publicGames?.watchableGames.map(toWatch)}
+      />
+    {:catch}
+      <LoadFailed />
+    {/await}
+  {/if}
+  <!-- OLD LOOK -->
 {:else if $page.data.gameCode === undefined}
   {#await $page.data.response}
     <div class="w-full h-full flex justify-center items-center">
@@ -364,4 +368,5 @@
       </div>
     </div>
   {/await}
+  <!-- END OF OLD LOOK -->
 {/if}

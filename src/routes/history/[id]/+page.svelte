@@ -7,8 +7,10 @@
   import GameViewer from "$lib/components/GameViewer.svelte"
   import NothingHere from "$lib/components/NothingHere.svelte"
   import PlayfulSpinner from "$lib/components/PlayfulSpinner.svelte"
+  import Waiting from "$lib/design/screens/Waiting.svelte"
   import { rtdb } from "$lib/firebase"
   import { archivedGameStore, type GameData } from "$lib/game_data"
+  import { usesNewLook } from "$lib/new_look"
 
   // An archived game, opened from the Game history: the last thing the player saw of it
 
@@ -32,7 +34,13 @@
 {#if $archivedGame && code !== undefined}
   <GameViewer {code} {leave} leaveLabel="Back" store={archivedGame} />
 {:else if $archivedGame === undefined}
-  <PlayfulSpinner color="#fff" />
+  {#if usesNewLook()}
+    <Waiting />
+    <!-- OLD LOOK -->
+  {:else}
+    <PlayfulSpinner color="#fff" />
+    <!-- END OF OLD LOOK -->
+  {/if}
 {:else}
-  <NothingHere>This game can't be opened</NothingHere>
+  <NothingHere title="This game can't be opened" />
 {/if}

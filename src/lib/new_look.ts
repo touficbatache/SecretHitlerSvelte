@@ -50,5 +50,8 @@ export function hasNewLook(routeId: string | null | undefined): boolean {
     "/intro",
     "/gameplay",
     "/watch/[code]",
+    "/join/[code]",
+    "/playAgain",
+    "/reconnect",
   ].includes(routeId ?? "")
 }
