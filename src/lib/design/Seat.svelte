@@ -34,15 +34,17 @@
   export let isEmpty: boolean = false
   /** The next player to come sits here. */
   export let isNext: boolean = false
-  /** Width of the seal, in pixels. */
-  export let size: number = 54
+  /** Width of the seal, in pixels or as a length of the styles. */
+  export let size: number | string = 54
+
+  $: width = typeof size === "number" ? `${size}px` : size
 </script>
 
-<div class="seat" style="--s: {size}px">
+<div class="seat" style="--s: {width}">
   {#if isEmpty}
     <span class="place" class:next={isNext} />
   {:else}
-    <span class="coin {colour}" class:executed={isExecuted} style="--s: {size}px">
+    <span class="coin {colour}" class:executed={isExecuted} style="--s: {width}">
       <img alt="" src={character === undefined ? unknown : CHARACTERS[character].portrait} />
       {#if plate === "President"}<img alt="" class="laurel" src={laurel} />{/if}
       {#if ballot !== undefined}<Card kind="ballot-{ballot}" width="calc(var(--s) * 0.6)" />{/if}
