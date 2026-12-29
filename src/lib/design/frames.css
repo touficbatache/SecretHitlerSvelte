@@ -878,6 +878,12 @@
   margin: auto;
   outline: none;
 }
+/* the keyboard takes the bottom of the screen: see above_keyboard.ts, which says how much. A high window
+   goes on behind it, because an iPhone's keyboard lets it be seen */
+.new-look.over-page.over-keyboard {
+  padding-block: calc(18px + var(--above)) calc(18px + var(--under));
+  scroll-padding-block: calc(18px + var(--above)) calc(18px + var(--under));
+}
 /* the window stays inside the screen, and what is in it scrolls */
 .new-look.over-page.fitted {
   grid-template-rows: minmax(0, 1fr);
