@@ -1,3 +1,4 @@
+import { tick } from "svelte"
 import { type Readable, readable } from "svelte/store"
 
 /**
@@ -12,7 +13,7 @@ export function inStep<T>(
   return readable<T>(undefined, (set) => {
     const waiting: T[] = []
     let shown: { value: T } | undefined
-    let isPlaying: boolean = false
+    let isBusy: boolean = false
     let isStopped: boolean = false
 
     function show(value: T) {
@@ -20,26 +21,34 @@ export function inStep<T>(
       set(value)
     }
 
+    /** Then the next one, once the page has drawn this one: two that come together are both seen. */
+    function showAndGoOn(value: T) {
+      show(value)
+      if (waiting.length === 0) return
+      isBusy = true
+      void tick().then(() => {
+        isBusy = false
+        showNext()
+      })
+    }
+
     function showNext() {
-      while (!isPlaying && !isStopped && waiting.length > 0) {
-        const next: T = waiting.shift() as T
-        const movement: Promise<unknown> | undefined =
-          shown === undefined ? undefined : play(shown.value, next)
-        if (movement === undefined) {
-          show(next)
-          continue
-        }
-        isPlaying = true
-        // A movement that fails must never hold the game back
-        movement
-          .catch(() => undefined)
-          .then(() => {
-            isPlaying = false
-            if (isStopped) return
-            show(next)
-            showNext()
-          })
+      if (isBusy || isStopped || waiting.length === 0) return
+      const next: T = waiting.shift() as T
+      const movement: Promise<unknown> | undefined =
+        shown === undefined ? undefined : play(shown.value, next)
+      if (movement === undefined) {
+        showAndGoOn(next)
+        return
       }
+      isBusy = true
+      // A movement that fails must never hold the game back
+      movement
+        .catch(() => undefined)
+        .then(() => {
+          isBusy = false
+          if (!isStopped) showAndGoOn(next)
+        })
     }
 
     const unsubscribe: () => void = source.subscribe((value) => {

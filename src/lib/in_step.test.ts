@@ -32,6 +32,31 @@ test("each value waits for the movement before it, and none is skipped", async (
   stop()
 })
 
+test("the page draws each of the values that waited for the same movement", async () => {
+  const source: Writable<number> = writable(1)
+  const drawn: number[] = []
+  let latest: number = 0
+  let isDrawing: boolean = false
+  // As a page does: it draws once for all that changed at the same time
+  const stop: () => void = inStep(source, (before) =>
+    before === 1 ? settle() : undefined,
+  ).subscribe((value) => {
+    latest = value
+    if (isDrawing) return
+    isDrawing = true
+    queueMicrotask(() => {
+      isDrawing = false
+      drawn.push(latest)
+    })
+  })
+  await settle()
+  source.set(2)
+  source.set(3)
+  source.set(4)
+  await expect.poll(() => drawn).toEqual([1, 2, 3, 4])
+  stop()
+})
+
 test("a movement that fails doesn't hold the values back, and nothing comes after the end", async () => {
   const source: Writable<number> = writable(1)
   const shown: number[] = []
