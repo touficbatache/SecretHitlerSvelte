@@ -255,6 +255,16 @@ Chrome tells the page when it can install the app, and the page then shows a but
 have nothing of the kind: only the player can do it, with Share, then "Add to Home Screen". See
 [`src/lib/install.ts`](../src/lib/install.ts).
 
+## The first moment of the installed app
+
+While an app opens from the Home Screen, an iPhone shows a picture that the page links with
+`apple-touch-startup-image`. Without one of exactly the size of its screen, it shows white: it doesn't read
+`background_color` in the manifest, which is for Android.
+
+So [`src/app.html`](../src/app.html) links a plain picture, in the colour of the page, for each size of iPhone
+(`static/launch`, named by its size in pixels). A new size of iPhone needs its own picture and its own line; a unit test
+checks that they match. iPads have none and still open on white.
+
 ## The top of the installed app
 
 Since iOS 26, an iPhone blurs the top of an app opened from the Home Screen, down to about 105 px, so the
