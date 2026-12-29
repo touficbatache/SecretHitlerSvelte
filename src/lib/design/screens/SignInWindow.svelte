@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * The window over the home page where players sign in, and the one about their account. It stays
+   * The window over the home page where players sign in, and the one of Account settings. It stays
    * while they go from one step to the other: each step is an AccountScreen, which draws its own panel.
    */
   import { createEventDispatcher, type EventDispatcher } from "svelte"

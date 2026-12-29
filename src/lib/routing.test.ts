@@ -74,7 +74,7 @@ test.describe("canAskForNickname", () => {
 })
 
 test.describe("needsVerifiedEmail", () => {
-  test("on every page where a game starts, and on the page about the account", () => {
+  test("on every page where a game starts, and on those about the player", () => {
     for (const routeId of [
       "/(home)",
       "/createGame",
@@ -82,6 +82,7 @@ test.describe("needsVerifiedEmail", () => {
       "/join/[code]",
       "/playAgain",
       "/(home)/account",
+      "/(home)/profile",
     ]) {
       expect(needsVerifiedEmail(routeId)).toBe(true)
     }

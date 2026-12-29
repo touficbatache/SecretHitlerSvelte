@@ -4,7 +4,7 @@
 </script>
 
 <script lang="ts">
-  /** The player's wins in My account: a banner for each team, and the medal with the total. */
+  /** The player's wins in My profile: a banner for each team, and the medal with the total. */
   import grain from "$lib/design/art/grain.webp"
   import dove from "$lib/design/art/wins-dove.webp"
   import skull from "$lib/design/art/wins-skull.webp"

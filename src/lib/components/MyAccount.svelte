@@ -1,7 +1,6 @@
 <script lang="ts">
   import { type ComponentProps, createEventDispatcher, type EventDispatcher } from "svelte"
 
-  import { goto } from "$app/navigation"
   import { page } from "$app/stores"
   import type { GameInfo } from "$lib/api_client"
   import { authErrorCode, signInErrorText } from "$lib/auth_errors"
@@ -21,14 +20,12 @@
     addGoogle,
     refreshAccount,
     sendPasswordResetLink,
-    setUserName,
     type TakenGoogleAccount,
     takenGoogleAccount,
   } from "$lib/firebase"
   import { createGameCheck, type GameCheck } from "$lib/game_check"
   import { currentDevice, isInsideAnotherApp, isWindowSilent } from "$lib/install"
-  import { cleanNickname, nicknameProblem } from "$lib/nickname"
-  import { loadWins, playerWins } from "$lib/player_wins"
+  import { loadWins } from "$lib/player_wins"
   import { setSignOutReason } from "$lib/sign_out_reason"
   import { createTimers, type Timers } from "$lib/timers"
   import type { User } from "$lib/user"
@@ -72,23 +69,9 @@
     step = newStep
   }
 
-  // ---- Nickname (new look) ----
-
-  /** Saves the nickname, and resolves to why it couldn't, or to "". */
-  async function saveName(typed: string): Promise<string> {
-    const nickname: string = cleanNickname(typed)
-    const problem: string | undefined = nicknameProblem(nickname, user.googleName)
-    if (problem !== undefined) return problem
-    if (nickname === user.name || (await setUserName(nickname))) return ""
-    return "Couldn't save your nickname. Try again."
-  }
-
   // ---- What the new look shows and does ----
 
   $: account = {
-    name: user.name ?? "",
-    wins: $playerWins.wins,
-    areWinsLoading: $playerWins.isLoading,
     email: user.email ?? "",
     phone: user.phoneNumber,
     google: hasGoogle ? user.googleEmail ?? "added" : "",
@@ -100,19 +83,17 @@
     doing,
   }
 
-  const ACTIONS: Record<"history" | "addGoogle" | "changeEmail" | "resetPassword", () => unknown> =
-    {
-      history: () => goto("/history"),
-      addGoogle: openGoogle,
-      changeEmail: () => goTo("changeEmail"),
-      resetPassword,
-    }
+  const ACTIONS: Record<"addGoogle" | "changeEmail" | "resetPassword", () => unknown> = {
+    addGoogle: openGoogle,
+    changeEmail: () => goTo("changeEmail"),
+    resetPassword,
+  }
 
   // Today's look has no frame: Bare only shows what is in it, and takes nothing
   const Frame: typeof AccountSteps = look ?? (Bare as unknown as typeof AccountSteps)
   let frame: ComponentProps<AccountSteps>
   $: frame = (
-    look === undefined ? {} : { account, isFirst: step === "account", saveName }
+    look === undefined ? {} : { account, isFirst: step === "account" }
   ) as ComponentProps<AccountSteps>
 
   function act({ detail }: CustomEvent<keyof typeof ACTIONS>) {

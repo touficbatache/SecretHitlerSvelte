@@ -10,6 +10,7 @@ import {
 
 import {
   type Account,
+  ACCOUNT_PAGE,
   accountOf,
   accountWithEmail,
   apiCalls,
@@ -268,7 +269,7 @@ test("a closed or refused Google sign-in says so, and can be tried again", async
   )
   await useNewGoogleAccount(await openGoogle(page), email)
   await expect(page.getByRole("alert")).toHaveText(
-    "Error: This email already has an account. Sign in the way you did before, then add Google in My account.",
+    `Error: This email already has an account. Sign in the way you did before, then add Google in ${ACCOUNT_PAGE}.`,
   )
 
   // A window left open doesn't block the page: the next one is followed

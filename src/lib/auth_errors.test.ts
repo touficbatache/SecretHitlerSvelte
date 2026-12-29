@@ -2,6 +2,9 @@ import { expect, test } from "@playwright/test"
 
 import { authErrorCode, signInErrorText } from "$lib/auth_errors"
 
+// The name of a page depends on the look
+Object.assign(globalThis, { window: { location: { pathname: "/login" } } })
+
 const UNKNOWN: string = "Something went wrong. Try again."
 
 const textOf: (code: string) => string = (code) =>
@@ -37,6 +40,14 @@ test("every other known error has its own text", () => {
   expect(new Set(texts).size).toBe(texts.length)
   expect(texts).not.toContain(UNKNOWN)
   expect(texts).not.toContain("")
+})
+
+test("where Google can be added has another name in the new look", () => {
+  const CODE: string = "auth/account-exists-with-different-credential"
+  expect(textOf(CODE)).toMatch(/add Google in My account\.$/)
+  window.location.pathname = "/design/signIn"
+  expect(textOf(CODE)).toMatch(/add Google in Account settings\.$/)
+  window.location.pathname = "/login"
 })
 
 test("a Google window replaced by another one shows nothing", () => {

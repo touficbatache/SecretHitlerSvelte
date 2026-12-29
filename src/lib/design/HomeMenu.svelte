@@ -16,20 +16,11 @@
 </script>
 
 <div aria-label="Menu" class="panel drop" role="group">
-  {#if !isSignedIn}
-    <MenuRow class="plain" icon="account" on:click={() => dispatch("choose", "signIn")}>
-      Sign in
-    </MenuRow>
-  {:else}
-    <MenuRow class="plain" icon="list" on:click={() => dispatch("choose", "history")}>
-      Game history
-    </MenuRow>
-  {/if}
-  <MenuRow class="plain" icon="help" on:click={() => dispatch("choose", "rules")}>
-    How to play
-  </MenuRow>
-  <hr class="dots" />
   {#if isSignedIn}
+    <MenuRow class="plain" icon="account" on:click={() => dispatch("choose", "profile")}>
+      My profile
+    </MenuRow>
+    <hr class="dots" />
     <MenuRow
       bind:on={isStreamer}
       class="plain"
@@ -39,6 +30,14 @@
     >
       Streamer mode
     </MenuRow>
+  {:else}
+    <MenuRow class="plain" icon="account" on:click={() => dispatch("choose", "signIn")}>
+      Sign in
+    </MenuRow>
+    <MenuRow class="plain" icon="help" on:click={() => dispatch("choose", "rules")}>
+      How to play
+    </MenuRow>
+    <hr class="dots" />
   {/if}
   <!-- Beta switch: goes away with today's look -->
   <MenuRow class="plain" icon="design" on on:click={() => setNewLook(false)}>
@@ -47,8 +46,11 @@
   <!-- End of the beta switch -->
   {#if isSignedIn}
     <hr class="dots" />
-    <MenuRow class="plain" icon="account" on:click={() => dispatch("choose", "account")}>
-      My account
+    <MenuRow class="plain" icon="help" on:click={() => dispatch("choose", "rules")}>
+      How to play
+    </MenuRow>
+    <MenuRow class="plain" icon="settings" on:click={() => dispatch("choose", "account")}>
+      Account settings
     </MenuRow>
     <MenuRow class="plain" icon="leave" on:click={() => dispatch("choose", "signOut")}>
       Sign out

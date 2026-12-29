@@ -2,8 +2,9 @@ import { expect, test } from "@playwright/test"
 
 import { leavesPage } from "$lib/page_groups"
 
-test("the home page stays behind the sign-in window and My account", () => {
+test("the home page stays behind the windows with an address of their own", () => {
   expect(leavesPage("/(home)", "/(home)/account")).toBe(false)
+  expect(leavesPage("/(home)", "/(home)/profile")).toBe(false)
   expect(leavesPage("/(home)", "/(home)/login")).toBe(false)
   expect(leavesPage("/(home)/login", "/(home)")).toBe(false)
 })

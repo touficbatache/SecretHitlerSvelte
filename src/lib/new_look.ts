@@ -29,6 +29,11 @@ export function setNewLook(isOn: boolean): void {
   window.location.reload()
 }
 
+/** What the page about the player's email, phone number and Google account is called. */
+export function accountPageName(): string {
+  return usesNewLook() ? "Account settings" : "My account"
+}
+
 /** The pages that have the new look so far. The others still open in today's. */
 export function hasNewLook(routeId: string | null | undefined): boolean {
   return [
@@ -39,6 +44,7 @@ export function hasNewLook(routeId: string | null | undefined): boolean {
     "/(home)/login",
     "/logout",
     "/(home)/account",
+    "/(home)/profile",
     "/history",
     "/history/[id]",
     "/intro",

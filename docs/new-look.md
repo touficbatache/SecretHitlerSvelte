@@ -58,10 +58,10 @@ page's own menus are made with it too: "Menu" on a phone, "My account" on a comp
   else changes meanwhile, Svelte 4 can lose track of that page, and it stays on the screen for good, over the
   next one: "Play again" and the sign-in window did that when this was tried.
 - Nothing moves when the page changes, except between the home page and the windows with an address of their own,
-  the sign-in and My account, which share its layout (see
+  the sign-in, My profile and Account settings, which share its layout (see
   [`page_groups.ts`](../src/lib/page_groups.ts)), nor for people who asked their device to reduce motion.
 
-## The player's wins and My account
+## The player's wins, My profile and Account settings
 
 - The wins are counted in the browser, from the player's list of games: each finished one has the team they were in
   ([`wins.ts`](../src/lib/wins.ts)). Hitler counts as fascist, and an executed player wins with their team. There is
@@ -74,10 +74,15 @@ page's own menus are made with it too: "Menu" on a phone, "My account" on a comp
   [`WinsBox.svelte`](../src/lib/design/WinsBox.svelte)), faster and faster. From the very edge of the screen, it was so
   slow at first that it seemed to glide; and stopping dead was too brutal, so it sinks 5 px when it lands. The gold
   ribbon and the medal are drawings of their own, so that both can swing.
-- My account is a page on a phone, and a window on a computer. Its other steps are windows on both.
+- My profile (`/profile`) has the nickname, the wins and the way to the game history. Account settings (`/account`) has
+  the email, the phone number and the Google account. Both are pages on a phone, and windows on a computer
+  ([`AccountFrame.svelte`](../src/lib/design/AccountFrame.svelte)). Today's look has neither name: its My account is
+  `/account`, and `/profile` goes there. A sentence that sends the player there uses `accountPageName` in
+  [`new_look.ts`](../src/lib/new_look.ts).
+- The other steps of Account settings are windows, on a phone too.
   [`MyAccount.svelte`](../src/lib/components/MyAccount.svelte) has what it does, for both looks, and
   [`AccountSteps.svelte`](../src/lib/design/screens/AccountSteps.svelte) how the new look shows it.
-- `/design/home` and `/design/account` take `?name=` and `?wins=7,5`, `loading` or `none`. The second one also takes
+- `/design/home` and `/design/profile` take `?name=` and `?wins=7,5`, `loading` or `none`, and `/design/account` takes
   `?streamer`.
 - In streamer mode, dots take the place of the player's emails and phone number, in both looks, and holding them shows
   what they hide ([`PrivateText.svelte`](../src/lib/components/PrivateText.svelte)). Any new sentence with one of them

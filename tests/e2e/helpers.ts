@@ -478,10 +478,19 @@ export async function openMenu(page: Page): Promise<void> {
   await playfulButton(page, hasMenuBar(page) ? "My account" : "Menu").click()
 }
 
+/** What the page about the player's email, phone number and Google account is called. */
+export const ACCOUNT_PAGE: string = isNewLook ? "Account settings" : "My account"
+
 /** Goes from the home page to the page about the account. */
 export async function openAccount(page: Page): Promise<void> {
   await openMenu(page)
-  await playfulButton(page, hasMenuBar(page) ? "Account settings" : "My account").click()
+  await playfulButton(page, ACCOUNT_PAGE).click()
+}
+
+/** Goes from the home page to the player's profile, which only the new look has. */
+export async function openProfile(page: Page): Promise<void> {
+  await openMenu(page)
+  await playfulButton(page, "My profile").click()
 }
 
 /** The home menu's line that turns streamer mode on and off. */
@@ -499,10 +508,10 @@ export async function expectNickname(page: Page, name: string): Promise<void> {
   else await expect(homeNickname(page)).toHaveValue(name)
 }
 
-/** The field that changes the nickname. In the new look, a window over My account has it. */
+/** The field that changes the nickname. In the new look, a window over My profile has it. */
 export async function openNickname(page: Page): Promise<Locator> {
   if (!isNewLook) return homeNickname(page)
-  if (new URL(page.url()).pathname !== "/account") await openAccount(page)
+  if (new URL(page.url()).pathname !== "/profile") await openProfile(page)
   await playfulButton(page, "Edit your nickname").click()
   return page.locator("#edit-nickname")
 }
@@ -511,7 +520,7 @@ export async function openNickname(page: Page): Promise<Locator> {
 export const saveNickname: (page: Page) => Locator = (page) =>
   page.getByRole("button", { name: isNewLook ? "Save" : "Save nickname" })
 
-/** What My account says of the player's email, phone or Google account. */
+/** What the page about the account says of the player's email, phone or Google account. */
 export const accountLine: (
   page: Page,
   label: "Email" | "Phone" | "Google",
@@ -583,7 +592,7 @@ const SMALL_SCREENS: { width: number; height: number }[] = [
  */
 export async function expectFitsSmallPhones(page: Page, last?: Locator): Promise<void> {
   const initialSize: { width: number; height: number } | null = page.viewportSize()
-  // In the new look, My account stays behind its other steps on a phone: the last ones are on top
+  // In the new look, Account settings stays behind its other steps on a phone: the last ones are on top
   const title: Locator = page.getByRole("heading", { level: 1 }).last()
   const back: Locator = playfulButton(page, "Back").or(playfulButton(page, "Close")).last()
   const shownLast: Locator =

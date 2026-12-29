@@ -173,7 +173,7 @@
 
   <Tile id="menu-row" isWide>
     <Variant name={["icon and text", "normal"]}>
-      <div class="w300"><MenuRow icon="list">Game history</MenuRow></div>
+      <div class="w300"><MenuRow icon="settings">Account settings</MenuRow></div>
     </Variant>
     <Variant name="icon, text and switch">
       <div class="w300">

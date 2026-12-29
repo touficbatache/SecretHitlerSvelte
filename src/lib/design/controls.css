@@ -17,6 +17,9 @@
 .new-look .i-edit {
   --i: url(art/icons/edit.svg);
 }
+.new-look .i-settings {
+  --i: url(art/icons/settings.svg);
+}
 .new-look .i-help {
   --i: url(art/icons/help.svg);
 }
