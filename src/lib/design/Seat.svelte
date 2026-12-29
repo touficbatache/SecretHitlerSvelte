@@ -13,10 +13,10 @@
   import badge from "$lib/design/art/badge-reconnecting.svg"
   import laurel from "$lib/design/art/laurel.svg"
   import unknown from "$lib/design/art/portrait-neutral.svg"
-  import Card from "$lib/design/Card.svelte"
   import { type Character, CHARACTERS } from "$lib/design/characters"
   import { fitName } from "$lib/design/fit_names"
   import Reaction from "$lib/design/Reaction.svelte"
+  import TurningCard from "$lib/design/TurningCard.svelte"
   import type { ShownReaction } from "$lib/reactions"
 
   export let name: string = ""
@@ -67,7 +67,13 @@
     >
       <img alt="" src={character === undefined ? unknown : CHARACTERS[character].portrait} />
       {#if plate === "President"}<img alt="" class="laurel" src={laurel} />{/if}
-      {#if ballot !== undefined}<Card kind="ballot-{ballot}" width="calc(var(--s) * 0.6)" />{/if}
+      {#if ballot !== undefined}<span class="vote"
+          ><TurningCard
+            isOpen={ballot !== "back"}
+            kind="ballot-{ballot}"
+            width="calc(var(--s) * 0.6)"
+          /></span
+        >{/if}
       {#if isReconnecting}
         <img alt="Reconnecting" class="lost" class:left={ballot !== undefined} src={badge} />
       {/if}

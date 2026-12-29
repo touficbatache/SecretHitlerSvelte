@@ -205,7 +205,7 @@
   </button>
 </Variant>
 
-<Variant name="election token slides">
+<Variant name="election token moves, and its coin comes, turns red and goes">
   <div class="scene"><Tracker {fails} /></div>
   <button class="btn dark small" on:click={nextFail}><span class="e">Play</span></button>
 </Variant>

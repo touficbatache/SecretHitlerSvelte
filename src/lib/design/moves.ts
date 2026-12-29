@@ -1,4 +1,5 @@
 import { type CardMoves, cardThatLeaves } from "$lib/design/card_moves"
+import { ARRIVE, isStill, MOVE, wait } from "$lib/design/easing"
 import type { Policy } from "$lib/game_data"
 
 /**
@@ -8,12 +9,6 @@ import type { Policy } from "$lib/game_data"
 
 /** For one card, as in PolicyRow.svelte. */
 export const CARD_MS: number = 420
-
-const EASING: string = "cubic-bezier(0.3, 0, 0.2, 1)"
-
-function isStill(): boolean {
-  return matchMedia("(prefers-reduced-motion: reduce)").matches
-}
 
 /** The same list of functions at both ends: the browser then moves each of them on its own. */
 function place(x: number, y: number, scale: number, turn: number): string {
@@ -38,10 +33,7 @@ function onPile(card: HTMLElement, pile: HTMLElement): string {
 
 /** Once it is there. A browser that stops moving things, as in a hidden tab, must not hold the game. */
 function landed(move: Animation, ms: number): Promise<unknown> {
-  return Promise.race([
-    move.finished.catch(() => undefined),
-    new Promise((resolve) => setTimeout(resolve, ms + 250)),
-  ])
+  return Promise.race([move.finished.catch(() => undefined), wait(ms + 250)])
 }
 
 /**
@@ -58,7 +50,7 @@ export async function deal(cards: readonly HTMLElement[], pile: HTMLElement): Pr
         { transform: onPile(card, pile), zIndex },
         { transform: place(0, 0, 1, 0), zIndex },
       ],
-      { delay: index * CARD_MS, duration: CARD_MS, easing: EASING, fill: "backwards" },
+      { delay: index * CARD_MS, duration: CARD_MS, easing: MOVE, fill: "backwards" },
     )
   })
   await Promise.all(moves.map((move) => move.finished))
@@ -71,7 +63,7 @@ export function turnOver(cards: readonly HTMLElement[]): void {
     card.animate([{ transform: place(0, 0, 1, 180) }, { transform: place(0, 0, 1, 0) }], {
       delay: index * CARD_MS,
       duration: CARD_MS,
-      easing: EASING,
+      easing: MOVE,
       fill: "backwards",
     })
   })
@@ -85,7 +77,7 @@ export async function discard(card: HTMLElement, pile: HTMLElement): Promise<voi
       { transform: place(0, 0, 1, 0), zIndex: 1 },
       { transform: onPile(card, pile), zIndex: 1 },
     ],
-    { duration: CARD_MS, easing: EASING, fill: "forwards" },
+    { duration: CARD_MS, easing: MOVE, fill: "forwards" },
   ).finished
 }
 
@@ -100,7 +92,7 @@ export async function putBack(cards: readonly HTMLElement[], pile: HTMLElement):
           { transform: place(0, 0, 1, 0), zIndex: 1 },
           { transform: onPile(card, pile), zIndex: cards.length - index },
         ],
-        { delay, duration: CARD_MS, easing: EASING, fill: "forwards" },
+        { delay, duration: CARD_MS, easing: MOVE, fill: "forwards" },
       )
       return landed(move, delay + CARD_MS)
     }),
@@ -148,7 +140,7 @@ async function fly(card: HTMLElement, pile: HTMLElement): Promise<void> {
   const copy: HTMLElement = copyOf(card, table)
   const move: Animation = copy.animate(
     [{ transform: place(0, 0, 1, 0) }, { transform: onPile(copy, pile) }],
-    { duration: CARD_MS, easing: EASING, fill: "forwards" },
+    { duration: CARD_MS, easing: MOVE, fill: "forwards" },
   )
   await landed(move, CARD_MS)
 }
@@ -183,9 +175,35 @@ export async function flyToBoard(card: HTMLElement, board: HTMLElement, policy: 
       { transform: place(x * 0.45, y * 0.45, (1 + scale) * 0.6, turn * 0.4) },
       { transform: place(x, y, scale, 0) },
     ],
-    { duration: ENACT_MS, easing: EASING, fill: "forwards" },
+    { duration: ENACT_MS, easing: MOVE, fill: "forwards" },
   )
   await landed(move, ENACT_MS)
+}
+
+/** How long the policy stays in sight, face up. */
+const READ_MS: number = 500
+
+/**
+ * After 3 failed governments: the top policy leaves the pile, turns over for everybody to read it, then
+ * goes to its board. The card is already in the place where it is read.
+ */
+export async function enactTopPolicy(
+  card: HTMLElement,
+  from: DOMRect,
+  board: HTMLElement,
+  policy: Policy,
+): Promise<void> {
+  const { x, y, scale } = wayTo(card, from)
+  const comes: Animation = card.animate(
+    [{ transform: place(x, y, scale, 180) }, { transform: place(0, 0, 1, 0) }],
+    { duration: ENACT_MS, easing: ARRIVE },
+  )
+  card.style.visibility = "visible"
+  await landed(comes, ENACT_MS)
+  await wait(READ_MS)
+  const flight: Promise<void> = flyToBoard(card, board, policy)
+  card.style.visibility = "hidden"
+  await flight
 }
 
 /**
@@ -195,7 +213,7 @@ export async function flyToBoard(card: HTMLElement, board: HTMLElement, policy: 
 export async function playMoves(moves: CardMoves): Promise<boolean> {
   const pile: HTMLElement | null = document.querySelector('main [data-pile="Discard"]')
   const table: HTMLElement | null | undefined = pile?.closest("main")
-  if (pile === null || !table || isStill() || document.hidden) return false
+  if (pile === null || !table || isStill()) return false
 
   const inHand: HTMLElement[] = [
     ...table.querySelectorAll<HTMLElement>("ol.hand > li:not(.flown) .turning"),
@@ -220,7 +238,7 @@ export async function playMoves(moves: CardMoves): Promise<boolean> {
     })
     if (index === undefined) return false
     // Two of them don't leave together
-    if (flights.length > 0) await new Promise((resolve) => setTimeout(resolve, CARD_MS / 2))
+    if (flights.length > 0) await wait(CARD_MS / 2)
     const card: HTMLElement = take(inHand[index])
     flights.push(fly(card, pile))
     card.style.visibility = "hidden"

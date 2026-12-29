@@ -253,10 +253,25 @@ go from one state of the game to the next.
   the page can't know which one it was.
 - The player who discards sees their card leave before the server answers. It stays on the pile until the next state is
   on the screen. If the server refuses, it is back in the hand.
-- The enacted card turns over on its way to the board, and doesn't drop there a second time. A policy enacted from the
-  pile after three failed governments still drops, since it was in nobody's hand.
+- The enacted card turns over on its way to the board, and doesn't drop there a second time. After three failed
+  governments, the top policy comes from the pile, turns over in front of everybody, then goes to its board.
 - Nothing flies with "Reduce motion" on, nor in a tab that isn't in front: the game must never wait for a movement that
   the browser doesn't play.
+
+## From one step of the game to the next
+
+[`easing.ts`](../src/lib/design/easing.ts) has the speeds that all movements share. The browser does the moving
+(`element.animate` and the styles): the library Motion was considered, and nothing here needed it.
+
+- [`glide.ts`](../src/lib/design/glide.ts) takes the table to the next step in 200 ms. Whatever has `data-glide` and is
+  on both steps goes to its new place, and what is new in the panels comes in. A new piece of the table only needs
+  `data-glide`. The page itself changes at once: nothing waits for it, neither a tap nor a test.
+- One important movement at a time. The pause after a failed government is for reading the result: the token of
+  the tracker waits. Then `failGovernment` in [`Table.svelte`](../src/lib/design/screens/Table.svelte) dims the rest,
+  moves the token (and, after the third failure, the top policy), and the next step shows, about 1.2 seconds later.
+  So during that pause, the tracker shows one failure less than the game has. Spectators and old games don't wait.
+- The coin on the tracker says that a government has failed. It is red when one more fail is enough.
+- `/design/gameplay?failing` plays three failures in a row, and `?moves` a government that enacts a policy.
 
 ## The intro
 

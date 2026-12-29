@@ -1,7 +1,8 @@
 <script lang="ts">
   /**
    * The game's real page, with a made-up game: /design/gameplay?phase=election_voting. With ?moves,
-   * the government discards and enacts its policies, again and again.
+   * the government discards and enacts its policies, again and again. With ?failing, three governments
+   * fail in a row.
    */
   import { onDestroy, setContext } from "svelte"
   import { type Writable, writable } from "svelte/store"
@@ -57,6 +58,35 @@
       rev: step++,
     })
   }
+  /** Three elections in a row, each one with its nomination, its vote and its result. */
+  const ELECTION: GameSubStatus[] = [
+    "election_presidentChoosingChancellor",
+    "election_voting",
+    "election_votingEnded",
+  ]
+
+  function showFailure() {
+    const round: number = Math.floor(step / ELECTION.length)
+    const phase: GameSubStatus = ELECTION[step % ELECTION.length]
+    const { currentSession, policies, ...rest }: GameData = previewGame(phase, query)
+    const electionTracker: number = (round % 3) + (phase === "election_votingEnded" ? 1 : 0)
+    shown.set({
+      ...rest,
+      currentSession: currentSession && { ...currentSession, hasSucceeded: false },
+      electionTracker,
+      policies: {
+        ...policies,
+        board: { liberal: liberal + (Math.floor(round / 3) % 3), fascist },
+      },
+      rev: step++,
+    })
+  }
+  if (query.has("failing")) {
+    showFailure()
+    const ticker: ReturnType<typeof setInterval> = setInterval(showFailure, STEP_MS)
+    onDestroy(() => clearInterval(ticker))
+  }
+
   if (query.has("moves")) {
     showStep()
     const mover: ReturnType<typeof setInterval> = setInterval(showStep, STEP_MS)

@@ -195,7 +195,6 @@
   top: 9.7%;
   width: 7.104%;
   height: 51.59%;
-  transition: left 0.5s cubic-bezier(0.4, 0, 0.2, 1);
 }
 /* the token without its tracker, in How to play */
 .new-look .token {
@@ -230,6 +229,56 @@
 }
 .new-look .tracker[data-fails="3"] > i {
   left: 68.033%;
+}
+
+/* A thick coin on the corner of the tracker, as long as a government has failed. It comes once the token
+   has landed */
+.new-look .tracker > .coin-warning {
+  position: absolute;
+  z-index: 2;
+  left: calc(-12 * var(--u));
+  top: calc(-15 * var(--u));
+  width: calc(30 * var(--u));
+  height: calc(32.8 * var(--u));
+  background: url(art/coin-warning.svg) 50%/100% 100% no-repeat;
+  filter: drop-shadow(0 calc(2 * var(--u)) calc(2.5 * var(--u)) rgba(0, 0, 0, 0.55));
+  opacity: 0;
+  transform: translateY(-60%) rotate(14deg) scale(1.5);
+  transition: transform 0.18s ease-in, opacity 0.18s ease-in;
+}
+.new-look .tracker > .coin-warning.on {
+  opacity: 1;
+  transform: rotate(-12deg);
+  transition: transform 0.34s 0.62s cubic-bezier(0.3, 1.25, 0.5, 1), opacity 0.12s 0.62s linear;
+}
+/* one more fail: the red one is over it */
+.new-look .tracker > .coin-warning::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url(art/coin-danger.svg) 50%/100% 100% no-repeat;
+  opacity: 0;
+  transition: opacity 0.2s 0.62s;
+}
+.new-look .tracker > .coin-warning.red::after {
+  opacity: 1;
+}
+.new-look .tracker > .coin-warning.red.moved {
+  animation: look-shake 0.5s 0.66s ease-in-out;
+}
+@keyframes look-shake {
+  0%,
+  100% {
+    transform: rotate(-12deg);
+  }
+  18%,
+  54% {
+    transform: rotate(-24deg) scale(1.1);
+  }
+  36%,
+  72% {
+    transform: rotate(0deg) scale(1.1);
+  }
 }
 
 .new-look .alert > span {
@@ -292,7 +341,9 @@
   .new-look .alert > span::after {
     animation: none;
   }
-  .new-look .tracker > i {
+  .new-look .tracker > .coin-warning,
+  .new-look .tracker > .coin-warning::after {
     transition: none;
+    animation: none;
   }
 }

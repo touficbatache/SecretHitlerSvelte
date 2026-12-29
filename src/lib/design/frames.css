@@ -783,7 +783,7 @@
 .new-look .coin > img.lost.left {
   left: -6.3%;
 }
-.new-look .coin > .card {
+.new-look .coin > .vote {
   position: absolute;
   z-index: 1;
   right: -20%;

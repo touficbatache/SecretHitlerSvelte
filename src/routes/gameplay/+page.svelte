@@ -25,13 +25,14 @@
   import PresidentReviewingVeto from "$lib/components/PresidentReviewingVeto.svelte"
   import VoteView from "$lib/components/VoteView.svelte"
   import WaitingForReconnect from "$lib/components/WaitingForReconnect.svelte"
-  import { type CardMoves, cardMoves } from "$lib/design/card_moves"
+  import { type CardMoves, cardMoves, type Failure, failure } from "$lib/design/card_moves"
   import { playMoves, sweep } from "$lib/design/moves"
   import {
     provideReconnecting,
     type ReconnectingWords,
     reconnectingWords,
   } from "$lib/design/reconnecting"
+  import type Table from "$lib/design/screens/Table.svelte"
   import { closeExecutedNotice, isExecutedNoticeClosed } from "$lib/executed_notice"
   import { type ActionResult, describeFailure, type GameAction } from "$lib/game_action"
   import type { GameData } from "$lib/game_data"
@@ -60,6 +61,7 @@
   /** In the new look, a card reaches its pile or its board before the screen changes. */
   const gameData: Readable<GameData | undefined> = isNewLook ? inStep(live, playCards) : live
   let flownPolicies: number | undefined
+  let table: Table | undefined
 
   function countPolicies(game: GameData | undefined): number {
     return (game?.policies.board?.liberal ?? 0) + (game?.policies.board?.fascist ?? 0)
@@ -70,6 +72,12 @@
     after: GameData | undefined,
   ): Promise<void> | undefined {
     const moves: CardMoves | undefined = cardMoves(before, after)
+    const failed: Failure | undefined = failure(before, after)
+    if (failed !== undefined && table !== undefined) {
+      return table.failGovernment(failed).then((hasPlayed) => {
+        if (hasPlayed && failed.topPolicy !== undefined) flownPolicies = countPolicies(after)
+      })
+    }
     if (moves === undefined) return undefined
     return playMoves(moves).then((hasFlown) => {
       if (hasFlown) flownPolicies = countPolicies(after)
@@ -294,7 +302,9 @@
       {#if $gameData !== undefined}
         <svelte:component
           this={look.default}
+          bind:this={table}
           gameData={$gameData}
+          playsFailures
           {flownPolicies}
           {hasBar}
           {isSending}
@@ -467,10 +477,11 @@
             {:else if sendingText !== undefined}
               <svelte:component this={look.Message} icon="spinner">{sendingText}</svelte:component>
             {/if}
-            <!-- The title says what happened, unless a bar has its place. Players saw the government's card
-                 land on its board, so only the top policy after 3 failed governments needs a message -->
+            <!-- The title says what happened, unless a bar has its place. Players saw the card land on its
+                 board. If nothing moves on their screen, the top policy after 3 failed governments needs a
+                 message -->
             {#if $enacted !== undefined && !hasGameEnded}
-              {#if $gameData.status === "election"}
+              {#if $gameData.status === "election" && flownPolicies !== enactedPolicyCount}
                 <svelte:component this={look.Message} policy={$enacted.policy}>
                   {$enacted.text}
                 </svelte:component>

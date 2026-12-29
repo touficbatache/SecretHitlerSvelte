@@ -364,3 +364,64 @@ test("the cards come from the draw pile, also when the page has only just opened
     await page.context().close()
   }
 })
+
+test("the token moves once a failed vote was read, and the third failure enacts the top policy", async () => {
+  test.skip(!isNewLook, "Nothing moves in the old look")
+  const code: string = "700915"
+  const rejected: (fails: number) => Record<string, unknown> = (fails) => ({
+    subStatus: "election_votingEnded",
+    electionTracker: fails,
+    pendingTransition: { at: Date.now() + 60_000, kind: "nextElection" },
+    currentSession: { presidentId: "carol", chancellorId: "dave", hasSucceeded: false },
+  })
+  const nomination: Record<string, unknown> = {
+    subStatus: "election_presidentChoosingChancellor",
+    pendingTransition: null,
+    currentSession: { presidentId: ALICE.uid },
+  }
+  await db("PUT", `ongoingGames/${code}`, gameInProgress({ ...rejected(1), policies: policies(1) }))
+  await alice.setViewportSize(PHONE)
+  await bob.setViewportSize(COMPUTER)
+  const pages: Page[] = [alice, bob]
+  await Promise.all(pages.map((page) => enterGame(page, code, "/gameplay")))
+  const token: (page: Page, fails: number) => Locator = (page, fails) =>
+    page.locator(`.tracker[data-fails="${fails}"]`)
+  const coin: (page: Page, looks: string) => Locator = (page, looks) =>
+    page.locator(`.coin-warning${looks}`)
+
+  // The result first: the token waits
+  for (const page of pages) {
+    await expect(page.getByText("The Government has failed")).toBeVisible()
+    await expect(token(page, 0)).toBeVisible()
+    await expect(coin(page, ".on")).toHaveCount(0)
+  }
+  await db("PATCH", `ongoingGames/${code}`, nomination)
+  for (const page of pages) {
+    await expect(token(page, 1)).toBeVisible()
+    await expect(coin(page, ".on:not(.red)")).toHaveCount(1)
+    await expect(phase(page, "election_presidentChoosingChancellor")).toHaveCount(1)
+    await expect(page.locator("main.dark")).toHaveCount(0)
+  }
+
+  await db("PATCH", `ongoingGames/${code}`, rejected(3))
+  for (const page of pages) {
+    await expect(token(page, 2)).toBeVisible()
+    await expect(coin(page, ".red")).toHaveCount(1)
+    await forgetFlights(page)
+  }
+  await db("PATCH", `ongoingGames/${code}`, {
+    ...nomination,
+    electionTracker: 0,
+    policies: policies(2),
+  })
+  for (const page of pages) {
+    await expect(phase(page, "election_presidentChoosingChancellor")).toHaveCount(1)
+    await expect(token(page, 0)).toBeVisible()
+    await expect(coin(page, ".on")).toHaveCount(0)
+    await expect(page.locator('[data-board="fascist"] > i')).toHaveCount(2)
+    // The card was seen going to its board: nothing has to say it as well
+    expect((await flightsOf(page)).length).toBe(1)
+    await expect(flying(page)).toHaveCount(0)
+    await expect(page.locator(".message")).toHaveCount(0)
+  }
+})

@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test"
 import type { GameData, Policy } from "../game_data"
 import type { GameSubStatus } from "../phase"
 
-import { cardMoves, cardThatLeaves } from "./card_moves"
+import { cardMoves, cardThatLeaves, failure } from "./card_moves"
 
 const PRESIDENT: GameSubStatus = "legislativeSession_presidentDiscardingPolicy"
 const CHANCELLOR: GameSubStatus = "legislativeSession_chancellorDiscardingPolicy"
@@ -64,6 +64,37 @@ test("no card moves when this screen missed a state, nor in an old game", () => 
   expect(
     cardMoves(game(5, "election_votingEnded"), game(6, ENACTED, enacting("fascist"))),
   ).toBeUndefined()
+})
+
+const NOMINATION: GameSubStatus = "election_presidentChoosingChancellor"
+
+/** The result of a vote, among 5 players. */
+const voted: (hasSucceeded: boolean) => Partial<GameData> = (hasSucceeded) => ({
+  currentSession: { hasSucceeded } as GameData["currentSession"],
+  players: { alive: () => Array.from({ length: 5 }) } as unknown as GameData["players"],
+})
+
+test("a rejected government and a veto are failures, and the third one enacts the top policy", () => {
+  const rejected: GameData = game(5, "election_votingEnded", voted(false))
+  expect(failure(rejected, game(6, NOMINATION))).toEqual({ topPolicy: undefined })
+  expect(failure(rejected, game(6, NOMINATION, enacting("liberal")))).toEqual({
+    topPolicy: "liberal",
+  })
+  // The policy that ends the game too
+  expect(failure(rejected, game(6, "gameEnded_fascist", enacting("fascist")))).toEqual({
+    topPolicy: "fascist",
+  })
+  expect(failure(game(5, VETOED), game(6, NOMINATION))).toEqual({ topPolicy: undefined })
+})
+
+test("nothing failed after an election that succeeded, nor when this screen missed a state", () => {
+  expect(failure(game(5, "election_votingEnded", voted(true)), game(6, PRESIDENT))).toBeUndefined()
+  const rejected: GameData = game(5, "election_votingEnded", voted(false))
+  expect(failure(rejected, game(7, NOMINATION))).toBeUndefined()
+  // Somebody's connection changed, or somebody left
+  expect(failure(rejected, rejected)).toBeUndefined()
+  expect(failure(rejected, game(6, "gameEnded_liberal"))).toBeUndefined()
+  expect(failure(undefined, rejected)).toBeUndefined()
 })
 
 test("those who only see backs see any of them leave", () => {

@@ -22,7 +22,14 @@
    * During an election, the table shows its own bar there (see ElectionBar.svelte).
    * The default slot is for what lies over the table.
    */
-  import { createEventDispatcher, type EventDispatcher, onMount } from "svelte"
+  import {
+    afterUpdate,
+    beforeUpdate,
+    createEventDispatcher,
+    type EventDispatcher,
+    onMount,
+    tick,
+  } from "svelte"
 
   import { ballotFace } from "$lib/ballots"
   import CountDown from "$lib/components/CountDown.svelte"
@@ -33,10 +40,14 @@
   import Board from "$lib/design/Board.svelte"
   import { knownCharacter } from "$lib/design/candidates"
   import Card from "$lib/design/Card.svelte"
+  import { type Failure, isFailurePause } from "$lib/design/card_moves"
   import type { Character } from "$lib/design/characters"
+  import { isStill, STEP_MS, wait } from "$lib/design/easing"
   import ElectionBar from "$lib/design/ElectionBar.svelte"
+  import { glide, type Places, remember } from "$lib/design/glide"
   import Icon from "$lib/design/Icon.svelte"
   import { teamName } from "$lib/design/move_words"
+  import { enactTopPolicy } from "$lib/design/moves"
   import Pile from "$lib/design/Pile.svelte"
   import ReactButton from "$lib/design/ReactButton.svelte"
   import Reaction from "$lib/design/Reaction.svelte"
@@ -44,8 +55,9 @@
   import RoleCard from "$lib/design/RoleCard.svelte"
   import Screen from "$lib/design/screens/Screen.svelte"
   import Seat, { PLATES } from "$lib/design/Seat.svelte"
-  import Tracker from "$lib/design/Tracker.svelte"
-  import type { GameData } from "$lib/game_data"
+  import Tracker, { TOKEN_MS } from "$lib/design/Tracker.svelte"
+  import TurningCard from "$lib/design/TurningCard.svelte"
+  import type { GameData, Policy } from "$lib/game_data"
   import { winningTeam } from "$lib/game_ending"
   import type { Player } from "$lib/player"
   import {
@@ -66,6 +78,8 @@
   export let hasBar: boolean = false
   /** How many policies there were once the last one flew to its board, unless none did. */
   export let flownPolicies: number | undefined = undefined
+  /** The page calls `failGovernment` after a government that failed: the token waits for it. */
+  export let playsFailures: boolean = false
   /** The vote is on its way. */
   export let isSending: boolean = false
   export let watching: boolean = false
@@ -114,6 +128,72 @@
     (watching ? "Stop watching" : gameData.status === "gameEnded" ? "Leave" : "Leave for now")
   $: isHitlerDangerous = fascistPolicies >= 3 && gameData.status !== "gameEnded"
   $: fails = Math.min(3, Math.max(0, gameData.electionTracker)) as 0 | 1 | 2 | 3
+
+  // ---- A government that failed ----
+
+  let table: HTMLElement | undefined
+  /** Everything else gets darker: only the tracker is lit, or the boards too. */
+  let light: "tracker" | "boards" | undefined
+  /** Where the token has been moved to, before the game's next step says it too. */
+  let moved: 0 | 1 | 2 | 3 | undefined
+  let topPolicy: Policy | undefined
+  let topCard: HTMLElement | undefined
+
+  $: step = `${gameData.rev}|${gameData.subStatus}`
+  // Even if something went wrong halfway: the table never stays dark
+  $: step, (moved = light = topPolicy = undefined)
+  $: isWaiting = playsFailures && isFailurePause(gameData)
+  $: shownFails = moved ?? ((isWaiting ? Math.max(0, fails - 1) : fails) as 0 | 1 | 2 | 3)
+
+  /**
+   * Once the result has been read: the rest gets darker and the token moves on. After the third one,
+   * the top policy goes to its board and the token goes back. Answers whether it was played.
+   */
+  export async function failGovernment(failure: Failure): Promise<boolean> {
+    if (isStill() || table === undefined) return false
+    light = "tracker"
+    await wait(STEP_MS)
+    moved = fails
+    await wait(TOKEN_MS)
+    if (failure.topPolicy !== undefined) {
+      light = "boards"
+      topPolicy = failure.topPolicy
+      await tick()
+      const board: HTMLElement | null = table.querySelector(`[data-board="${topPolicy}"]`)
+      if (topCard !== undefined && board !== null) {
+        await enactTopPolicy(topCard, topOfPile(table), board, topPolicy)
+      }
+      moved = 0
+      await wait(TOKEN_MS / 2)
+    }
+    light = undefined
+    await wait(STEP_MS)
+    topPolicy = undefined
+    return true
+  }
+
+  /** A phone doesn't show the pile then: the card comes from the end of the tracker, which says it. */
+  function topOfPile(table: HTMLElement): DOMRect {
+    const pile: HTMLElement | null = table.querySelector('[data-pile="Draw"]')
+    if (pile !== null) return pile.getBoundingClientRect()
+    const track: DOMRect = (table.querySelector(".tracker") as HTMLElement).getBoundingClientRect()
+    const width: number = track.height * 0.5
+    return new DOMRect(track.right - width * 3, track.top + 2, width, width * 1.4)
+  }
+
+  // ---- From one step to the next ----
+
+  let places: Places | undefined
+  let seenStage: string | undefined
+  $: stage = [gameData.subStatus, gameData.presidentialPower, showsBar, isWide].join("|")
+  beforeUpdate(() => {
+    if (table !== undefined && stage !== seenStage) places ??= remember(table)
+  })
+  afterUpdate(() => {
+    seenStage = stage
+    if (table !== undefined && places !== undefined) glide(table, places)
+    places = undefined
+  })
 
   // Only a card played while the board is on screen drops onto it
   let previous: { liberal: number; fascist: number } | undefined
@@ -201,11 +281,14 @@
 
 <Screen>
   <main
+    bind:this={table}
     class="table"
     class:crowd={isCrowded}
     class:picks={showsBar}
     class:piles={hasPiles}
     class:wide={isWide}
+    class:dark={light !== undefined}
+    class:lit-boards={light === "boards"}
     class:warn={isHitlerDangerous}
     style:--line={titleHeight === undefined ? undefined : `${titleHeight}px`}
   >
@@ -257,15 +340,15 @@
           policies={fascistPolicies}
           team="fascist"
         />
-        <div class="mid">
-          <div class="track"><Tracker {fails} /></div>
+        <div class="mid" data-glide>
+          <div class="track"><Tracker fails={shownFails} /></div>
           {#if isWide}
             <Pile count={gameData.policies.drawPileCount} name="Draw" width="var(--pile)" />
             <Pile count={gameData.policies.discardPileCount} name="Discard" width="var(--pile)" />
           {/if}
         </div>
         {#if isHitlerDangerous}
-          <p class="alert" role="alert">
+          <p class="alert" data-glide role="alert">
             <span>Fascists win if Hitler is elected Chancellor</span>
           </p>
         {/if}
@@ -278,11 +361,16 @@
             {#if hasPiles}
               <Pile count={gameData.policies.drawPileCount} name="Draw" width="var(--pile)" />
             {/if}
-            <span class="tag blue">{liberals} liberals</span>
-            <span class="tag red">{fascists} fascists</span>
+            <span class="tag blue" data-glide>{liberals} liberals</span>
+            <span class="tag red" data-glide>{fascists} fascists</span>
             {#if hasPiles}
               <Pile count={gameData.policies.discardPileCount} name="Discard" width="var(--pile)" />
             {/if}
+          </div>
+        {/if}
+        {#if topPolicy !== undefined}
+          <div class="top-policy">
+            <TurningCard bind:element={topCard} kind="policy-{topPolicy}" width="var(--C)" />
           </div>
         {/if}
         {#if between.length > 0}
@@ -302,7 +390,7 @@
     </section>
 
     {#if !isWide && gameData.canReact !== undefined}
-      <div class="reacts edge">
+      <div class="reacts edge" data-glide>
         <ReactButton
           allowed={gameData.canReact}
           {colour}
@@ -378,7 +466,7 @@
         {:else}
           {#if !watching}<i aria-hidden="true" class="pillar" />{/if}
           {#if ownCharacter !== undefined}
-            <div class="role">
+            <div class="role" data-glide>
               <RoleCard character={ownCharacter} isExecuted={self?.isExecuted} width="var(--role)">
                 {#if ownPlate !== undefined}
                   <span class="tag own-plate {PLATES[ownPlate]}">{ownPlate.toUpperCase()}</span>
@@ -558,6 +646,35 @@
   .between > :global([role="img"]:last-child) {
     flex-direction: row-reverse;
     margin-left: auto;
+  }
+
+  /* ---------- a government that failed ---------- */
+  .top,
+  .bar,
+  .own,
+  .reacts.edge,
+  .alert,
+  .teams,
+  .stack > :global(.open),
+  .mid > :global(*) {
+    transition: opacity 0.2s;
+  }
+  .dark > :is(.top, .bar, .own, .reacts),
+  .dark .stack > :is(.alert, .teams),
+  .dark:not(.lit-boards) .stack > :global(.open),
+  .dark:not(.lit-boards) .mid > :global(:not(.track)) {
+    opacity: 0.25;
+  }
+  /* The policy from the top of the pile, where it is read: over the boards */
+  .top-policy {
+    --C: calc(var(--board) * 0.24);
+    position: absolute;
+    z-index: 6;
+    left: calc(50% - var(--C) / 2);
+    top: calc(50% - var(--C) * 0.9);
+  }
+  .top-policy > :global(.turning) {
+    visibility: hidden;
   }
 
   /* ---------- reactions ---------- */
