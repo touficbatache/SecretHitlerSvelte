@@ -47,7 +47,6 @@
   import {
     currentUser,
     refreshAccount,
-    removeEmail,
     removeGoogle,
     sendVerificationLink,
     signedInUserId,
@@ -67,6 +66,7 @@
   import { accountPageName } from "$lib/new_look"
   import { openOtherAccount } from "$lib/other_account"
   import { HIDDEN_TEXT } from "$lib/private_text"
+  import { removeEmail } from "$lib/remove_email"
   import { setSignOutReason } from "$lib/sign_out_reason"
   import { createTimers, type Timers } from "$lib/timers"
   import type { User } from "$lib/user"

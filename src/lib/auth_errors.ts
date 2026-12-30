@@ -1,3 +1,4 @@
+import type { ApiError } from "$lib/game_action"
 import { accountPageName } from "$lib/new_look"
 
 /** Firebase doesn't say whether the email or the password is wrong, or if there is no password. */
@@ -40,6 +41,17 @@ const TEXTS: Record<string, string | (() => string)> = {
 export function authErrorCode(error: unknown): string | undefined {
   const code: unknown = (error as { code?: unknown } | null | undefined)?.code
   return typeof code === "string" ? code : undefined
+}
+
+/** What the API's refusals are called when they come from Firebase. */
+const FIREBASE_CODES: Record<string, string> = {
+  NETWORK: "auth/network-request-failed",
+  RECENT_SIGN_IN_REQUIRED: "auth/requires-recent-login",
+}
+
+/** The API's refusal to change an account, as if Firebase had refused it. */
+export function asFirebaseError({ code, message }: Pick<ApiError, "code" | "message">): Error {
+  return Object.assign(new Error(message), { code: FIREBASE_CODES[code] })
 }
 
 /** What to tell the player when signing in failed with this error. Empty for nothing. */

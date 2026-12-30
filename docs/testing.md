@@ -54,6 +54,7 @@ API's repository has the same one: change both together.
   ("App attestation failed" in the console). The console also shows this browser's debug token. Add it once in the
   Firebase console, under App Check, "Manage debug tokens". `/design/all` needs no account.
 - The Auth emulator allows what the real Firebase refuses: adding an email to an account that exists
-  (`linkWithCredential` with a password). Every test passed while no phone player could add their email. The API
-  does it now, and the tests refuse it like Firebase does. So try whatever changes an account's email on the real
-  Firebase too. The API's repository has the list, in `docs/testing.md`.
+  (`linkWithCredential` with a password). Every test passed while no phone player could add their email. Taking an
+  email off (`unlink`) also works there, while the real one leaves it on the account. The API does both now, and the
+  tests refuse them to the app. So try whatever changes an account's email on the real Firebase too. The API's
+  repository has the list, in `docs/testing.md`.

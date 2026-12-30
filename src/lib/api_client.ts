@@ -334,6 +334,11 @@ export async function addMergedEmail(email: string, password: string): Promise<A
   return logged(await request("finishMerge", JSON.stringify({ email, password })))
 }
 
+/** Takes the email off the account of this token. To call through remove_email.ts. */
+export async function removeEmail(getToken: typeof idToken): Promise<ApiResponse> {
+  return logged(await request("removeEmail", "{}", undefined, getToken))
+}
+
 /** @param baseURL where the API is: this is called by a page load, which may run before init() */
 export async function getGamesForSelf(baseURL?: string): Promise<GameInfoApiResponse> {
   return logged(await request("getGamesForSelf", undefined, baseURL))
