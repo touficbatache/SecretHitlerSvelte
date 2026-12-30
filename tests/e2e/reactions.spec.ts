@@ -113,7 +113,8 @@ test.describe("in the new look", () => {
     await react(alice, "Bravo")
     await expect(reaction(bob, "Bravo")).toBeVisible()
     // Nothing goes through the API, and only the last one is kept
-    expect(await apiCalls()).toEqual([])
+    // The page of another test may still be open, and call it for its own game
+    expect((await apiCalls()).filter(({ body }) => (body.code ?? CODE) === CODE)).toEqual([])
     expect(await rawDb("GET", `reactions/${CODE}`)).toEqual({
       [ALICE.uid]: { name: "bravo", at: expect.any(Number) },
     })
@@ -122,7 +123,8 @@ test.describe("in the new look", () => {
   test("the panel closes with a click next to it, and with Escape", async () => {
     await reactButton(bob).click()
     await expect(panel(bob)).toBeVisible()
-    await bob.mouse.click(40, 300)
+    // At the top: the panel is larger for a moment while it opens
+    await bob.locator(".veil").click({ position: { x: 20, y: 20 } })
     await expect(panel(bob)).toHaveCount(0)
 
     await reactButton(bob).click()
