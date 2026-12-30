@@ -1469,8 +1469,9 @@ test("every player counts down together and moves on at the same time, even with
   })
 
   const timers: Page[] = [alice, bob]
+  // The newest number: the one before it is still there while it fades out
   const shown: (page: Page) => Promise<string> = async (page: Page) =>
-    (await page.getByRole("timer").first().innerText()).trim()
+    (await page.getByRole("timer").first().locator("span").last().innerText()).trim()
   for (const [msBefore, expected] of [
     // The new look counts the whole pause
     [4500, isNewLook ? "5" : ""],
