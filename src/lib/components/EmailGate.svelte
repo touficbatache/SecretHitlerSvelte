@@ -26,6 +26,7 @@
   import { goto, invalidateAll } from "$app/navigation"
   import { page } from "$app/stores"
   import { hasPhoneToConfirm, hasVerifiedEmail, isSameEmail } from "$lib/account"
+  import { addMergedEmail } from "$lib/add_email"
   import * as ApiClient from "$lib/api_client"
   import type { GameInfo } from "$lib/api_client"
   import { authErrorCode, signInErrorText } from "$lib/auth_errors"
@@ -44,7 +45,6 @@
   import PrivateText from "$lib/components/PrivateText.svelte"
   import TextButton from "$lib/components/TextButton.svelte"
   import {
-    addEmail,
     currentUser,
     refreshAccount,
     removeEmail,
@@ -257,10 +257,6 @@
         mergeCount++
         step = "merge"
         return
-      case "auth/provider-already-linked":
-        // Added in another tab, or by a first try whose end was lost
-        await completeEmail().catch((e) => (error = signInErrorText(e)))
-        return
     }
     error = signInErrorText(e)
   }
@@ -337,7 +333,11 @@
   async function addTypedEmail(mergedThen: EmailToAdd["merged"] = merged) {
     // From here on, a link would be one for this account
     rememberVerifyingEmail(false)
-    await addEmail(typedEmail.trim(), password)
+    if (!(await addMergedEmail(typedEmail.trim(), password))) {
+      // Without a merge that proves it, the email has to be verified like any other
+      await createNewAccount()
+      return
+    }
     merged = mergedThen
     await completeEmail()
   }

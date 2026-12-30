@@ -329,6 +329,11 @@ export async function finishMerge(): Promise<boolean | undefined> {
   return response.success?.emailVerified
 }
 
+/** Gives the account the email of the one merged into it. To call through add_email.ts. */
+export async function addMergedEmail(email: string, password: string): Promise<ApiResponse> {
+  return logged(await request("finishMerge", JSON.stringify({ email, password })))
+}
+
 /** @param baseURL where the API is: this is called by a page load, which may run before init() */
 export async function getGamesForSelf(baseURL?: string): Promise<GameInfoApiResponse> {
   return logged(await request("getGamesForSelf", undefined, baseURL))

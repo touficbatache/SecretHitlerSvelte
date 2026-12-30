@@ -33,7 +33,6 @@ import {
   sleep,
   type TestUser,
   typeEmail,
-  until,
   updateUser,
   useNewGoogleAccount,
 } from "./helpers"
@@ -608,7 +607,7 @@ for (const isClosed of [false, true]) {
     const { page, user, other, email } = await start(browser)
     await typeEmail(page, email)
     await screen(page, MERGE).waitFor()
-    await page.route("**/accounts:signUp*", (route: Route) => route.abort())
+    await page.route("**/finishMerge", (route: Route) => route.abort())
     await playfulButton(page, "Merge").click()
     await expect(screen(page, "One last step")).toBeFocused()
     await expect(page.getByRole("alert")).toHaveText(
@@ -617,7 +616,7 @@ for (const isClosed of [false, true]) {
     await expect(page.getByText("Your games are together.")).toBeVisible()
     await expectFitsSmallPhones(page, link(page, "Use another email"))
 
-    await page.unroute("**/accounts:signUp*")
+    await page.unroute("**/finishMerge")
     if (isClosed) {
       // Nobody has the email now: it starts again like a new one
       await page.reload()
@@ -638,47 +637,33 @@ for (const isClosed of [false, true]) {
   })
 }
 
-test("the lost answer to adding the email doesn't ask for a link", async ({ browser }) => {
+test("the lost answer to adding the email doesn't ask for anything", async ({ browser }) => {
   const { page, user, other, email } = await start(browser)
   await typeEmail(page, email)
   await screen(page, MERGE).waitFor()
-  await loseAnswer(page, "**/accounts:signUp*")
+  await loseAnswer(page, "**/finishMerge")
   // The emulator ends the sessions that started before the second in which an email is added
   await sleep(1100)
   await playfulButton(page, "Merge").click()
-  await screen(page, "One last step").waitFor()
-  await updateUser(user, { validSince: "0" })
-  await playfulButton(page, "Try again").click()
   await screen(page, "Your accounts are merged").waitFor()
   await expectMerged(user, other)
   await page.context().close()
 })
 
-for (const isClosed of [false, true]) {
-  test(`a merge whose last answer never came is finished ${
-    isClosed ? "when the app is opened again" : "with the button"
-  }`, async ({ browser }) => {
-    const { page, user, other, email } = await start(browser)
-    await typeEmail(page, email)
-    await failApi("finishMerge", 500, undefined, isClosed ? { delayMs: 8000 } : {})
-    await playfulButton(page, "Merge").click()
-    if (isClosed) {
-      await until(async () => (await accountOf(user.uid))?.email === email, "the email to be added")
-      await page.goto("about:blank")
-      await resetApi()
-      await page.goto("/")
-      await screen(page, "Email verified").waitFor()
-      await expectMerged(user, other)
-    } else {
-      await screen(page, "Verify your email").waitFor()
-      await resetApi()
-      await playfulButton(page, "I've verified my email").click()
-      await screen(page, "Your accounts are merged").waitFor()
-      expect(await accountOf(user.uid)).toMatchObject({ email, emailVerified: true })
-    }
-    await page.context().close()
-  })
-}
+test("a server that fails to add the email can be asked again", async ({ browser }) => {
+  const { page, user, other, email } = await start(browser)
+  await typeEmail(page, email)
+  await failApi("finishMerge", 500)
+  await playfulButton(page, "Merge").click()
+  await screen(page, "One last step").waitFor()
+  await expect(page.getByRole("alert")).toHaveText("Error: Something went wrong. Try again.")
+  await expectNoEmail(user)
+  await resetApi()
+  await playfulButton(page, "Try again").click()
+  await screen(page, "Your accounts are merged").waitFor()
+  await expectMerged(user, other)
+  await page.context().close()
+})
 
 test("on small phones, every merge screen scrolls down to its last button", async ({ browser }) => {
   const { page, email } = await start(browser, { hasPhone: true })

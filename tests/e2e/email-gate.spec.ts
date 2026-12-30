@@ -112,7 +112,7 @@ const listedGame: (code: string, startedAt: number) => Record<string, unknown> =
   subStatus: "election_presidentChoosingChancellor",
 })
 
-/** Creates the account, or adds the email to it, then loses the answer. */
+/** Creates the account, then loses the answer. */
 async function loseSignUpAnswer(page: Page): Promise<void> {
   await page.route(
     "**/accounts:signUp*",
@@ -721,36 +721,43 @@ test("when the answer to creating the new account is lost, the next try goes on 
   await page.context().close()
 })
 
-for (const isSessionOver of [false, true]) {
-  test(`when the answer to adding the verified email is lost, the nickname isn't${
-    isSessionOver ? ", even if Firebase ends the session" : ""
+for (const isAdded of [false, true]) {
+  test(`when the server doesn't answer to adding the verified email, ${
+    isAdded ? "the app sees that it was added" : "the player can try again"
   }`, async ({ browser }) => {
-    const user: TestUser = await createPhoneUser(isSessionOver ? "xena" : "yuri")
+    const user: TestUser = await createPhoneUser(isAdded ? "xena" : "yuri")
     const page: Page = await newPage(browser)
     await signIn(page, user)
     await typeEmail(page, emailOf(user))
     await screen(page, "Verify your email").waitFor()
     await openVerificationLink(emailOf(user))
-    await loseSignUpAnswer(page)
+    await page.route(
+      "**/finishMerge",
+      async (route: Route) => {
+        if (isAdded) await route.fetch()
+        await route.abort()
+      },
+      { times: 1 },
+    )
     // The emulator ends the sessions that started before the second in which an email is added
     await sleep(1100)
     await playfulButton(page, "I've verified my email").click()
     await confirmEmail(page, emailOf(user))
-    await expect(screen(page, "One last step")).toBeFocused()
-    await expect(page.getByText("Your email is verified.")).toBeVisible()
-    await expect(page.getByRole("alert")).toHaveText(
-      "Error: Couldn't connect. Check your connection.",
-    )
-    if (!isSessionOver) await updateUser(user, { validSince: "0" })
-
-    await playfulButton(page, "Try again").click()
-    if (isSessionOver) {
-      await expect(page.getByText("From 5 to 10 players")).toBeVisible()
-      await signIn(page, user)
+    if (!isAdded) {
+      await expect(screen(page, "One last step")).toBeFocused()
+      await expect(page.getByText("Your email is verified.")).toBeVisible()
+      await expect(page.getByRole("alert")).toHaveText(
+        "Error: Couldn't connect. Check your connection.",
+      )
+      await expectNoEmail(user)
+      await playfulButton(page, "Try again").click()
     }
     await screen(page, "Email verified").waitFor()
     expect(await accountOf(user.uid)).toMatchObject({ email: emailOf(user), emailVerified: true })
     await playfulButton(page, "Continue").click()
+    await expectNickname(page, user.name as string)
+    // The session was replaced: it still works after a reload
+    await page.reload()
     await expectNickname(page, user.name as string)
     await page.context().close()
   })
@@ -830,18 +837,14 @@ test("a game started two days ago doesn't stop anyone, nor does a server that ca
   await page.context().close()
 })
 
-test("when Firebase wants a recent sign-in, a code by SMS is enough and the email is added", async ({
+test("when the server wants a recent sign-in, a code by SMS is enough and the email is added", async ({
   browser,
 }) => {
   const user: TestUser = await createPhoneUser("quin")
   const page: Page = await newPage(browser)
   await signIn(page, user)
   const refuseOnce: () => Promise<void> = () =>
-    page.route(
-      "**/accounts:signUp*",
-      (route: Route) => route.fulfill(authError("CREDENTIAL_TOO_OLD_LOGIN_AGAIN")),
-      { times: 1 },
-    )
+    failApi("finishMerge", 403, "RECENT_SIGN_IN_REQUIRED", { times: 1 })
   await typeEmail(page, emailOf(user))
   await screen(page, "Verify your email").waitFor()
   await openVerificationLink(emailOf(user))

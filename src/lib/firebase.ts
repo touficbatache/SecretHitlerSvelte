@@ -31,14 +31,7 @@ import { authErrorCode } from "$lib/auth_errors"
 import type { AppConfig } from "$lib/config"
 import { type GoogleWay, googleWay } from "$lib/google_sign_in"
 import { currentDevice } from "$lib/install"
-import {
-  clearLocalSession,
-  forgetKeptNickname,
-  keepNickname,
-  readKeptNickname,
-  rememberLinkSentTo,
-  startLocalSession,
-} from "$lib/local_session"
+import { clearLocalSession, rememberLinkSentTo, startLocalSession } from "$lib/local_session"
 import { readNicknameCopy, saveNicknameCopy } from "$lib/saved_nickname"
 import { type User, userFromAccount } from "$lib/user"
 
@@ -129,8 +122,7 @@ export async function idToken(forceRefresh: boolean = false): Promise<string | u
  * another account takes their place, what this browser remembers of them is forgotten first.
  *
  * Call it once the app is running: Firebase reports the current login right away, which the
- * layout's load already read, so that first report is skipped, unless it gave the player their
- * nickname back. Returns the unsubscribe function.
+ * layout's load already read, so that first report is skipped. Returns the unsubscribe function.
  */
 export function listenForAuthChanges(): () => void {
   let first: boolean = true
@@ -143,10 +135,9 @@ export function listenForAuthChanges(): () => void {
       uid = user?.uid
       const isFirst: boolean = first
       first = false
-      const isNameRestored: boolean = user !== null && (await restoreNickname(user))
       // The next screen says that the link was sent
       await accountCreation
-      if (isFirst && !isNameRestored) return
+      if (isFirst) return
       if (user === null) clearLocalSession()
       await invalidateAll()
     },
@@ -171,24 +162,6 @@ export async function setUserName(name: string): Promise<boolean> {
     return false
   }
   await invalidateAll()
-  return true
-}
-
-/**
- * Firebase can erase the nickname when it adds an email. This saves it again, also when the answer
- * to adding the email was lost. Never throws: resolves to whether it was saved. At worst the
- * player is asked for a nickname again.
- */
-async function restoreNickname(user: FirebaseUser): Promise<boolean> {
-  const name: string | undefined = readKeptNickname(user.uid)
-  if (name === undefined || user.displayName !== null) return false
-  try {
-    await updateProfile(user, { displayName: name })
-  } catch (error) {
-    console.error(error)
-    return false
-  }
-  forgetKeptNickname()
   return true
 }
 
@@ -261,26 +234,6 @@ export async function googlePageError(): Promise<unknown> {
   } catch (error) {
     return error
   }
-}
-
-/**
- * Lets the player sign in with this email and password too. Their id stays, and so do their games.
- * Their other devices may be signed out.
- *
- * The email starts unverified, so only add one that the player has already verified on another
- * account (see EmailGate.svelte), and then ask the API to mark it as verified. When someone signs in
- * with Google, Firebase gives them the account that has their email unverified, and takes its
- * password and phone number off it: with a mistyped email, that would be a stranger.
- *
- * @throws Firebase's error, see auth_errors.ts
- */
-export async function addEmail(email: string, password: string): Promise<void> {
-  const user: FirebaseUser = signedInAccount()
-  // The nickname may have changed on another device since the app was opened
-  await user.reload()
-  if (user.displayName !== null) keepNickname(user.uid, user.displayName)
-  await linkWithCredential(user, EmailAuthProvider.credential(email, password))
-  await restoreNickname(user)
 }
 
 /**

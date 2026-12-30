@@ -1,4 +1,11 @@
-import { expect, type Locator, type Page, type Route, test } from "@playwright/test"
+import {
+  type BrowserContext,
+  expect,
+  type Locator,
+  type Page,
+  type Route,
+  test,
+} from "@playwright/test"
 
 import type * as PlayerStats from "../../src/lib/stats"
 
@@ -573,8 +580,23 @@ export function authError(message: string): Parameters<Route["fulfill"]>[0] {
   return { status: 400, json: { error: { code: 400, message } } }
 }
 
+/**
+ * As the real Firebase does, and not its emulator: an email can't be added to an account that exists.
+ * Only the API can (see docs/testing.md).
+ */
+async function refuseToAddEmails(context: BrowserContext): Promise<void> {
+  await context.route("**/accounts:signUp*", (route: Route) =>
+    route.request().postDataJSON()?.idToken === undefined
+      ? route.fallback()
+      : route.fulfill(
+          authError("OPERATION_NOT_ALLOWED : Please verify the new email before changing email."),
+        ),
+  )
+}
+
 /** Signs in through the login page, reading the SMS code from the auth emulator. */
 export async function signIn(page: Page, user: TestUser, path?: string): Promise<void> {
+  await refuseToAddEmails(page.context())
   const code: string = await requestSmsCode(page, user, path)
   await pinBoxes(page).first().click()
   await page.keyboard.type(code)
