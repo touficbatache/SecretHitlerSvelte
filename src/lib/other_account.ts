@@ -19,11 +19,11 @@ import {
 import {
   app,
   refreshAccount,
-  removeEmail,
   removeGoogle,
   sendVerificationLink,
   verifyEmailWithGoogle,
 } from "$lib/firebase"
+import { removeEmail } from "$lib/remove_email"
 import { type User, userFromAccount } from "$lib/user"
 
 /** A sign-in to a second account of the player, while they stay signed in to the app's. */
@@ -59,7 +59,7 @@ export interface OtherAccount {
    * was verified, or Google was added. Never throws: at worst an empty one is left.
    */
   deleteIfNew(): Promise<void>
-  /** Takes the email off this account, so another one can have it (see removeEmail). */
+  /** Takes the email off this account, so another one can have it (see remove_email.ts). */
   freeEmail(): Promise<boolean>
   /** Signs the player in to this account in the app, in place of the one they had there. */
   useInApp(): Promise<void>

@@ -4,7 +4,6 @@ import {
   type AuthError,
   connectAuthEmulator,
   createUserWithEmailAndPassword,
-  EmailAuthProvider,
   getAuth,
   getRedirectResult,
   GoogleAuthProvider,
@@ -166,7 +165,7 @@ export async function setUserName(name: string): Promise<boolean> {
 }
 
 /** The signed-in account, for the changes below. */
-function signedInAccount(): FirebaseUser {
+export function signedInAccount(): FirebaseUser {
   const user: FirebaseUser | null = getAuth(app).currentUser
   if (user === null) throw new Error("Nobody is signed in")
   return user
@@ -234,27 +233,6 @@ export async function googlePageError(): Promise<unknown> {
   } catch (error) {
     return error
   }
-}
-
-/**
- * Takes the email and its password off an account, which must have a phone number to sign in with.
- * Can be called again if it failed halfway.
- *
- * @param user the signed-in player's account, unless another one is given
- * @returns whether the account has no email any more. One that also opens with Google keeps its
- * email, so nothing is changed then.
- * @throws Firebase's error, see auth_errors.ts
- */
-export async function removeEmail(user: FirebaseUser = signedInAccount()): Promise<boolean> {
-  const hasMethod: (id: string) => boolean = (id) =>
-    user.providerData.some(({ providerId }) => providerId === id)
-  if (hasMethod(GoogleAuthProvider.PROVIDER_ID)) return false
-  if (hasMethod(EmailAuthProvider.PROVIDER_ID)) {
-    await unlink(user, EmailAuthProvider.PROVIDER_ID)
-  }
-  // Without this, the account still shows its old email
-  await user.reload()
-  return user.email === null
 }
 
 /**

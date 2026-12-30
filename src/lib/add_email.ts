@@ -1,14 +1,8 @@
 import * as ApiClient from "$lib/api_client"
-import { authErrorCode } from "$lib/auth_errors"
+import { asFirebaseError, authErrorCode } from "$lib/auth_errors"
 import { signedInUserId } from "$lib/firebase"
 import { openOtherAccount, type OtherAccount } from "$lib/other_account"
 import type { User } from "$lib/user"
-
-/** What the API's refusals are called when they come from Firebase, see auth_errors.ts. */
-const FIREBASE_CODES: Record<string, string> = {
-  NETWORK: "auth/network-request-failed",
-  RECENT_SIGN_IN_REQUIRED: "auth/requires-recent-login",
-}
 
 /**
  * Gives the signed-in player's account the verified email of the account that was just merged into it,
@@ -26,8 +20,7 @@ export async function addMergedEmail(email: string, password: string): Promise<b
   const { success, error } = await ApiClient.addMergedEmail(email, password)
   if (success?.emailVerified === false) return false
 
-  const refusal: Error | undefined =
-    error && Object.assign(new Error(error.message), { code: FIREBASE_CODES[error.code] })
+  const refusal: Error | undefined = error && asFirebaseError(error)
   if (error?.code === "RECENT_SIGN_IN_REQUIRED") throw refusal
 
   const account: OtherAccount = openOtherAccount()

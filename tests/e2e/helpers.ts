@@ -581,10 +581,10 @@ export function authError(message: string): Parameters<Route["fulfill"]>[0] {
 }
 
 /**
- * As the real Firebase does, and not its emulator: an email can't be added to an account that exists.
- * Only the API can (see docs/testing.md).
+ * As the real Firebase does, and not its emulator: an email can't be added to an account that exists,
+ * nor really taken off one. Only the API can (see docs/testing.md).
  */
-async function refuseToAddEmails(context: BrowserContext): Promise<void> {
+async function refuseToMoveEmails(context: BrowserContext): Promise<void> {
   await context.route("**/accounts:signUp*", (route: Route) =>
     route.request().postDataJSON()?.idToken === undefined
       ? route.fallback()
@@ -592,11 +592,16 @@ async function refuseToAddEmails(context: BrowserContext): Promise<void> {
           authError("OPERATION_NOT_ALLOWED : Please verify the new email before changing email."),
         ),
   )
+  await context.route("**/accounts:update*", (route: Route) =>
+    route.request().postDataJSON()?.deleteProvider?.includes("password")
+      ? route.fulfill(authError("The real Firebase would leave the email on the account"))
+      : route.fallback(),
+  )
 }
 
 /** Signs in through the login page, reading the SMS code from the auth emulator. */
 export async function signIn(page: Page, user: TestUser, path?: string): Promise<void> {
-  await refuseToAddEmails(page.context())
+  await refuseToMoveEmails(page.context())
   const code: string = await requestSmsCode(page, user, path)
   await pinBoxes(page).first().click()
   await page.keyboard.type(code)

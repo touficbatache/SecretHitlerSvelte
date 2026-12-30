@@ -110,6 +110,13 @@ const NO_STATS: Stats = {
   players: [],
 }
 
+/** As the real API does. */
+const REMOVED_EMAIL: Record<string, unknown> = {
+  deleteAttribute: ["EMAIL"],
+  deleteProvider: ["password"],
+  emailVerified: false,
+}
+
 const NO_GAMES: MergeGames = {
   sharedGames: 0,
   thisAccount: { games: 0, unfinishedGames: 0 },
@@ -275,6 +282,16 @@ export function startFakeApi(port: number): Promise<() => Promise<void>> {
       }
       case "finishMerge":
         return send(res, 200, { emailVerified: await finishMerge(uidOf(req) ?? "", body) })
+      case "removeEmail": {
+        const uid: string = uidOf(req) ?? ""
+        const account: Account | undefined = await accountOf(uid)
+        const hasGoogle: boolean | undefined = account?.providerUserInfo?.some(
+          ({ providerId }) => providerId === "google.com",
+        )
+        if (hasGoogle) return send(res, 200, { removed: false })
+        await updateUser({ uid, phoneNumber: "" }, REMOVED_EMAIL)
+        return send(res, 200, { removed: true })
+      }
       case "action": {
         const action: { type?: string; targetId?: string } = (body.action ?? {}) as {
           type?: string
