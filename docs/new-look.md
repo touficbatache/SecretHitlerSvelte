@@ -194,6 +194,11 @@ what is inside it: `Screen`, `FullPage` and `AccountScreen` do it, so a new page
 - The page fades out as soon as the player asks for another one, whatever the connection: waiting on the same screen after a
   tap was worse than an empty one. The screen is black for a moment, then the next page fades in, whole. All of it is in
   [`page_transition.ts`](../src/lib/page_transition.ts), called by the main layout for every page.
+- Each fade only starts once its first frame is on the screen (`start`), as for the windows above: Safari can take as long as
+  the fade to draw the whole page, and went from one page to the other in two or three jumps.
+- The next page waits at 1% and not at 0: Safari doesn't draw what can't be seen, so at 0 the slow frame comes once the fade has
+  started, whatever the wait. On black, nobody sees the difference.
+- The Motion library was tried (version 15): it starts its fades like `animate` does, with the same jumps.
 - "Whole" is with its game, its pictures and nothing marked `data-loading`. After half a second the page shows anyway, and what comes
   later fades in by itself in the place of what was marked (`fadeInWhatComesLate`). Put `data-loading` on what holds the place of
   something that is loading: nothing else is needed.

@@ -14,8 +14,12 @@ import { usesNewLook } from "$lib/new_look"
 import { isCovered, pageIsThere } from "$lib/opening"
 import { leavesPage } from "$lib/page_groups"
 
-const FADE_OUT_MS: number = 150
-const FADE_IN_MS: number = 250
+const FADE_OUT_MS: number = 200
+const FADE_IN_MS: number = 350
+/** A fade starts without its first frame after this long: nothing is drawn while the app is in the background. */
+const FIRST_FRAME_MS: number = 300
+/** Nobody sees it on black, but Safari draws the page then. At 0 it doesn't, until the fade has started. */
+const ALMOST_GONE: number = 0.01
 /** The next page can miss something for this long. Then it shows with what says that it is loading. */
 const PATIENCE_MS: number = 500
 /** With nothing to show yet after this long, a wheel says that something is on its way. */
@@ -74,6 +78,19 @@ async function pageIsWhole(deadline: number): Promise<void> {
   }
 }
 
+/**
+ * Starts a fade that is paused, once its first frame is on the screen. Safari draws the whole page in that
+ * frame, which can take an iPhone as long as the fade: with the time already running, it would only show the
+ * end. The first callback comes before that frame is drawn, and the second one after it.
+ */
+async function start(fade: Animation): Promise<void> {
+  const firstFrame: Promise<void> = new Promise((resolve) =>
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+  )
+  await Promise.race([firstFrame, sleep(FIRST_FRAME_MS)])
+  fade.play()
+}
+
 async function change(page: HTMLElement, replace?: () => void): Promise<void> {
   isChanging = true
   // A second tap would open something else
@@ -83,8 +100,11 @@ async function change(page: HTMLElement, replace?: () => void): Promise<void> {
     easing: "ease-out",
     fill: "forwards",
   })
+  fadeOut.pause()
   // Not fadeOut.finished, which never comes while the app is in the background
-  isGone = sleep(FADE_OUT_MS).then(() => document.documentElement.classList.add(CHANGING))
+  isGone = start(fadeOut)
+    .then(() => sleep(FADE_OUT_MS))
+    .then(() => document.documentElement.classList.add(CHANGING))
   await isGone
   replace?.()
   await tick()
@@ -93,9 +113,16 @@ async function change(page: HTMLElement, replace?: () => void): Promise<void> {
 
   clearTimeout(wheel)
   isSlow.set(false)
-  document.documentElement.classList.remove(CHANGING)
-  page.animate([{ opacity: 0 }, {}], { duration: FADE_IN_MS, easing: "ease-out" })
+  const fadeIn: Animation = page.animate([{ opacity: ALMOST_GONE }, {}], {
+    duration: FADE_IN_MS,
+    easing: "ease-out",
+  })
+  // The screen looks black while the next page is drawn for the first time
+  fadeIn.pause()
   fadeOut.cancel()
+  // Before the wait: starting what moves on the page takes a frame too
+  document.documentElement.classList.remove(CHANGING)
+  await start(fadeIn)
   page.style.pointerEvents = ""
   isChanging = false
 }
