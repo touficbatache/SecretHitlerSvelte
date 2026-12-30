@@ -30,19 +30,26 @@ const PICTURES: readonly string[] = [
 
 /**
  * A made-up game for the previews, set from the address: ?players=7&team=fascist&phase=vote. With
+ * ?players=ann:liberal_3,bob:hitler these are the players, "you" first, with their characters (see
+ * characters.ts), and ?president=bob is the President. With
  * &offline=phishman,seif these players are away: the game says so after 5 seconds. With &dead, this player
  * was executed. ?fails=2: the governments that failed in a
  * row, the one of the vote included. ?old: a game from the archive, where nobody is away.
  */
 export function previewGame(subStatus: GameSubStatus, query: URLSearchParams): GameData {
-  const count: number = Number(query.get("players") ?? 6)
+  const asked: string = query.get("players") ?? "6"
+  const chosen: string[][] = /^\d+$/.test(asked) ? [] : asked.split(",").map((it) => it.split(":"))
+  const names: string[] =
+    chosen.length > 0 ? chosen.map(([name]) => name) : NAMES.slice(0, Number(asked))
+  const count: number = names.length
   const isFascist: boolean = query.get("team") === "fascist"
   const me: string | null = query.get("me")
-  const president: number = me === "president" ? 0 : 1
+  const askedPresident: number = names.indexOf(query.get("president") ?? "")
+  const president: number = askedPresident >= 0 ? askedPresident : me === "president" ? 0 : 1
   const offline: string[] = (query.get("offline") ?? (query.has("old") ? "" : "olivier")).split(",")
   const isOver: boolean = subStatus.startsWith("gameEnded")
   const isVote: boolean = subStatus.startsWith("election_voting")
-  const pictures: string[] = PICTURES.slice(0, count)
+  const pictures: string[] = names.map((_, index) => chosen[index]?.[1] ?? PICTURES[index])
   if (isFascist) pictures[0] = "fascist_lizard"
 
   function isExecuted(index: number): boolean {
@@ -59,14 +66,14 @@ export function previewGame(subStatus: GameSubStatus, query: URLSearchParams): G
   /** ?used: the President has used their power. ?done: the pause that follows. */
   const isPowerUsed: boolean = query.has("used") || query.has("done")
   const isSession: boolean = subStatus.startsWith("legislativeSession")
-  const chancellor: number = me === "chancellor" ? 0 : 2
+  const chancellor: number = me === "chancellor" ? 0 : president === 2 ? 1 : 2
 
   // The policies in this player's hand
   const hand: string[] = ["fascist", "liberal", "fascist"].slice(
     subStatus.startsWith("legislativeSession_president") ? 0 : 1,
   )
 
-  const all: Player[] = NAMES.slice(0, count).map(
+  const all: Player[] = names.map(
     (name, index): Player => ({
       id: name,
       name,
@@ -78,7 +85,7 @@ export function previewGame(subStatus: GameSubStatus, query: URLSearchParams): G
       isExecuted: isExecuted(index),
       isInvestigated: count > 6 && index === 2,
       isPresident: index === president,
-      isPreviousPresident: index === 3,
+      isPreviousPresident: index === 3 && index !== president,
       isChancellor: (isVote || isSession || isOver) && index === chancellor,
       isPreviousChancellor: false,
       vote: () => vote(index),
@@ -108,10 +115,10 @@ export function previewGame(subStatus: GameSubStatus, query: URLSearchParams): G
       hand,
       votes: undefined,
       hasSucceeded: isVote ? !query.has("fails") : undefined,
-      beingInvestigatedPlayerId: isPowerUsed ? "seif" : undefined,
+      beingInvestigatedPlayerId: isPowerUsed ? names[3] : undefined,
       enactedPolicy:
         subStatus === "legislativeSession_sessionEndedWithPolicyEnactment" ? "liberal" : undefined,
-      executedPlayerId: query.has("done") ? "seif" : undefined,
+      executedPlayerId: query.has("done") ? names[3] : undefined,
       isVetoRefused: query.has("refused") ? true : undefined,
     },
     electionTracker: Number(query.get("fails") ?? 1),
@@ -148,7 +155,7 @@ export function previewGame(subStatus: GameSubStatus, query: URLSearchParams): G
     presidentialPower: query.has("done") ? "done" : query.has("used") ? "consumed" : undefined,
     rev: 1,
     settings: undefined,
-    specialElectionPlayer: query.has("done") ? "seif" : undefined,
+    specialElectionPlayer: query.has("done") ? names[3] : undefined,
     startedAt: undefined,
     visibility: "private",
     status: subStatus.split("_")[0] as GameData["status"],
