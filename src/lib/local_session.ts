@@ -13,7 +13,6 @@ const GAME_KEY_KEY: string = "gameKey"
 const SETTINGS_KEY: string = "userSettings"
 const VERIFYING_EMAIL_KEY: string = "verifyingEmail"
 const LINK_SENT_TO_KEY: string = "linkSentTo"
-const KEPT_NICKNAME_KEY: string = "keptNickname"
 const PASSWORD_RESET_EMAIL_KEY: string = "passwordResetEmail"
 const INSTALL_HINT_DISMISSED_KEY: string = "installHintDismissed"
 
@@ -90,23 +89,6 @@ export function rememberLinkSentTo(email: string): void {
 }
 
 /**
- * The nickname to give back to this player if adding an email erased it (see firebase.ts). It
- * survives a sign-out, which adding an email can cause, but not the sign-in of someone else.
- */
-export function readKeptNickname(playerId: string): string | undefined {
-  const kept: string | undefined = read(KEPT_NICKNAME_KEY)
-  return kept?.startsWith(`${playerId}/`) ? kept.slice(playerId.length + 1) : undefined
-}
-
-export function keepNickname(playerId: string, nickname: string): void {
-  write(KEPT_NICKNAME_KEY, `${playerId}/${nickname}`)
-}
-
-export function forgetKeptNickname(): void {
-  write(KEPT_NICKNAME_KEY, undefined)
-}
-
-/**
  * The email that this device last asked a new password for, until the player has said whether the
  * account's phone number is theirs (see hasPhoneToConfirm). Nobody may be signed in when they ask,
  * so it survives signing in and out.
@@ -135,7 +117,6 @@ export function rememberInstallHintDismissed(): void {
 export function startLocalSession(playerId: string): void {
   const previousId: string | undefined = read(PLAYER_ID_KEY)
   if (previousId !== undefined && previousId !== playerId) clearLocalSession()
-  if (readKeptNickname(playerId) === undefined) forgetKeptNickname()
   write(PLAYER_ID_KEY, playerId)
 }
 

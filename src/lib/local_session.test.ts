@@ -2,13 +2,10 @@ import { expect, test } from "@playwright/test"
 
 import {
   clearLocalSession,
-  forgetKeptNickname,
   isInstallHintDismissed,
   isVerifyingEmail,
-  keepNickname,
   readGameCode,
   readGameKey,
-  readKeptNickname,
   readLinkSentTo,
   readPasswordResetEmail,
   readRememberedSettings,
@@ -117,24 +114,6 @@ test("remembers where the link was sent, until the email is verified or replaced
   rememberLinkSentTo("a@example.com")
   clearLocalSession()
   expect(readLinkSentTo()).toBeUndefined()
-})
-
-test("a kept nickname survives a sign-out, but not another player's sign-in", () => {
-  globalThis.localStorage = fakeStorage()
-  startLocalSession("alice")
-  keepNickname("alice", "al/ice")
-  clearLocalSession()
-  startLocalSession("alice")
-  expect(readKeptNickname("alice")).toBe("al/ice")
-  expect(readKeptNickname("ali")).toBeUndefined()
-
-  clearLocalSession()
-  startLocalSession("bob")
-  expect(readKeptNickname("alice")).toBeUndefined()
-
-  keepNickname("bob", "bob")
-  forgetKeptNickname()
-  expect(readKeptNickname("bob")).toBeUndefined()
 })
 
 test("the email of a password reset outlives the sign-out and the sign-in around it", () => {

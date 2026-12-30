@@ -2,7 +2,7 @@ import http, { type IncomingMessage, type Server, type ServerResponse } from "no
 
 import type { PlayerRecord, Score, Stats } from "../../src/lib/stats"
 
-import { type Account, accountOf, deleteAccount, updateUser } from "./helpers"
+import { type Account, accountOf, accountWithEmail, deleteAccount, updateUser } from "./helpers"
 
 /**
  * Stands in for the game API (SecretHitlerFirebase) during the end-to-end tests: the tests write
@@ -162,10 +162,20 @@ export function startFakeApi(port: number): Promise<() => Promise<void>> {
     return undefined
   }
 
-  /** Whether the account's email is verified, which a merge can have done. */
-  async function finishMerge(uid: string): Promise<boolean> {
+  /** Adds the email of the merged account. Answers whether the account's email is verified. */
+  async function finishMerge(
+    uid: string,
+    { email, password }: Record<string, unknown>,
+  ): Promise<boolean> {
     const record: MergeRecord | undefined = mergeRecords.get(uid)
     const account: Account | undefined = await accountOf(uid)
+    if (email !== undefined && account?.emailVerified !== true) {
+      if (!record?.emailVerified || record.email !== String(email).toLowerCase()) return false
+      if ((await accountWithEmail(record.email)) !== undefined) return false
+      mergeRecords.delete(uid)
+      await updateUser({ uid, phoneNumber: "" }, { email, password, emailVerified: true })
+      return true
+    }
     if (record?.emailVerified && record.email === account?.email) {
       mergeRecords.delete(uid)
       await updateUser({ uid, phoneNumber: "" }, { emailVerified: true })
@@ -264,7 +274,7 @@ export function startFakeApi(port: number): Promise<() => Promise<void>> {
         return send(res, refusal.status, { error: { code: refusal.code, message: "Refused" } })
       }
       case "finishMerge":
-        return send(res, 200, { emailVerified: await finishMerge(uidOf(req) ?? "") })
+        return send(res, 200, { emailVerified: await finishMerge(uidOf(req) ?? "", body) })
       case "action": {
         const action: { type?: string; targetId?: string } = (body.action ?? {}) as {
           type?: string

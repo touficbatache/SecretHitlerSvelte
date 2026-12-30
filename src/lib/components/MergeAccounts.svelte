@@ -210,7 +210,7 @@
     password = typed
     passwordToAdd = typed
     isOtherPassword = !isFirstTry
-    // This account must never get an email that isn't verified (see addEmail in firebase.ts). With a
+    // This account must never get an email that isn't verified (see EmailGate.svelte). With a
     // Google account to add, it already has a verified one, and keeps it.
     const mustVerify: boolean =
       !isAddingGoogle && otherUser.uid !== user.uid && !otherUser.emailVerified
