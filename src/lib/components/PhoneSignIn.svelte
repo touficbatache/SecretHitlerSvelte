@@ -45,7 +45,6 @@
   let phoneNumber: string = userToConfirm?.phoneNumber ?? ""
   let otp: string = ""
 
-  let button: HTMLButtonElement
   // Invisible, see https://firebase.google.com/docs/auth/web/phone-auth
   let recaptchaVerifier: RecaptchaVerifier
   let confirmationResult: ConfirmationResult
@@ -61,8 +60,14 @@
   $: firstTitle = confirming ? "Confirm it's you" : "Sign in"
 
   onMount(() => {
-    recaptchaVerifier = new RecaptchaVerifier(auth, button, { size: "invisible" })
-    return () => recaptchaVerifier.clear()
+    // Not on the button: a reCAPTCHA starts with every click on its button, so "Sign in" would start
+    // another one, that nothing waits for and that stays on the screen once the player is signed in
+    const container: HTMLElement = document.body.appendChild(document.createElement("div"))
+    recaptchaVerifier = new RecaptchaVerifier(auth, container, { size: "invisible" })
+    return () => {
+      recaptchaVerifier.clear()
+      container.remove()
+    }
   })
 
   async function sendOTP() {
@@ -136,7 +141,6 @@
 
   <svelte:fragment slot="buttons">
     <PlayfulButton
-      bind:btn={button}
       extraClasses="w-full"
       enabled={isButtonEnabled}
       on:click={() => {
