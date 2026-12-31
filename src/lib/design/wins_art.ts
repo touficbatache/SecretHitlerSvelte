@@ -303,7 +303,7 @@ function sheet(
   )
 }
 
-/** The cream paper of the nickname. What is above `top` can't be seen. */
+/** The cream paper of the nickname. Above `top`, it goes on as bright as there. */
 function creamSheet(id: string, corners: Point[], top: number): string {
   const even: (by: number) => Point[] = (by: number): Point[] =>
     inset(
@@ -328,6 +328,9 @@ function creamSheet(id: string, corners: Point[], top: number): string {
     ) +
       `<path fill="url(#${id}-cream)" d="${path(
         rect(x0, Math.max(top, even(LINE)[0][1]), x1, y1),
+      )}"/>` +
+      `<path fill="#fff" fill-opacity=".5" d="${path(
+        rect(x0, Math.min(top, even(LINE)[0][1]), x1, top),
       )}"/>` +
       `<path fill="none" stroke="#2b2c2a" stroke-width="1.5" d="${path(even(LINE))}"/>` +
       `<path fill="none" stroke="#a08f66" stroke-width=".7" d="${path(even(THIN_LINE))}"/>`,
@@ -414,11 +417,18 @@ function medal(id: string, x: number, y: number, radius: number, hasRing: boolea
 }
 
 /** The gold ribbon that holds the medal. It comes from above the top of the screen. */
-function goldRibbon(id: string, x0: number, x1: number, low: number, tip: number): string {
+function goldRibbon(
+  id: string,
+  x0: number,
+  x1: number,
+  low: number,
+  tip: number,
+  above: number,
+): string {
   const middle: number = (x0 + x1) / 2
   const shape: Point[] = [
-    [x0, -24],
-    [x1, -24],
+    [x0, -above],
+    [x1, -above],
     [x1, low],
     [middle, tip],
     [x0, low],
@@ -427,7 +437,8 @@ function goldRibbon(id: string, x0: number, x1: number, low: number, tip: number
     x: number,
     wide: number,
     fill: string,
-  ): string => `<rect x="${n(x)}" y="-24" width="${wide}" height="${n(tip + 24)}" fill="${fill}"/>`
+  ): string =>
+    `<rect x="${n(x)}" y="${-above}" width="${wide}" height="${n(tip + above)}" fill="${fill}"/>`
   return sheet(
     id,
     "ribbon",
@@ -546,7 +557,12 @@ export function drawWinsBox({
   id,
   grain,
   size,
-}: Options & { size: "phone" | "desktop" }): WinsBoxDrawing {
+  above = 24,
+}: Options & {
+  size: "phone" | "desktop"
+  /** How far the papers go on above the box. */
+  above?: number
+}): WinsBoxDrawing {
   const { name, band, seam, bend: turn, ribbon, medal: coin, text }: Size = SIZES[size]
   const { top, bottom }: Size["band"] = band
   const ribbonWidth: number = size === "desktop" ? 46 : Math.min(40, Math.max(34, width * 0.172))
@@ -723,7 +739,7 @@ export function drawWinsBox({
     `<clipPath id="${id}-left"><path d="${path(half(true, 0.3))}"/></clipPath>` +
     `<clipPath id="${id}-right"><path d="${path(half(false, 0))}"/></clipPath></defs>` +
     backPaper +
-    creamSheet(id, rect(name.left, -24, hangsAt, name.bottom), 0) +
+    creamSheet(id, rect(name.left, -above, hangsAt, name.bottom), 0) +
     `<g clip-path="url(#${id}-left)">${bluePaper}</g><g clip-path="url(#${id}-right)">${redPaper}</g>` +
     `</svg>`
 
@@ -746,7 +762,7 @@ export function drawWinsBox({
     liberal: place(text.side, middle - 2),
     fascist: place(middle + 3, end - 1),
     // What they share with the box is in its SVG
-    ribbonSvg: `${start}${goldRibbon(id, end, width, ribbon.low, ribbon.tip)}</svg>`,
+    ribbonSvg: `${start}${goldRibbon(id, end, width, ribbon.low, ribbon.tip, above)}</svg>`,
     medalSvg: `${start}${medal(id, hangsAt, coin.y, coin.radius, true)}</svg>`,
     medal: { x: hangsAt, y: coin.y },
     ring: { x: hangsAt, y: coin.y - ringAbove(coin.radius) },

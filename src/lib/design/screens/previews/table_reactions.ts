@@ -3,13 +3,19 @@ import { readable } from "svelte/store"
 
 import type { GameData } from "$lib/game_data"
 import type { Player } from "$lib/player"
-import { type Reactions, REACTIONS, type ReactionStage, reactionStage } from "$lib/reactions"
+import {
+  REACTION_MS,
+  type Reactions,
+  REACTIONS,
+  type ReactionStage,
+  reactionStage,
+} from "$lib/reactions"
 
 const ROUND_MS: number = 5000
 
 /**
  * Made-up reactions for the previews: with ?react, two players react, then everybody at once, again and
- * again. ?react=all: only everybody at once. This player's own work everywhere, without a server.
+ * again. ?react=all: only everybody at once. ?react=ann:liar: only ann, always the same one. This player's own work everywhere, without a server.
  */
 export function previewReactions(game: GameData, query: URLSearchParams): Reactions {
   const ownId: string = game.players.self?.id ?? ""
@@ -22,6 +28,17 @@ export function previewReactions(game: GameData, query: URLSearchParams): Reacti
     if (player !== undefined) stage.show(player.id, REACTIONS[reaction % REACTIONS.length].name)
   }
 
+  const [onlyPlayer, onlyReaction]: string[] = (query.get("react") ?? "").split(":")
+
+  function playOnlyOne() {
+    const index: number = others.findIndex(({ name }) => name === onlyPlayer)
+    say(
+      index,
+      REACTIONS.findIndex(({ name }) => name === onlyReaction),
+    )
+    timers.push(setTimeout(playOnlyOne, REACTION_MS + 700))
+  }
+
   function play() {
     const isAll: boolean = query.get("react") === "all"
     if (!isAll) {
@@ -32,7 +49,8 @@ export function previewReactions(game: GameData, query: URLSearchParams): Reacti
     timers.push(setTimeout(everybody, isAll ? 0 : ROUND_MS))
     timers.push(setTimeout(play, isAll ? ROUND_MS : 2 * ROUND_MS))
   }
-  if (query.has("react")) play()
+  if (onlyReaction !== undefined) playOnlyOne()
+  else if (query.has("react")) play()
 
   onDestroy(() => {
     timers.forEach(clearTimeout)

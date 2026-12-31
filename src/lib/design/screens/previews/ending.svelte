@@ -1,8 +1,8 @@
 <script lang="ts">
-  /** ?team=fascist, &watching, &old, &failure, and &n=5 to 10 players. */
+  /** ?team=fascist, &watching, &old, &failure, and &n=5 to 10 players, or ?players= like /design/table. */
   import { page } from "$app/stores"
   import Ending from "$lib/design/screens/Ending.svelte"
-  import { somebody } from "$lib/design/screens/previews/players"
+  import { askedPlayers, somebody } from "$lib/design/screens/previews/players"
   import type { Player } from "$lib/player"
 
   const LIBERALS: Player[] = [
@@ -22,9 +22,18 @@
 
   $: query = $page.url.searchParams
   $: isLiberal = query.get("team") !== "fascist"
+  $: chosen = askedPlayers(query).map(([name, picture], index) =>
+    somebody(name, picture ?? "liberal_1", { self: index === 0 }),
+  )
   $: count = Number(query.get("n") ?? 6)
-  $: fascists = FASCISTS.slice(0, count < 7 ? 2 : count < 9 ? 3 : 4)
-  $: liberals = LIBERALS.slice(0, count - fascists.length)
+  $: fascists =
+    chosen.length > 0
+      ? chosen.filter(({ membership }) => membership === "fascist")
+      : FASCISTS.slice(0, count < 7 ? 2 : count < 9 ? 3 : 4)
+  $: liberals =
+    chosen.length > 0
+      ? chosen.filter(({ membership }) => membership === "liberal")
+      : LIBERALS.slice(0, count - fascists.length)
 </script>
 
 <Ending

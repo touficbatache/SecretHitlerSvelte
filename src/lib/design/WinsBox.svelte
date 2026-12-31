@@ -36,7 +36,10 @@
   export let size: "phone" | "desktop" = "phone"
   /** In units. Without it, the box takes all the width around it. */
   export let width: number | undefined = undefined
-  /** Whether it falls when it appears. It has to be at the top of the screen. */
+  /**
+   * Whether it falls when it appears. It has to be at the top of the screen, or below the status bar if
+   * the page goes under it: the papers go on up to the edge of the screen.
+   */
   export let falls: boolean = false
 
   const SMALLEST: Record<typeof size, number> = { phone: 130, desktop: 200 }
@@ -60,7 +63,7 @@
   let drawnWidth: number
   $: drawnWidth = Math.round(Math.max(SMALLEST[size], width ?? available))
   let drawing: WinsBoxDrawing
-  $: drawing = drawWinsBox({ width: drawnWidth, size, id, grain })
+  $: drawing = drawWinsBox({ width: drawnWidth, size, id, grain, above: falls ? 100 : undefined })
 
   /** The numbers get smaller when they have more digits. */
   $: numbers =
@@ -191,7 +194,7 @@
      softer than stopping dead. The papers go on far enough above the screen for that */
   @keyframes fall {
     0% {
-      translate: 0 calc(-100% - 32 * var(--unit, 1px));
+      translate: 0 calc(-100% - 32 * var(--unit, 1px) - env(safe-area-inset-top, 0px));
       animation-timing-function: cubic-bezier(0.3333, 0, 0.6667, 0.3333);
     }
     55.7% {
@@ -335,6 +338,10 @@
     font-size: calc(17.5 * var(--unit, 1px));
     line-height: 1.3;
     text-align: left;
+  }
+  /* Under a status bar, there is more paper above the nickname: it goes up a little */
+  .falls .nick {
+    translate: 0 calc(-0.1 * env(safe-area-inset-top, 0px));
   }
   .is-wide .nick {
     font-size: calc(19.5 * var(--unit, 1px));

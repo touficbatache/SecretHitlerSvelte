@@ -9,6 +9,12 @@ security rules and the API, which check the login on every read and request.
 
 Secret Hitler Firebase : https://github.com/touficbatache/SecretHitlerFirebase
 
+![Four phones: the home page, the reactions of a game, a vote, and a liberal win](docs/pictures/phones-1.jpg)
+
+![Four phones: how to play, the games to join or watch, a player's statistics, and their best moments](docs/pictures/phones-2.jpg)
+
+![Six computers: the home page, the games to join or watch, a game, how to play, a player's profile, and a fascist win](docs/pictures/computers.jpg)
+
 ## Credits and licence
 
 This is a free, open-source adaptation of [Secret Hitler](https://www.secrethitler.com), a board

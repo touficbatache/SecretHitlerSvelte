@@ -56,7 +56,8 @@ no button at all.
   movement starts as far in as it already was.
 - Whoever comes back doesn't see the old ones, and without a connection the button is off: the database would keep
   the reaction and send it once its moment has passed.
-- `/design/table?react` shows them without a server, and `?react=all` shows everybody at once.
+- `/design/table?react` shows them without a server, `?react=all` shows everybody at once, and `?react=ann:liar` only
+  one player's.
 
 ## The small screens
 
@@ -132,12 +133,15 @@ page's own menus are made with it too: "Menu" on a phone, "My account" on a comp
   [`MyAccount.svelte`](../src/lib/components/MyAccount.svelte) has what it does, for both looks, and
   [`AccountSteps.svelte`](../src/lib/design/screens/AccountSteps.svelte) how the new look shows it.
 - `/design/home` and `/design/profile` take `?name=` and `?wins=7,5`, `loading` or `none`. `/design/profile` also takes
-  `?stats=few`, `none`, `loading` or `failed`, `?view=leaderboard`, and `?player=seif` with `&loading`, and `/design/account` takes
+  `?stats=few`, `none`, `loading` or `failed`, `?view=leaderboard`, and `?player=Emma` with `&loading`, and `/design/account` takes
   `?streamer`.
 - In streamer mode, dots take the place of the player's emails and phone number, in both looks, and holding them shows
   what they hide ([`PrivateText.svelte`](../src/lib/components/PrivateText.svelte)). Any new sentence with one of them
   has to use it, or `HIDDEN_TEXT` where only a text fits. Not hidden: an email or a number that the player types (the code in Join game is), and the sign-in page, which
   can't know, since the setting is in the account.
+- The name tag at the top of the home page goes on 100px above its place, and the nickname goes up a little when the
+  page goes under a status bar. The installed app stays below it (see "Opening the app"), so today only the
+  pictures of [`docs/pictures`](pictures) show that.
 - The logo also exists without its slant, for a later change: `isStraight` in
   [`Logo.svelte`](../src/lib/design/Logo.svelte). Nothing uses it yet.
 
