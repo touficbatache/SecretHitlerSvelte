@@ -1,3 +1,4 @@
+import { askedPlayers } from "$lib/design/screens/previews/players"
 import type { GameData } from "$lib/game_data"
 import type { GameSubStatus } from "$lib/phase"
 import type { Player, Vote } from "$lib/player"
@@ -34,15 +35,21 @@ const PICTURES: readonly string[] = [
  * characters.ts), and ?president=bob is the President. With
  * &offline=phishman,seif these players are away: the game says so after 5 seconds. With &dead, this player
  * was executed. ?fails=2: the governments that failed in a
- * row, the one of the vote included. ?old: a game from the archive, where nobody is away.
+ * row, the one of the vote included. ?liberal=2&fascist=3: the policies on the boards, and ?draw=9&discard=0
+ * those in the piles. ?old: a game from the archive, where nobody is away.
  */
 export function previewGame(subStatus: GameSubStatus, query: URLSearchParams): GameData {
-  const asked: string = query.get("players") ?? "6"
-  const chosen: string[][] = /^\d+$/.test(asked) ? [] : asked.split(",").map((it) => it.split(":"))
+  const chosen: ReturnType<typeof askedPlayers> = askedPlayers(query)
   const names: string[] =
-    chosen.length > 0 ? chosen.map(([name]) => name) : NAMES.slice(0, Number(asked))
+    chosen.length > 0
+      ? chosen.map(([name]) => name)
+      : NAMES.slice(0, Number(query.get("players") ?? 6))
   const count: number = names.length
-  const isFascist: boolean = query.get("team") === "fascist"
+  const ownPicture: string | undefined = chosen[0]?.[1]
+  const isFascist: boolean =
+    ownPicture === undefined ? query.get("team") === "fascist" : !ownPicture.startsWith("liberal")
+  // Hitler only knows the fascists in the smallest games
+  const knowsFascists: boolean = isFascist && (ownPicture !== "hitler" || count <= 6)
   const me: string | null = query.get("me")
   const askedPresident: number = names.indexOf(query.get("president") ?? "")
   const president: number = askedPresident >= 0 ? askedPresident : me === "president" ? 0 : 1
@@ -50,7 +57,7 @@ export function previewGame(subStatus: GameSubStatus, query: URLSearchParams): G
   const isOver: boolean = subStatus.startsWith("gameEnded")
   const isVote: boolean = subStatus.startsWith("election_voting")
   const pictures: string[] = names.map((_, index) => chosen[index]?.[1] ?? PICTURES[index])
-  if (isFascist) pictures[0] = "fascist_lizard"
+  if (isFascist && ownPicture === undefined) pictures[0] = "fascist_lizard"
 
   function isExecuted(index: number): boolean {
     return ((count > 6 || isOver) && index === 4) || (index === 0 && query.has("dead"))
@@ -67,6 +74,11 @@ export function previewGame(subStatus: GameSubStatus, query: URLSearchParams): G
   const isPowerUsed: boolean = query.has("used") || query.has("done")
   const isSession: boolean = subStatus.startsWith("legislativeSession")
   const chancellor: number = me === "chancellor" ? 0 : president === 2 ? 1 : 2
+
+  const board: { liberal: number; fascist: number } = {
+    liberal: Number(query.get("liberal") ?? 1),
+    fascist: Number(query.get("fascist") ?? 2),
+  }
 
   // The policies in this player's hand
   const hand: string[] = ["fascist", "liberal", "fascist"].slice(
@@ -145,12 +157,12 @@ export function previewGame(subStatus: GameSubStatus, query: URLSearchParams): G
       eligibleForChancellor: () =>
         alive.filter((player) => !player.isPresident && player.isPreviousPresident !== true),
       visibleRolePlayerIds: () =>
-        isFascist ? all.filter((p) => p.membership === "fascist").map((p) => p.id) : [],
+        knowsFascists ? all.filter((p) => p.membership === "fascist").map((p) => p.id) : [],
     },
     policies: {
-      board: { liberal: 1, fascist: Number(query.get("fascist") ?? 2) },
-      drawPileCount: 8,
-      discardPileCount: 6,
+      board,
+      drawPileCount: Number(query.get("draw") ?? 8),
+      discardPileCount: Number(query.get("discard") ?? 6),
     },
     presidentialPower: query.has("done") ? "done" : query.has("used") ? "consumed" : undefined,
     rev: 1,

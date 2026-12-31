@@ -1,8 +1,9 @@
 <script lang="ts">
-  /** ?players=3, ?guest, ?streamer, ?error, ?starting, ?leaving, ?closed change what it shows. */
+  /** ?players=3, or their names like /design/table, ?public, ?guest, ?streamer, ?error, ?starting, ?leaving, ?closed change what it shows. */
   import { page } from "$app/stores"
   import Rules from "$lib/components/Rules.svelte"
   import { openPreview } from "$lib/design/screens/previews/open"
+  import { askedPlayers } from "$lib/design/screens/previews/players"
   import WaitingRoom from "$lib/design/screens/WaitingRoom.svelte"
   import { createTimers, type Timers } from "$lib/timers"
 
@@ -20,7 +21,11 @@
   ]
   const asked: URLSearchParams = $page.url.searchParams
 
-  let isPublic: boolean = false
+  const chosen: string[] = askedPlayers(asked).map(([name]) => name)
+  const names: string[] =
+    chosen.length > 0 ? chosen : NAMES.slice(0, Number(asked.get("players") ?? 7))
+
+  let isPublic: boolean = asked.has("public")
   let isPublicAsked: boolean = false
   let isLeaveAsked: boolean = false
   let isRulesOpen: boolean = false
@@ -48,7 +53,7 @@
 <WaitingRoom
   bind:isLeaveAsked
   bind:isPublicAsked
-  code="443135"
+  code="620481"
   {isCodeCopied}
   isCodeHidden={asked.has("streamer")}
   isClosed={asked.has("closed")}
@@ -69,11 +74,11 @@
   on:rules={() => (isRulesOpen = true)}
   on:share={shareLink}
   on:toggleVisibility={toggleVisibility}
-  ownerName={asked.has("guest") ? "sambankman" : "phishman"}
-  players={NAMES.slice(0, Number(asked.get("players") ?? 7)).map((name) => ({
+  ownerName={names[asked.has("guest") ? 1 : 0]}
+  players={names.map((name) => ({
     id: name,
     name,
-    self: name === "phishman",
+    self: name === names[0],
     isConnected: name !== "seif",
   }))}
   startError={asked.has("error") ? "Something went wrong" : ""}

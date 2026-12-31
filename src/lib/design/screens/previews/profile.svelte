@@ -1,7 +1,7 @@
 <script lang="ts">
   /**
    * My profile: /design/profile, with ?wins= and ?name= like /design/home. ?stats=few, none, loading or
-   * failed are the other statistics, and ?view=leaderboard or ?player=seif what opens from it.
+   * failed are the other statistics, and ?view=leaderboard or ?player=Emma what opens from it.
    */
   import Home from "$lib/design/screens/previews/home.svelte"
   import { openPreview } from "$lib/design/screens/previews/open"

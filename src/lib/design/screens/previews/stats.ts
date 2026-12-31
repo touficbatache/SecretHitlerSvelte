@@ -27,24 +27,24 @@ const NOTHING: PlayerRecord = {
 
 export const MANY_GAMES: Stats = {
   record: {
-    liberal: score(7, 4),
-    fascist: score(5, 3),
-    hitler: score(2, 1),
+    liberal: score(12, 9),
+    fascist: score(9, 6),
+    hitler: score(4, 3),
     streak: 3,
     bestStreak: 5,
-    electedAsHitler: 1,
+    electedAsHitler: 2,
     executedHitler: 2,
-    timesExecuted: 3,
+    timesExecuted: 4,
   },
   players: [
-    companion("seif", score(6, 1), score(2, 3)),
-    companion("olivier", score(4, 2), score(2, 5)),
-    companion("sambankman", score(3, 2), score(2, 3)),
-    companion("loyloiloy", score(5, 4), score(3, 4)),
-    companion("phishman", score(3, 1), score(3, 1)),
-    companion("hugo", score(1, 2), score(2, 1)),
-    companion("mika", score(2, 0), score(1, 0)),
-    companion("jojo", score(1, 0), score(0, 0)),
+    companion("Emma", score(8, 6), score(7, 6)),
+    companion("Jack", score(8, 3), score(5, 4)),
+    companion("Lily", score(5, 4), score(3, 7)),
+    companion("Noah", score(6, 4), score(5, 3)),
+    companion("Mia", score(4, 3), score(4, 4)),
+    companion("Ryan", score(3, 3), score(3, 2)),
+    companion("Sophie", score(2, 1), score(1, 0)),
+    companion("Leo", score(1, 0), score(0, 1)),
   ],
 }
 
